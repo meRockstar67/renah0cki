@@ -344,8 +344,8 @@ function viewHome(restoreScroll = false) {
     </section>` : ''}
 
     <section class="slay-sec slay-cd sr" id="sec-cd">
-      <div class="slay-cd-k">Голосование до</div>
-      <div class="slay-cd-h">${fmtDayLong(EVENT_AT)}</div>
+      <div class="slay-cd-k">До конца</div>
+      <div class="slay-cd-h">Голосования</div>
       <div class="slay-cd-grid">
         <div class="slay-cd-u"><b id="cdD">00</b><span id="cdDL">дней</span></div>
         <div class="slay-cd-sep" aria-hidden="true"><i></i><i></i></div>
