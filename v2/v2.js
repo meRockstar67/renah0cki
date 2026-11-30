@@ -3676,9 +3676,9 @@ async function viewAdvent() {
       <section class="adv-head cbg cbg-bg_advent">
         <div class="adv-head-t">
           <h1>🎄 ${tl('Адвент-календарь')}</h1>
-          <p>${tl('Заходите каждый день декабря и открывайте подарок. За все 31 день — 200 пузокоинов и эксклюзивные сюрпризы, которых нет в магазине.')}</p>
+          <p>${tl('Заходите каждый день декабря и открывайте подарок. За все 31 день — Пузокоины и эксклюзивные сюрпризы, которых нет в магазине.')}</p>
           <div class="adv-bar"><i style="width:${(st.claimed / 31 * 100).toFixed(1)}%"></i></div>
-          <div class="adv-stat"><span>${tl('Собрано')}: <b>${st.claimed}/31</b></span><span><img src="${COIN}" alt=""><b>${earned}/200</b></span></div>
+          <div class="adv-stat"><span>${tl('Собрано')}: <b>${st.claimed}/31</b></span><span><img src="${COIN}" alt=""><b>${earned}/?</b></span></div>
         </div>
         ${btn}
       </section>
