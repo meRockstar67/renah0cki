@@ -19,7 +19,7 @@
 
   const root = document.createElement('div');
   root.className = 'rz'; root.setAttribute('aria-hidden', 'true');
-  root.innerHTML = `<div class="rz-in">${grp('legL', grp('bootL', img('bootL')) + img('legL'))}${grp('armL', img('armL'))}${grp('legR', grp('bootR', img('bootR')) + img('legR'))}${grp('armR', img('armR'))}${img('body')}</div>`;
+  root.innerHTML = `<div class="rz-in">${grp('legL', grp('bootL', img('bootL')) + img('legL'))}${grp('legR', grp('bootR', img('bootR')) + img('legR'))}${grp('armR', img('armR'))}${img('body')}${grp('armL', img('armL'))}</div>`;
   const inner = root.firstChild;
   const NS = 'http://www.w3.org/2000/svg';
   const rope = document.createElementNS(NS, 'svg'); rope.setAttribute('class', 'rz-rope'); rope.setAttribute('aria-hidden', 'true');
