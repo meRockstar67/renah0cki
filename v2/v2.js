@@ -83,7 +83,7 @@ async function api(path, { method = 'GET', body, prefer } = {}) {
 const rpc = (fn, args = {}) => api('rpc/' + fn, { method: 'POST', body: args });
 
 const BASE = location.pathname.startsWith('/v2/') ? '/v2/' : '/';
-const SPA_TOP = new Set(['art', 'video', 'fanfic', 'news', 'suggest', 'u', 'p', 'c', 'notifications', 'support', 'new', 'collections', 'mod', 'rules', 'privacy', 'wallet', 'shop', 'settings', 'streak']);
+const SPA_TOP = new Set(['art', 'video', 'fanfic', 'news', 'suggest', 'u', 'p', 'c', 'notifications', 'support', 'new', 'collections', 'mod', 'rules', 'privacy', 'wallet', 'shop', 'settings', 'streak', 'advent']);
 function curRoute() {
   if (location.hash.startsWith('#/')) return location.hash.slice(2).replace(/^\/+|\/+$/g, '');
   const p = location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : location.pathname.replace(/^\/+/, '');
@@ -1875,6 +1875,7 @@ async function loadMe() {
     if (isMod()) modCount();
     postMenuLate();
     updateStreak();
+    loadAdvent();
     setTimeout(() => { if (!NOTIF.loaded) loadNotifs(); }, 1200);
   } catch {}
   try { const v = await rpc('coin_balance'); $('#coinVal').textContent = fmt(v || 0); } catch { $('#coinVal').textContent = '0'; }
@@ -3379,7 +3380,7 @@ async function viewShop(tab) {
         return `<article class="shop-card${isPack ? ' is-pack' : ''}${isEq ? ' is-eq' : ''}${isTry ? ' is-try' : ''}">
           <div class="shop-prev">
             <span class="shop-rar ${esc(it.rarity)}">${SHOP_RAR_LBL[it.rarity] || it.rarity}</span>
-            ${isOwn ? `<span class="shop-own-tag">${isGiftCat ? tl('Активно') : tl('Куплено')}</span>` : salePct ? `<span class="shop-sale">-${salePct}%</span>` : ''}
+            ${isOwn ? `<span class="shop-own-tag">${isGiftCat ? tl('Активно') : it.meta?.advent ? tl('Адвент 🎄') : tl('Куплено')}</span>` : salePct ? `<span class="shop-sale">-${salePct}%</span>` : ''}
             ${cardPreview(it)}
           </div>
           <div class="shop-info">
@@ -3617,8 +3618,114 @@ function route() {
   if (parts[0] === 'shop') return viewShop(parts[1]);
   if (parts[0] === 'settings') return viewSettings();
   if (parts[0] === 'streak') return viewStreak();
+  if (parts[0] === 'advent') return viewAdvent();
   return viewFeed('all');
 }
+let ADV = null;
+async function loadAdvent() {
+  if (!S.uid) return null;
+  try { ADV = await rpc('advent_state'); } catch { ADV = null; }
+  drawAdventChip();
+  return ADV;
+}
+function drawAdventChip() {
+  const c = $('#adventChip'); if (!c) return;
+  c.hidden = !ADV;
+  if (!ADV) return;
+  c.classList.toggle('ready', !!ADV.active && !ADV.claimed_today && ADV.claimed < 31);
+  $('#adventVal').textContent = `${ADV.claimed}/31`;
+  $('#topExtra').hidden = false;
+}
+function advCellHtml(r, st) {
+  const done = r.step <= st.claimed, next = r.step === st.claimed + 1;
+  const can = next && st.active && !st.claimed_today;
+  const it = r.item ? SHOP_ITEMS.get(r.item) : null;
+  const prize = r.item
+    ? `<span class="adv-prize adv-item">${r.item === 'frame_advent' ? '🖼️' : '🌌'}<small>${esc(it?.title || (r.item === 'frame_advent' ? tl('Рамка') : tl('Фон')))}</small></span>`
+    : `<span class="adv-prize"><img src="${COIN}" alt="">${r.coins}</span>`;
+  return `<div class="adv-cell${done ? ' done' : ''}${next ? ' next' : ''}${can ? ' can' : ''}${r.item ? ' big' : ''}"><b>${r.step}</b>${prize}${done ? '<i class="adv-ok">✓</i>' : ''}</div>`;
+}
+async function viewAdvent() {
+  setNav('');
+  page.innerHTML = `<div class="adv"><div class="skel" style="aspect-ratio:auto;height:160px;margin-bottom:16px"></div><div class="adv-grid">${'<div class="skel" style="aspect-ratio:1"></div>'.repeat(31)}</div></div>`;
+  if (!S.uid) { page.innerHTML = `<div class="empty">${tl('Войдите, чтобы открыть адвент-календарь.')}<br><br><button type="button" class="btn accent" data-login>${tl('Войти')}</button></div>`; return; }
+  try {
+    await Promise.all([loadAdvent(), eqReady, SHOP_ITEMS.has('bg_advent') ? null : api('shop_items?id=in.(frame_advent,bg_advent)&select=*').then(r => (r || []).forEach(it => SHOP_ITEMS.set(it.id, it))).catch(() => {})]);
+  } catch {}
+  if (curRoute() !== 'advent') return;
+  if (!ADV) { page.innerHTML = `<div class="empty">${tl('Адвент-календарь пока недоступен.')}</div>`; return; }
+  const me = S.me || { id: S.uid, username: '' };
+  const draw = fresh => {
+    const st = ADV, rw = st.rewards || [];
+    const earned = rw.filter(r => r.step <= st.claimed).reduce((a, r) => a + r.coins, 0);
+    const owns = id => rw.some(r => r.item === id && r.step <= st.claimed);
+    const eq = EQ.get(S.uid) || {};
+    const btn = !st.active
+      ? `<button type="button" class="btn" disabled>${tl('Календарь откроется 1 декабря')}</button>`
+      : st.claimed >= 31
+        ? `<button type="button" class="btn eq-on" disabled>${tl('Все подарки собраны ✓')}</button>`
+        : st.claimed_today
+          ? `<button type="button" class="btn" disabled>${tl('Следующий подарок — завтра')}</button>`
+          : `<button type="button" class="btn accent adv-claim" id="advClaim">🎁 ${tl('Забрать подарок дня')}</button>`;
+    const prizeCard = (id, cat) => {
+      const it = SHOP_ITEMS.get(id), have = owns(id), on = eq[cat] === id;
+      const prev = cat === 'frame'
+        ? `<div class="adv-prev">${cosAva(me, 'prof-ava', '', id)}</div>`
+        : `<div class="adv-prev shop-prev-bg cbg cbg-${id}"><img src="${esc(avatarUrl(me))}" alt=""><div><b>${esc(pname(me))}</b><span>${tl('Фон профиля')}</span></div></div>`;
+      const step = cat === 'frame' ? 15 : 31;
+      const act = have
+        ? (on ? `<button type="button" class="btn eq-on" disabled>${tl('Надето ✓')}</button>` : `<button type="button" class="btn accent" data-adveq="${cat}" data-advid="${id}">${tl('Надеть')}</button>`)
+        : `<span class="adv-lock">🔒 ${tl('Подарок №{0}', {0: step})}</span>`;
+      return `<div class="adv-pz">${prev}<div class="adv-pz-i"><b>${esc(it?.title || id)}</b><small>${cat === 'frame' ? tl('Анимированная рамка аватарки') : tl('Анимированный фон профиля')} · ${tl('не продаётся')}</small>${act}</div></div>`;
+    };
+    page.innerHTML = `<div class="adv">
+      <section class="adv-head cbg cbg-bg_advent">
+        <div class="adv-head-t">
+          <h1>🎄 ${tl('Адвент-календарь')}</h1>
+          <p>${tl('Заходите каждый день декабря и забирайте подарок. За все 31 день — 200 пузокоинов, анимированная рамка и анимированный фон профиля, которых нет в магазине.')}</p>
+          <div class="adv-bar"><i style="width:${(st.claimed / 31 * 100).toFixed(1)}%"></i></div>
+          <div class="adv-stat"><span>${tl('Собрано')}: <b>${st.claimed}/31</b></span><span><img src="${COIN}" alt=""><b>${earned}/200</b></span></div>
+        </div>
+        ${btn}
+      </section>
+      <div class="adv-grid">${rw.map(r => advCellHtml(r, st)).join('')}</div>
+      <h2 class="adv-h2">${tl('Эксклюзивные награды')}</h2>
+      <div class="adv-prizes">${prizeCard('frame_advent', 'frame')}${prizeCard('bg_advent', 'banner')}</div>
+      <p class="rules-foot">${tl('Один подарок в день, день считается по Киеву. Пропущенный день не сгорает: зайдёте — получите следующий подарок по порядку. Фон за подарок №31 достанется тем, кто заходил все 31 день.')}</p>
+    </div>`;
+    if (fresh) $(`.adv-cell:nth-child(${fresh})`, page)?.classList.add('pop');
+    const box = $('.adv', page);
+    box.onclick = async e => {
+      const cb = e.target.closest('#advClaim');
+      if (cb) {
+        cb.disabled = true;
+        try {
+          const res = await rpc('advent_claim');
+          if (res?.balance != null) setBalance(res.balance);
+          ADV.claimed = res.step; ADV.claimed_today = true;
+          drawAdventChip();
+          const it = res.item ? SHOP_ITEMS.get(res.item) : null;
+          toast(res.item ? tl('Подарок №{0}: «{1}» теперь ваш!', {0: res.step, 1: it?.title || res.item}) : tl('Подарок №{0}: +{1} {c}', {0: res.step, 1: res.coins, c: coinW(res.coins)}));
+          draw(res.step);
+        } catch (er) { toast(er.message, true); cb.disabled = false; loadAdvent().then(() => { if (ADV && curRoute() === 'advent') draw(); }); }
+        return;
+      }
+      const eb = e.target.closest('[data-adveq]');
+      if (eb) {
+        eb.disabled = true;
+        try {
+          const row = await rpc('shop_equip', { p_category: eb.dataset.adveq, p_item_id: eb.dataset.advid });
+          saveEqRow({ ...(EQ.get(S.uid) || {}), ...row, user_id: S.uid });
+          applyMeFrame();
+          toast(tl('Надето: {0}', {0: SHOP_ITEMS.get(eb.dataset.advid)?.title || ''}));
+          draw();
+        } catch (er) { toast(er.message, true); eb.disabled = false; }
+      }
+    };
+  };
+  draw();
+}
+$('#adventChip')?.addEventListener('click', () => go('advent'));
 const TOP_ROLES = ['role_oligarh', 'role_syroh0cki', 'role_hoglin'];
 const topExtraOn = () => true;
 function roleHolders(rid) {
