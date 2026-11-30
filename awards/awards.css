@@ -522,3 +522,8 @@ a, button, label, [role=button], .slay-btn, .slay-emblem, .slay-car-side, .slay-
 .aw-faq-adm { display: flex; gap: 6px; justify-content: flex-end; padding-top: 10px; }
 .aw-faq-adm .aw-btn[disabled] { opacity: .35; pointer-events: none; }
 .aw-faq-add-wrap { display: flex; justify-content: center; margin-top: 22px; }
+.rz { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 60; pointer-events: none; will-change: transform; }
+.rz-in { position: absolute; left: -171.5px; top: -263.25px; width: 343px; height: 585px; transform-origin: 171.5px 263.25px; filter: drop-shadow(0 10px 18px rgba(0,0,0,.55)); }
+.rz-j { position: absolute; inset: 0; }
+.rz img { position: absolute; max-width: none; pointer-events: auto; user-select: none; -webkit-user-drag: none; touch-action: none; cursor: grab; }
+.rz.grab img { cursor: grabbing; }
