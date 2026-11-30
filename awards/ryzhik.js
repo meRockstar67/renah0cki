@@ -23,7 +23,7 @@
   const inner = root.firstChild;
   const NS = 'http://www.w3.org/2000/svg';
   const rope = document.createElementNS(NS, 'svg'); rope.setAttribute('class', 'rz-rope'); rope.setAttribute('aria-hidden', 'true');
-  rope.innerHTML = '<path class="rz-rope-s"/><path class="rz-rope-m"/><path class="rz-rope-h"/>';
+  rope.innerHTML = `<defs><pattern id="rzBraid" patternUnits="userSpaceOnUse" width="20" height="20"><image href="${BASE}braid.webp?v=1" width="20" height="20"/></pattern></defs><path class="rz-rope-s"/><path class="rz-rope-m"/><path class="rz-rope-h"/>`;
   const ropePaths = [...rope.querySelectorAll('path')];
 
   const joints = {};
@@ -141,7 +141,7 @@
     const cx = mx + nx * sag * Math.sign(ex - ax || 1) * 0.35, cy = my + sag;
     const dpath = `M${ax.toFixed(1)},${ay.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`;
     const thin = Math.max(0.55, Math.min(1, ropeLen / Math.max(d, 1)));
-    ropePaths.forEach((p, i) => { p.setAttribute('d', dpath); p.style.strokeWidth = ([5.5, 3.6, 1.2][i] * thin * (S / 0.42 * 0.6 + 0.4)).toFixed(2); });
+    ropePaths.forEach((p, i) => { p.setAttribute('d', dpath); p.style.strokeWidth = ([9, 6.5, 6.5][i] * thin * (S / 0.42 * 0.6 + 0.4)).toFixed(2); });
   }
   function wake(force) { if (shown && (idle || force)) { idle = false; last = 0; requestAnimationFrame(tick); } }
 

@@ -530,5 +530,5 @@ a, button, label, [role=button], .slay-btn, .slay-emblem, .slay-car-side, .slay-
 .rz-rope { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; z-index: 35; pointer-events: none; }
 .rz-rope path { fill: none; stroke-linecap: round; }
 .rz-rope-s { stroke: rgba(0,0,0,.55); filter: blur(1.5px); }
-.rz-rope-m { stroke: #9a6a36; }
-.rz-rope-h { stroke: #e2b57a; stroke-dasharray: 3 5; opacity: .85; }
+.rz-rope-m { stroke: #0c0c0d; }
+.rz-rope-h { stroke: url(#rzBraid); opacity: .95; }
