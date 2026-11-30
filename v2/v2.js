@@ -80,10 +80,11 @@ async function api(path, { method = 'GET', body, prefer } = {}) {
   if (!r.ok) throw new Error(d?.message || ('HTTP ' + r.status));
   return d;
 }
-const rpc = (fn, args = {}) => api('rpc/' + fn, { method: 'POST', body: args });
+const ACH_HOOK = new Set(['toggle_content_like', 'toggle_subscription', 'shop_buy', 'advent_claim', 'coin_react', 'shop_gift_role']);
+const rpc = (fn, args = {}) => { const p = api('rpc/' + fn, { method: 'POST', body: args }); if (ACH_HOOK.has(fn)) p.then(() => achSoon(), () => {}); return p; };
 
 const BASE = location.pathname.startsWith('/v2/') ? '/v2/' : '/';
-const SPA_TOP = new Set(['art', 'video', 'fanfic', 'news', 'suggest', 'u', 'p', 'c', 'notifications', 'support', 'new', 'collections', 'mod', 'rules', 'privacy', 'wallet', 'shop', 'settings', 'streak', 'advent']);
+const SPA_TOP = new Set(['art', 'video', 'fanfic', 'news', 'suggest', 'u', 'p', 'c', 'notifications', 'support', 'new', 'collections', 'mod', 'rules', 'privacy', 'wallet', 'shop', 'settings', 'streak', 'advent', 'achievements']);
 function curRoute() {
   if (location.hash.startsWith('#/')) return location.hash.slice(2).replace(/^\/+|\/+$/g, '');
   const p = location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : location.pathname.replace(/^\/+/, '');
@@ -908,7 +909,7 @@ document.addEventListener('submit', async e => {
   const btn = $('button[type=submit]', f); btn.disabled = true;
   try {
     await api('comments', { method: 'POST', prefer: 'return=minimal', body: { [`${box.dataset.kind || 'content'}_id`]: cid, author_id: S.uid, body, parent_id: f.dataset.parent || null } });
-    ta.value = ''; bumpComments(cid, 1);
+    ta.value = ''; bumpComments(cid, 1); achSoon();
     drawComments(box, await fetchComments(cid, box.dataset.kind));
     box.lastElementChild.previousElementSibling?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   } catch (er) { toast(er.message, true); btn.disabled = false; }
@@ -1874,7 +1875,7 @@ async function loadMe() {
     $('#navMod').hidden = !isMod();
     if (isMod()) modCount();
     postMenuLate();
-    updateStreak();
+    updateStreak().finally(() => achCheck());
     loadAdvent();
     setTimeout(() => { if (!NOTIF.loaded) loadNotifs(); }, 1200);
   } catch {}
@@ -3619,6 +3620,7 @@ function route() {
   if (parts[0] === 'settings') return viewSettings();
   if (parts[0] === 'streak') return viewStreak();
   if (parts[0] === 'advent') return viewAdvent();
+  if (parts[0] === 'achievements') return viewAchievements();
   return viewFeed('all');
 }
 let ADV = null;
@@ -3718,6 +3720,72 @@ async function viewAdvent() {
   draw();
 }
 $('#adventChip')?.addEventListener('click', () => go('advent'));
+const ACH_RAR = { common: tl('Обычное'), uncommon: tl('Необычное'), rare: tl('Редкое'), legendary: tl('Легендарное') };
+const ACH_ORDER = ['legendary', 'rare', 'uncommon', 'common'];
+let ACH_T = 0, ACH_BUSY = false;
+const ACH_Q = [];
+function achSoon() { if (!S.uid) return; clearTimeout(ACH_T); ACH_T = setTimeout(achCheck, 1200); }
+async function achCheck() {
+  if (!S.uid || ACH_BUSY) return;
+  ACH_BUSY = true;
+  let r = null;
+  try { r = await rpc('ach_check'); } catch { r = undefined; }
+  ACH_BUSY = false;
+  if (r === undefined) return;
+  const nav = $('#navAch'); if (nav) nav.hidden = !r;
+  if (!r) return;
+  if (r.balance != null) setBalance(r.balance);
+  if (r.new?.length) {
+    ACH_Q.push(...r.new); achToastNext();
+    if (curRoute() === 'achievements') viewAchievements(true);
+  }
+}
+function achToastNext() {
+  if ($('.ach-toast')) return;
+  const a = ACH_Q.shift(); if (!a) return;
+  const el = document.createElement('div');
+  el.className = `ach-toast r-${a.rarity}`; el.setAttribute('role', 'status');
+  el.innerHTML = `<span class="ach-t-ico">${esc(a.icon)}</span><span class="ach-t-txt"><small>${tl('Достижение получено!')} · ${esc(ACH_RAR[a.rarity] || '')}</small><b>${esc(tl(a.title))}</b></span>${a.coins ? `<span class="ach-t-c"><img src="${COIN}" alt="">+${a.coins}</span>` : ''}`;
+  el.onclick = () => { go('achievements'); el.remove(); achToastNext(); };
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => { el.remove(); achToastNext(); }, 350); }, 4200);
+}
+async function viewAchievements(quiet) {
+  setNav('achievements');
+  if (!S.uid) { page.innerHTML = `<div class="empty">${tl('Войдите, чтобы увидеть достижения.')}<br><br><button type="button" class="btn accent" data-login>${tl('Войти')}</button></div>`; return; }
+  if (!quiet) page.innerHTML = `<div class="ach"><div class="skel" style="aspect-ratio:auto;height:130px;margin-bottom:16px"></div><div class="ach-grid">${'<div class="skel" style="aspect-ratio:auto;height:92px"></div>'.repeat(8)}</div></div>`;
+  let d = null;
+  try { d = await rpc('ach_list'); } catch {}
+  if (curRoute() !== 'achievements') return;
+  if (!d) { page.innerHTML = `<div class="empty">${tl('Достижения пока недоступны.')}</div>`; return; }
+  const it = d.items || [], got = it.filter(a => a.got_at);
+  const coins = got.reduce((s, a) => s + (a.reward || 0), 0), maxc = it.reduce((s, a) => s + (a.reward || 0), 0);
+  const card = a => {
+    const pct = Math.min(100, a.progress / a.goal * 100);
+    const when = a.got_at ? new Date(a.got_at).toLocaleDateString(({ en: 'en-GB', uk: 'uk-UA' })[window.I18N ? I18N.lang() : 'ru'] || 'ru-RU') : '';
+    return `<div class="ach-card r-${a.rarity}${a.got_at ? ' got' : ''}">
+      <span class="ach-ico">${esc(a.icon)}</span>
+      <div class="ach-body">
+        <div class="ach-top"><b>${esc(tl(a.title))}</b><span class="ach-rar">${esc(ACH_RAR[a.rarity] || a.rarity)}</span></div>
+        <p>${esc(tl(a.description))}</p>
+        ${a.got_at ? `<div class="ach-done">✓ ${tl('Получено')} ${when}</div>` : a.goal > 1 ? `<div class="ach-prog"><i style="width:${pct.toFixed(1)}%"></i></div><small class="ach-num">${fmt(a.progress)} / ${fmt(a.goal)}</small>` : `<small class="ach-num">${tl('Ещё не получено')}</small>`}
+      </div>
+      ${a.reward ? `<span class="ach-rw"><img src="${COIN}" alt="">+${a.reward}</span>` : ''}
+    </div>`;
+  };
+  page.innerHTML = `<div class="ach">
+    <section class="ach-head">
+      <h1>🏆 ${tl('Достижения')}</h1>
+      <p>${tl('Выполняйте задания на сайте и получайте пузокоины. Чем реже достижение, тем больше награда.')}</p>
+      <div class="adv-bar"><i style="width:${(it.length ? got.length / it.length * 100 : 0).toFixed(1)}%"></i></div>
+      <div class="ach-stat"><span>${tl('Получено')}: <b>${got.length}/${it.length}</b></span><span><img src="${COIN}" alt=""><b>${coins}/${maxc}</b></span></div>
+      <div class="ach-legend">${ACH_ORDER.slice().reverse().map(r => `<span class="r-${r}"><i></i>${ACH_RAR[r]} · ${r === 'common' ? tl('без награды') : '+' + ({ uncommon: 5, rare: 10, legendary: 15 })[r]}</span>`).join('')}</div>
+    </section>
+    ${ACH_ORDER.map(r => { const l = it.filter(a => a.rarity === r); return l.length ? `<h2 class="ach-h2 r-${r}">${ACH_RAR[r]} <small>${l.filter(a => a.got_at).length}/${l.length}</small></h2><div class="ach-grid">${l.map(card).join('')}</div>` : ''; }).join('')}
+  </div>`;
+}
+
 const TOP_ROLES = ['role_oligarh', 'role_syroh0cki', 'role_hoglin'];
 const topExtraOn = () => true;
 function roleHolders(rid) {
