@@ -151,6 +151,8 @@ const STAR_SVG = () => {
   return `<svg class="slay-faq-star" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="st${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffc066"/><stop offset="50%" stop-color="#e8320e"/><stop offset="100%" stop-color="#6b0806"/></linearGradient></defs><polygon points="16,2 20,12 30,16 20,20 16,30 12,20 2,16 12,12" fill="url(#st${id})" stroke="#ffd691" stroke-width="1.2"/></svg>`;
 };
 
+let FAQ_CUSTOM = null;
+const faqList = () => FAQ_CUSTOM || FAQ.map(([q, a]) => ({ q, a }));
 const FAQ = [
   ['Через какой сервис проходит авторизация?', 'Авторизация проходит через ваш Twitch-аккаунт на основном сайте renah0cki.xyz. Отдельная регистрация не нужна.'],
   ['Сколько раз можно проголосовать в одной номинации?', 'В каждой номинации можно отдать один голос. Если вы передумали, просто нажмите на другого номинанта — голос перенесётся.'],
@@ -164,7 +166,7 @@ async function loadAll() {
     api('aw_nominees?select=*&order=position.asc,created_at.asc'),
     S.uid ? api(`aw_votes?user_id=eq.${S.uid}&select=nomination_id,nominee_id,custom_text`).catch(() => api(`aw_votes?user_id=eq.${S.uid}&select=nomination_id,nominee_id`).catch(() => [])) : [],
     S.admin ? rpc('aw_results').catch(() => null) : null,
-    api('aw_settings?id=eq.1&select=results_at').then(r => { const t = Date.parse(r?.[0]?.results_at || ''); if (t) EVENT_AT = t; }).catch(() => {}),
+    api('aw_settings?id=eq.1&select=*').then(r => { const t = Date.parse(r?.[0]?.results_at || ''); if (t) EVENT_AT = t; FAQ_CUSTOM = Array.isArray(r?.[0]?.faq) ? r[0].faq : null; }).catch(() => {}),
   ]);
   S.noms = noms; S.nees = nees;
   S.votes = new Map(votes.filter(v => v.nominee_id).map(v => [v.nomination_id, v.nominee_id]));
@@ -356,10 +358,12 @@ function viewHome(restoreScroll = false) {
 
     <section class="slay-faq sr" id="sec-faq">
       <h2 class="slay-h2 white">Вопрос-ответ</h2>
-      <div class="slay-faq-list">${FAQ.map(([q, a]) => `<div class="slay-faq-item">
+      <div class="slay-faq-list">${faqList().map(({ q, a }, i, all) => `<div class="slay-faq-item">
+        ${S.admin ? `<div class="aw-faq-adm"><button type="button" class="aw-btn icon" data-faq-mv="${i}:-1" title="Выше"${i ? '' : ' disabled'}>↑</button><button type="button" class="aw-btn icon" data-faq-mv="${i}:1" title="Ниже"${i < all.length - 1 ? '' : ' disabled'}>↓</button><button type="button" class="aw-btn icon" data-faq-edit="${i}" title="Изменить">✎</button><button type="button" class="aw-btn icon danger" data-faq-del="${i}" title="Удалить">✕</button></div>` : ''}
         <button type="button" class="slay-faq-q" data-faq><span>${esc(q)}</span>${STAR_SVG()}</button>
         <div class="slay-faq-a"><div>${esc(a)}</div></div>
       </div>`).join('')}</div>
+      ${S.admin ? `<div class="aw-faq-add-wrap"><button type="button" class="aw-btn gold" data-faq-add>＋ Добавить вопрос</button></div>` : ''}
     </section>`;
 
   if (!S.flatGrid && more.length) renderCarousel(more);
@@ -836,6 +840,22 @@ function dateDialog() {
   });
 }
 
+async function faqSave(list) {
+  await api('aw_settings?id=eq.1', { method: 'PATCH', prefer: 'return=minimal', body: { faq: list, updated_at: new Date().toISOString() } });
+  FAQ_CUSTOM = list; route();
+}
+function faqDialog(i) {
+  const list = faqList().map(x => ({ ...x })), x = i == null ? null : list[i];
+  modal(`<h2>${x ? 'Изменить вопрос' : 'Новый вопрос'}</h2>
+    <label>Вопрос<input name="q" maxlength="200" required value="${esc(x?.q || '')}"></label>
+    <label>Ответ<textarea name="a" rows="5" maxlength="2000" required>${esc(x?.a || '')}</textarea></label>`, async f => {
+    const it = { q: f.q.value.trim(), a: f.a.value.trim() };
+    if (!it.q || !it.a) throw new Error('заполните вопрос и ответ');
+    if (x) list[i] = it; else list.push(it);
+    await faqSave(list); toast('Сохранено');
+  });
+}
+
 function modal(html, onSubmit) {
   const ov = document.createElement('div'); ov.className = 'aw-ov';
   ov.innerHTML = `<form class="aw-modal">${html}<p class="aw-hint"></p><div class="aw-modal-acts"><button type="button" class="aw-btn" data-x>Отмена</button><button class="aw-btn gold" type="submit">Сохранить</button></div></form>`;
@@ -970,6 +990,14 @@ page.addEventListener('click', async e => {
     const d = Number(citem.dataset.pos) > 0 ? 1 : -1;
     S.carIdx = Number(citem.dataset.cidx) || 0;
     return renderCarousel(S.noms.slice(5), d);
+  }
+  if (S.admin) {
+    const fa = t.closest('[data-faq-add]'); if (fa) return faqDialog(null);
+    const fe = t.closest('[data-faq-edit]'); if (fe) return faqDialog(+fe.dataset.faqEdit);
+    const fd = t.closest('[data-faq-del]');
+    if (fd) { if (!confirm('Удалить этот вопрос?')) return; const l = faqList().slice(); l.splice(+fd.dataset.faqDel, 1); faqSave(l).then(() => toast('Удалено')).catch(er => toast('Ошибка: ' + er.message)); return; }
+    const fm = t.closest('[data-faq-mv]');
+    if (fm) { const [i, d] = fm.dataset.faqMv.split(':').map(Number), l = faqList().slice(), j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; faqSave(l).catch(er => toast('Ошибка: ' + er.message)); return; }
   }
   const fq = t.closest('[data-faq]');
   if (fq) { fq.closest('.slay-faq-item')?.classList.toggle('open'); return; }

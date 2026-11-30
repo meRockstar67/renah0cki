@@ -518,3 +518,7 @@ a, button, label, [role=button], .slay-btn, .slay-emblem, .slay-car-side, .slay-
 .aw-clip-out:hover { color: #fff; border-color: #a970ff; }
 @media (max-width: 600px) { .aw-clip-x { top: -46px; right: 0; } .aw-tw-play { width: 56px; height: 56px; } }
 @media (prefers-reduced-motion: reduce) { .aw-clip, .aw-link.aw-tw, .aw-tw-play { animation: none; transition: none; } }
+.slay-faq-item { position: relative; }
+.aw-faq-adm { display: flex; gap: 6px; justify-content: flex-end; padding-top: 10px; }
+.aw-faq-adm .aw-btn[disabled] { opacity: .35; pointer-events: none; }
+.aw-faq-add-wrap { display: flex; justify-content: center; margin-top: 22px; }
