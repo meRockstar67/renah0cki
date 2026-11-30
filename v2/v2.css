@@ -1677,3 +1677,15 @@ html.terms-lock, html.terms-lock body { overflow: hidden; }
 .adv-cell.done:not(.adv-fr):not(.adv-bn) { border-color: var(--border); background: radial-gradient(circle 1.2px at 6px 6px, rgba(255,255,255,.12) 90%, transparent) 0 0 / 20px 20px, linear-gradient(160deg, #182339, #111a2e); }
 .adv-cell.done .adv-prize { text-shadow: none; color: #f3d27a; }
 .adv-cell.done .adv-prize img { filter: none; }
+.cbg-bg_blackhole { border-color: #c8642a; background: #120c1c url('https://cdn.renah0cki.xyz/file/static/bg_blackhole.jpg') center/cover no-repeat; }
+.cbg-bg_blackhole::before { display: none; }
+.cbg-bg_blackhole .prof-ava, .cbg-bg_blackhole .shop-prev-bg img { filter: drop-shadow(0 4px 10px rgba(10,6,20,.45)); }
+.cbg-bg_blackhole .cf-wrap { filter: drop-shadow(0 5px 10px rgba(10,6,20,.35)); }
+.cbg-bg_blackhole .cf-wrap > .prof-ava, .cbg-bg_blackhole .cf-wrap > .av { filter: none; }
+.cbg-bg_blackhole h1, .cbg-bg_blackhole b, .cbg-bg_blackhole .prof-bio, .cbg-bg_blackhole small, .cbg-bg_blackhole span:not(.role):not(.cf-wrap) { text-shadow: 0 1px 2px rgba(10,6,20,.95), 0 0 10px rgba(10,6,20,.85), 0 0 22px rgba(10,6,20,.6); }
+.cbg-bg_blackhole .prof-bio, .cbg-bg_blackhole .shop-prev-bg span, .cbg-bg_blackhole .prof-stats, .cbg-bg_blackhole .prof-stats span, .cbg-bg_blackhole .shop-prev-pack small { color: #fff; }
+.cbg-bg_blackhole .prof-handle { color: #ffc48a; text-shadow: 0 1px 2px rgba(10,6,20,.95), 0 0 10px rgba(10,6,20,.85); }
+.cbg-bg_blackhole .chip, .cbg-bg_blackhole .btn.icon-only { background: rgba(10,6,20,.6); border-color: rgba(255,150,80,.6); color: #fff; text-shadow: none; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.cbg-bg_blackhole .chip:hover { background: rgba(10,6,20,.78); border-color: #ff9a4a; }
+.cbg-bg_blackhole .role { box-shadow: 0 0 10px rgba(10,6,20,.7); }
+.cbg-bg_blackhole .cfx, .cbg-bg_blackhole .nm-paint { text-shadow: none !important; filter: drop-shadow(0 1px 1.5px rgba(10,6,20,.95)) drop-shadow(0 0 8px rgba(10,6,20,.85)) drop-shadow(0 0 18px rgba(10,6,20,.6)); }
