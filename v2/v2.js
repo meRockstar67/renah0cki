@@ -3639,11 +3639,12 @@ function drawAdventChip() {
 function advCellHtml(r, st) {
   const done = r.step <= st.claimed, next = r.step === st.claimed + 1;
   const can = next && st.active && !st.claimed_today;
-  const it = r.item ? SHOP_ITEMS.get(r.item) : null;
-  const prize = r.item
-    ? `<span class="adv-prize adv-item">${r.item === 'frame_advent' ? '🖼️' : '🌌'}<small>${esc(it?.title || (r.item === 'frame_advent' ? tl('Рамка') : tl('Фон')))}</small></span>`
-    : `<span class="adv-prize"><img src="${COIN}" alt="">${r.coins}</span>`;
-  return `<div class="adv-cell${done ? ' done' : ''}${next ? ' next' : ''}${can ? ' can' : ''}${r.item ? ' big' : ''}"><b>${r.step}</b>${prize}${done ? '<i class="adv-ok">✓</i>' : ''}</div>`;
+  const cls = `adv-cell${done ? ' done' : ''}${next ? ' next' : ''}${can ? ' can' : ''}${r.item ? ' big' : ''}`;
+  if (!done) return `<div class="${cls} wrap${r.item ? ' gold' : r.step % 2 ? '' : ' green'}" title="${esc(tl('Подарок №{0}', {0: r.step}))}"><b>${r.step}</b><span class="adv-bow">🎀</span></div>`;
+  const it = r.item ? SHOP_ITEMS.get(r.item) : null, title = esc(it?.title || '');
+  if (r.item === 'frame_advent') return `<div class="${cls} adv-fr"><b>${r.step}</b>${cosAva(S.me || { id: S.uid }, 'av', '', 'frame_advent')}<small>${title}</small><i class="adv-ok">✓</i></div>`;
+  if (r.item === 'bg_advent') return `<div class="${cls} adv-bn cbg cbg-bg_advent"><b>${r.step}</b><small>${title}</small><i class="adv-ok">✓</i></div>`;
+  return `<div class="${cls}"><b>${r.step}</b><span class="adv-prize"><img src="${COIN}" alt="">${r.coins}</span><i class="adv-ok">✓</i></div>`;
 }
 async function viewAdvent() {
   setNav('');
