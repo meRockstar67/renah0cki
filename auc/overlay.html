@@ -82,7 +82,7 @@
   es.onmessage = e => { try { D = JSON.parse(e.data); off = Date.parse(D.now) - Date.now(); draw(); tick(); } catch {} };
   setInterval(tick, 250);
   let lastSpin = null, hideT = null, stopSpin = null, img = null;
-  const LOGO = 'https://cdn.renah0cki.xyz/file/static/Resurs-134x-8.png';
+  const LOGO = 'https://renah0cki.xyz/logo.png';
   es.addEventListener('spin', e => {
     let ev; try { ev = JSON.parse(e.data); } catch { return; }
     if (!window.AucWheel || lastSpin === ev.id) return; lastSpin = ev.id;

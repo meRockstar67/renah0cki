@@ -1,0 +1,33 @@
+# Новый зимний логотип: 1 декабря 2026 в 10:00 по Киеву (08:00 UTC) подменяет картинки логотипа и иконок.
+# Можно запустить вручную: gh workflow run logo-dec1.yml
+name: Winter logo switch
+
+on:
+  schedule:
+    - cron: '1 8 1 12 *'
+    - cron: '15 8 1 12 *'
+    - cron: '40 8 1 12 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  switch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Switch logo
+        run: |
+          [ -d _logo_dec1 ] || { echo "already switched"; exit 0; }
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%Y%m%d%H%M)" -lt 202612010800 ]; then echo "too early"; exit 0; fi
+          for f in icon-16 icon-32 icon-180 icon-192 icon-512 icon-512-maskable logo; do cp "_logo_dec1/$f.png" "$f.png"; done
+          git rm -rq _logo_dec1
+          sed -i 's/?v=2"/?v=3"/g' manifest.json
+          find . -name '*.html' -not -path './.git/*' -exec sed -i -E 's#/icon-(16|32|180)\.png\?v=2#/icon-\1.png?v=3#g' {} +
+          sed -i "s/renah0cki-static-v1/renah0cki-static-v2/" service-worker.js
+          git config user.name meRockstar67
+          git config user.email meRockstar67@users.noreply.github.com
+          git add -A
+          git commit -m "Зимний логотип со снежинками"
+          git push

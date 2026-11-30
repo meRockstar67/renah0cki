@@ -5,7 +5,7 @@ const ruCoin = n => { const x = Math.abs(Math.trunc(Number(String(n ?? '').repla
 const SB_URL = 'https://api.renah0cki.xyz';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk0NjgyNjI0LCJleHAiOjE5NTIzNjI2MjR9.KOLZWhB7uFppGB8SoJ-hT7Ilz4lAb2yPuxrzZN-ynZA';
 const API = 'https://cdn.renah0cki.xyz';
-const DEFAULT_IMG = 'https://cdn.renah0cki.xyz/file/static/Resurs-134x-8.png';
+const DEFAULT_IMG = 'https://renah0cki.xyz/logo.png';
 const FONTS = {
   Inter: '"Inter", system-ui, sans-serif',
   Montserrat: '"Montserrat", system-ui, sans-serif',

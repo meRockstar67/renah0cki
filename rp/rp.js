@@ -137,7 +137,7 @@ async function api(path, { method = 'GET', body, prefer, schema = 'rp' } = {}) {
 const rpc = (fn, args = {}) => api('rpc/' + fn, { method: 'POST', body: args });
 
 const OWNER_ID = '23c6cb47-27b0-45ac-8fd9-c43b84d57aba';
-const COIN_LOGO = 'https://cdn.renah0cki.xyz/file/static/Resurs-134x-8.png';
+const COIN_LOGO = 'https://renah0cki.xyz/logo.png';
 const coinsVisible = () => !!S.uid;
 const coinIco = () => `<img class="coin-ico" src="${COIN_LOGO}" alt="coin">`;
 async function fillCoinBalance(root) {

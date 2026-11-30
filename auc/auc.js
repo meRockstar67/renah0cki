@@ -351,7 +351,7 @@ const PA_SVCS = [
   { id: 'twitch', title: 'Twitch — баллы канала', sym: '✦', connected: d => !!d.integrations?.twitch?.login,
     logo: '<svg class="pa-plogo" viewBox="0 0 2400 2800" title="Twitch"><path fill="#9146ff" stroke="none" d="M500 0 0 500v1800h600v500l500-500h400l900-900V0H500zm1700 1300-400 400h-400l-350 350v-350H600V200h1600v1100z"/><rect fill="#9146ff" stroke="none" x="1700" y="550" width="200" height="600"/><rect fill="#9146ff" stroke="none" x="1150" y="550" width="200" height="600"/></svg>' },
   { id: 'site', title: 'Puzocoins', sym: '₽', connected: d => d.config?.site_enabled !== false,
-    logo: '<img class="pa-plogo" src="https://cdn.renah0cki.xyz/file/static/Resurs-134x-8.png" alt="Puzocoins" title="Puzocoins">' },
+    logo: '<img class="pa-plogo" src="https://renah0cki.xyz/logo.png" alt="Puzocoins" title="Puzocoins">' },
   { id: 'donatepay', title: 'DonatePay', sym: '₽', connected: d => !!d.integrations?.donatepay?.connected,
     logo: '<svg class="pa-plogo wide" viewBox="0 0 29 15" title="DonatePay"><path fill="#44AB4F" stroke="none" d="M21.063 5.802a.91.91 0 1 1 1.832 0 .91.91 0 0 1-1.832 0zm-1.984 1.957a.91.91 0 1 1 1.831 0 .91.91 0 0 1-1.831 0zm4.884-.904a.91.91 0 1 1 0 1.807.91.91 0 0 1 0-1.807zm-2.9 2.861a.91.91 0 1 1 1.832 0 .91.91 0 0 1-1.832 0z"/><path fill="#44AB4F" stroke="none" fill-rule="evenodd" d="M15.704 11.208C17.135 13.245 18.946 14.834 21.903 14.834 25.816 14.834 29 11.694 29 7.834S25.81.834 21.903.834c-2.175 0-3.859.918-5.1 2.189-1.215 1.243-2.068 2.788-2.909 4.313l-.084.153c-.86 1.557-1.729 3.077-2.758 4.138-.514.53-1.057.965-1.7 1.264-.645.301-1.375.46-2.255.46-3.1 0-5.592-2.459-5.592-5.517 0-3.043 2.507-5.516 5.592-5.516 2.504 0 3.992 1.398 5.237 3.266.263-.456.543-.92.84-1.39C11.764 2.293 9.96.835 7.097.835 3.184.834 0 3.974 0 7.834s3.19 7 7.097 7c2.155 0 3.838-.918 5.067-2.189.83-.857 1.488-1.862 2.093-2.908l.28-.485.257.497c.195.377.574 1.007.91 1.459zm.647-1.69c1.31 2.135 2.844 3.832 5.552 3.832 3.085 0 5.593-2.473 5.593-5.516 0-3.059-2.492-5.516-5.593-5.516-1.807 0-2.97.646-4.02 1.722-.857.876-1.65 2.257-2.35 3.497l-.054.096.02.108c.047.236.207.579.366.889.166.323.354.655.486.888z"/><path fill="#44AB4F" stroke="none" d="M6.41 5.35h1.222v1.807h1.831V8.36H7.632v1.806H6.41V8.361H4.579V7.157H6.41z"/></svg>' },
   { id: 'donatex', title: 'DonateX', sym: '₽', connected: d => !!d.integrations?.donatex?.connected,
@@ -405,7 +405,7 @@ function renderRight() {
   }
 }
 
-const LOGO = 'https://cdn.renah0cki.xyz/file/static/Resurs-134x-8.png';
+const LOGO = 'https://renah0cki.xyz/logo.png';
 const DEFAULT_PRESETS = [
   { id: 'watch', title: 'Просмотровый', rules: '# Просмотровый аукцион\nКидайте видео/ролики без запрещёнки Twitch.', start_min: 15, mode: 'normal', no_refund: false, reroll_on: false, reroll_price: 500, reroll_sec: 60, reroll_x2: false },
   { id: 'all',   title: 'Аук на всё',   rules: '# Аукцион на всё\nЛюбые лоты в рамках правил Twitch.', start_min: 60, mode: 'normal', no_refund: false, reroll_on: false, reroll_price: 1000, reroll_sec: 60, reroll_x2: true },
