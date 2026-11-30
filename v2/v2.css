@@ -1740,4 +1740,4 @@ html.terms-lock, html.terms-lock body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .ach-toast { transition: opacity .2s; } }
 /* зимнее название — картинка */
 .logo .logo-txt { display: inline-flex; align-items: center; }
-.logo .logo-txt img { width: auto; height: 36px; object-fit: contain; }
+.logo .logo-txt img { width: auto; height: 28px; object-fit: contain; }
