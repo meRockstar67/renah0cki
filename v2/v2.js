@@ -3636,30 +3636,34 @@ function drawAdventChip() {
   $('#adventVal').textContent = `${ADV.claimed}/31`;
   $('#topExtra').hidden = false;
 }
-function advCellHtml(r, st) {
+const ADV_SIZE = { 3: 'w', 4: 'w', 6: 't', 7: 'w', 9: 't', 12: 'w', 13: 't', 14: 't', 15: 'b', 18: 't', 20: 't', 23: 'w', 24: 'w', 25: 't', 27: 'w', 30: 'w', 31: 'bn' };
+function advCellHtml(r, st, eq) {
   const done = r.step <= st.claimed, next = r.step === st.claimed + 1;
   const can = next && st.active && !st.claimed_today;
-  const cls = `adv-cell${done ? ' done' : ''}${next ? ' next' : ''}${can ? ' can' : ''}${r.item ? ' big' : ''}`;
-  if (!done) return `<div class="${cls} wrap${r.item ? ' gold' : r.step % 2 ? '' : ' green'}" title="${esc(tl('Подарок №{0}', {0: r.step}))}"><b>${r.step}</b><span class="adv-bow">🎀</span></div>`;
+  const sz = ADV_SIZE[r.step] ? ' s-' + ADV_SIZE[r.step] : '';
+  const cls = `adv-cell${sz}${done ? ' done' : ''}${next ? ' next' : ''}${can ? ' can' : ''}`;
+  if (!done) return `<div class="${cls} wrap${r.item ? ' special' : ''}" title="${esc(tl('Подарок №{0}', {0: r.step}))}"><b>${r.step}</b><span class="adv-bow">🎀</span></div>`;
   const it = r.item ? SHOP_ITEMS.get(r.item) : null, title = esc(it?.title || '');
-  if (r.item === 'frame_advent') return `<div class="${cls} adv-fr"><b>${r.step}</b>${cosAva(S.me || { id: S.uid }, 'av', '', 'frame_advent')}<small>${title}</small><i class="adv-ok">✓</i></div>`;
-  if (r.item === 'bg_advent') return `<div class="${cls} adv-bn cbg cbg-bg_advent"><b>${r.step}</b><small>${title}</small><i class="adv-ok">✓</i></div>`;
+  const me = S.me || { id: S.uid };
+  const cat = r.item === 'frame_advent' ? 'frame' : 'banner';
+  const eqBtn = r.item ? (eq[cat] === r.item ? `<button type="button" class="btn eq-on" disabled>${tl('Надето ✓')}</button>` : `<button type="button" class="btn accent" data-adveq="${cat}" data-advid="${r.item}">${tl('Надеть')}</button>`) : '';
+  if (r.item === 'frame_advent') return `<div class="${cls} adv-fr"><b>${r.step}</b>${cosAva(me, 'prof-ava', '', 'frame_advent')}<small>${title}</small>${eqBtn}<i class="adv-ok">✓</i></div>`;
+  if (r.item === 'bg_advent') return `<div class="${cls} adv-bn cbg cbg-bg_advent"><b>${r.step}</b><div class="adv-bn-me"><img src="${esc(avatarUrl(me))}" alt=""><div><strong>${esc(pname(me))}</strong><small>${title}</small></div></div>${eqBtn}<i class="adv-ok">✓</i></div>`;
   return `<div class="${cls}"><b>${r.step}</b><span class="adv-prize"><img src="${COIN}" alt="">${r.coins}</span><i class="adv-ok">✓</i></div>`;
 }
 async function viewAdvent() {
   setNav('');
-  page.innerHTML = `<div class="adv"><div class="skel" style="aspect-ratio:auto;height:160px;margin-bottom:16px"></div><div class="adv-grid">${'<div class="skel" style="aspect-ratio:1"></div>'.repeat(31)}</div></div>`;
+  page.innerHTML = `<div class="adv"><div class="skel" style="aspect-ratio:auto;height:160px;margin-bottom:16px"></div><div class="adv-grid">${'<div class="skel"></div>'.repeat(31)}</div></div>`;
   if (!S.uid) { page.innerHTML = `<div class="empty">${tl('Войдите, чтобы открыть адвент-календарь.')}<br><br><button type="button" class="btn accent" data-login>${tl('Войти')}</button></div>`; return; }
   try {
     await Promise.all([loadAdvent(), eqReady, SHOP_ITEMS.has('bg_advent') ? null : api('shop_items?id=in.(frame_advent,bg_advent)&select=*').then(r => (r || []).forEach(it => SHOP_ITEMS.set(it.id, it))).catch(() => {})]);
   } catch {}
+  for (let i = 0; i < 40 && !S.me; i++) await new Promise(r => setTimeout(r, 100));
   if (curRoute() !== 'advent') return;
   if (!ADV) { page.innerHTML = `<div class="empty">${tl('Адвент-календарь пока недоступен.')}</div>`; return; }
-  const me = S.me || { id: S.uid, username: '' };
   const draw = fresh => {
     const st = ADV, rw = st.rewards || [];
     const earned = rw.filter(r => r.step <= st.claimed).reduce((a, r) => a + r.coins, 0);
-    const owns = id => rw.some(r => r.item === id && r.step <= st.claimed);
     const eq = EQ.get(S.uid) || {};
     const btn = !st.active
       ? `<button type="button" class="btn" disabled>${tl('Календарь откроется 1 декабря')}</button>`
@@ -3668,31 +3672,18 @@ async function viewAdvent() {
         : st.claimed_today
           ? `<button type="button" class="btn" disabled>${tl('Следующий подарок — завтра')}</button>`
           : `<button type="button" class="btn accent adv-claim" id="advClaim">🎁 ${tl('Забрать подарок дня')}</button>`;
-    const prizeCard = (id, cat) => {
-      const it = SHOP_ITEMS.get(id), have = owns(id), on = eq[cat] === id;
-      const prev = cat === 'frame'
-        ? `<div class="adv-prev">${cosAva(me, 'prof-ava', '', id)}</div>`
-        : `<div class="adv-prev shop-prev-bg cbg cbg-${id}"><img src="${esc(avatarUrl(me))}" alt=""><div><b>${esc(pname(me))}</b><span>${tl('Фон профиля')}</span></div></div>`;
-      const step = cat === 'frame' ? 15 : 31;
-      const act = have
-        ? (on ? `<button type="button" class="btn eq-on" disabled>${tl('Надето ✓')}</button>` : `<button type="button" class="btn accent" data-adveq="${cat}" data-advid="${id}">${tl('Надеть')}</button>`)
-        : `<span class="adv-lock">🔒 ${tl('Подарок №{0}', {0: step})}</span>`;
-      return `<div class="adv-pz">${prev}<div class="adv-pz-i"><b>${esc(it?.title || id)}</b><small>${cat === 'frame' ? tl('Анимированная рамка аватарки') : tl('Анимированный фон профиля')} · ${tl('не продаётся')}</small>${act}</div></div>`;
-    };
     page.innerHTML = `<div class="adv">
       <section class="adv-head cbg cbg-bg_advent">
         <div class="adv-head-t">
           <h1>🎄 ${tl('Адвент-календарь')}</h1>
-          <p>${tl('Заходите каждый день декабря и забирайте подарок. За все 31 день — 200 пузокоинов, анимированная рамка и анимированный фон профиля, которых нет в магазине.')}</p>
+          <p>${tl('Заходите каждый день декабря и открывайте подарок. За все 31 день — 200 пузокоинов и эксклюзивные сюрпризы, которых нет в магазине.')}</p>
           <div class="adv-bar"><i style="width:${(st.claimed / 31 * 100).toFixed(1)}%"></i></div>
           <div class="adv-stat"><span>${tl('Собрано')}: <b>${st.claimed}/31</b></span><span><img src="${COIN}" alt=""><b>${earned}/200</b></span></div>
         </div>
         ${btn}
       </section>
-      <div class="adv-grid">${rw.map(r => advCellHtml(r, st)).join('')}</div>
-      <h2 class="adv-h2">${tl('Эксклюзивные награды')}</h2>
-      <div class="adv-prizes">${prizeCard('frame_advent', 'frame')}${prizeCard('bg_advent', 'banner')}</div>
-      <p class="rules-foot">${tl('Один подарок в день, день считается по Киеву. Пропущенный день не сгорает: зайдёте — получите следующий подарок по порядку. Фон за подарок №31 достанется тем, кто заходил все 31 день.')}</p>
+      <div class="adv-grid">${rw.map(r => advCellHtml(r, st, eq)).join('')}</div>
+      <p class="rules-foot">${tl('Один подарок в день, день считается по Киеву. Пропущенный день не сгорает: зайдёте — получите следующий подарок по порядку. Самый большой подарок, №31, достанется тем, кто заходил все 31 день.')}</p>
     </div>`;
     if (fresh) $(`.adv-cell:nth-child(${fresh})`, page)?.classList.add('pop');
     const box = $('.adv', page);
