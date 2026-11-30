@@ -1738,13 +1738,6 @@ html.terms-lock, html.terms-lock body { overflow: hidden; }
   .ach-toast { top: calc(10px + env(safe-area-inset-top)); }
 }
 @media (prefers-reduced-motion: reduce) { .ach-toast { transition: opacity .2s; } }
-/* зимнее название: буквы Chewy со снежными шапками */
-.logo-txt { font-family: 'Chewy', system-ui, sans-serif; font-weight: 400; font-size: 25px; letter-spacing: .5px; color: #fff; line-height: 1; padding-top: 3px; }
-.logo-txt b { color: #74bbe8; font-weight: 400; }
-.logo-txt i { position: relative; display: inline-block; font-style: normal; }
-.logo-txt i::before, .logo-txt i::after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 0 .025em #4a5566, 0 .04em 0 .02em rgba(20,28,40,.5); }
-.logo-txt i::before { left: .02em; right: .02em; top: calc(var(--t, .1em) - .05em); height: .17em; border-radius: 60% 50% 45% 55% / 80% 80% 40% 40%; }
-.logo-txt i::after { left: 30%; top: calc(var(--t, .1em) + .06em); width: .1em; height: .13em; border-radius: 50%; }
-.logo-txt i:nth-child(even)::before { left: .05em; right: 0; height: .15em; }
-.logo-txt i:nth-child(even)::after { left: 58%; height: .11em; }
-.logo-txt i:nth-child(3n)::after { display: none; }
+/* зимнее название — картинка */
+.logo .logo-txt { display: inline-flex; align-items: center; }
+.logo .logo-txt img { width: auto; height: 36px; object-fit: contain; }
