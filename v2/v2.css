@@ -1674,3 +1674,6 @@ html.terms-lock, html.terms-lock body { overflow: hidden; }
   .adv-cell.done .adv-prize img { display: block; width: 18px; height: 18px; }
   .adv-ok { top: 3px; right: 3px; width: 13px; height: 13px; font-size: 8px; }
 }
+.adv-cell.done:not(.adv-fr):not(.adv-bn) { border-color: var(--border); background: radial-gradient(circle 1.2px at 6px 6px, rgba(255,255,255,.12) 90%, transparent) 0 0 / 20px 20px, linear-gradient(160deg, #182339, #111a2e); }
+.adv-cell.done .adv-prize { text-shadow: none; color: #f3d27a; }
+.adv-cell.done .adv-prize img { filter: none; }
