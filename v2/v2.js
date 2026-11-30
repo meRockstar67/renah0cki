@@ -3649,7 +3649,7 @@ function advCellHtml(r, st, eq) {
   const eqBtn = r.item ? (eq[cat] === r.item ? `<button type="button" class="btn eq-on" disabled>${tl('Надето ✓')}</button>` : `<button type="button" class="btn accent" data-adveq="${cat}" data-advid="${r.item}">${tl('Надеть')}</button>`) : '';
   if (r.item === 'frame_advent') return `<div class="${cls} adv-fr"><b>${r.step}</b>${cosAva(me, 'prof-ava', '', 'frame_advent')}<small>${title}</small>${eqBtn}<i class="adv-ok">✓</i></div>`;
   if (r.item === 'bg_advent') return `<div class="${cls} adv-bn cbg cbg-bg_advent"><b>${r.step}</b><div class="adv-bn-me"><img src="${esc(avatarUrl(me))}" alt=""><div><strong>${esc(pname(me))}</strong><small>${title}</small></div></div>${eqBtn}<i class="adv-ok">✓</i></div>`;
-  return `<div class="${cls}"><b>${r.step}</b><span class="adv-prize"><img src="${COIN}" alt="">${r.coins}</span><i class="adv-ok">✓</i></div>`;
+  return `<div class="${cls}"><b>${r.step}</b><span class="adv-prize"><img src="${COIN}" alt=""><span>+${r.coins}</span></span><i class="adv-ok">✓</i></div>`;
 }
 async function viewAdvent() {
   setNav('');
