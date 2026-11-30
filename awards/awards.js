@@ -156,7 +156,7 @@ const faqList = () => FAQ_CUSTOM || FAQ.map(([q, a]) => ({ q, a }));
 const FAQ = [
   ['Через какой сервис проходит авторизация?', 'Авторизация проходит через ваш Twitch-аккаунт на основном сайте renah0cki.xyz. Отдельная регистрация не нужна.'],
   ['Сколько раз можно проголосовать в одной номинации?', 'В каждой номинации можно отдать один голос. Если вы передумали, просто нажмите на другого номинанта — голос перенесётся.'],
-  ['Когда будут подведены итоги премии?', 'Итоги OvosheAwards 2026 будут подведены а*уенно.'],
+  ['До какого числа идёт голосование?', 'Голосование OvosheAwards 2026 идёт до 10 декабря.'],
   ['Как формируется список номинантов?', 'Номинации и список номинантов формируются стримером и модераторами сообщества по ярким моментам года.'],
 ];
 
@@ -316,7 +316,7 @@ function viewHome(restoreScroll = false) {
         <div class="slay-hero-pill"><b>OvosheAwards 2026</b><i></i></div>
         <h1>OVOSHE<br>AWARDS</h1>
         <p class="slay-hero-sub">Главная премия<br>сообщества</p>
-        <div class="slay-hero-date">${fmtDay(EVENT_AT)}</div>
+        <div class="slay-hero-date">Голосование до ${fmtDayLong(EVENT_AT)}</div>
         ${S.uid ? `<div class="slay-hero-prog"><div class="aw-prog-bar"><i style="width:${total ? voted / total * 100 : 0}%"></i></div><span>Голосов: <b>${voted}</b> из ${total}</span></div>` : ''}
       </div>
     </section>
@@ -324,7 +324,7 @@ function viewHome(restoreScroll = false) {
     ${S.admin ? `<div class="aw-admin-wrap sr"><div class="aw-admin-bar"><span>Модерация</span>
       <button class="aw-btn gold" data-add-nom>＋ Номинация</button>
       <a class="aw-btn" href="#/stats">📊 Статистика</a>
-      <button class="aw-btn" data-set-date>🗓 Дата итогов: ${fmtDay(EVENT_AT)}</button>
+      <button class="aw-btn" data-set-date>🗓 Голосование до: ${fmtDay(EVENT_AT)}</button>
       <label class="aw-sw"><input type="checkbox" data-show-res${S.showRes ? ' checked' : ''}><i></i>Показывать голоса</label>
       <label class="aw-sw"><input type="checkbox" data-flat-grid${S.flatGrid ? ' checked' : ''}><i></i>Все номинации сеткой</label>
     </div></div>` : ''}
@@ -344,8 +344,8 @@ function viewHome(restoreScroll = false) {
     </section>` : ''}
 
     <section class="slay-sec slay-cd sr" id="sec-cd">
-      <div class="slay-cd-k">До итогов</div>
-      <div class="slay-cd-h">Премии</div>
+      <div class="slay-cd-k">Голосование до</div>
+      <div class="slay-cd-h">${fmtDayLong(EVENT_AT)}</div>
       <div class="slay-cd-grid">
         <div class="slay-cd-u"><b id="cdD">00</b><span id="cdDL">дней</span></div>
         <div class="slay-cd-sep" aria-hidden="true"><i></i><i></i></div>
@@ -791,6 +791,7 @@ async function voteCustom(nomId, text) {
     route();
   } catch (e) { toast(e.message, true); }
 }
+const fmtDayLong = t => { const d = new Date(t); return d.getDate() + ' ' + ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][d.getMonth()]; };
 const fmtDay = t => { const d = new Date(t); return [d.getDate(), d.getMonth() + 1].map(x => String(x).padStart(2, '0')).join('.') + '.' + String(d.getFullYear()).slice(2); };
 
 async function viewStats() {
@@ -832,11 +833,11 @@ function statsText(st) {
 function dateDialog() {
   const d = new Date(EVENT_AT), pad = x => String(x).padStart(2, '0');
   const local = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  modal(`<h2>Дата итогов премии</h2><label>Когда подводим итоги (по времени вашего устройства)<input type="datetime-local" name="d" required value="${local}"></label>`, async f => {
+  modal(`<h2>Конец голосования</h2><label>До какого момента идёт голосование (по времени вашего устройства)<input type="datetime-local" name="d" required value="${local}"></label>`, async f => {
     const t = new Date(f.d.value);
     if (isNaN(t)) throw new Error('Неверная дата');
     await api('aw_settings?id=eq.1', { method: 'PATCH', body: { results_at: t.toISOString(), updated_at: new Date().toISOString() }, prefer: 'return=minimal' });
-    EVENT_AT = t.getTime(); toast('Дата итогов сохранена'); route();
+    EVENT_AT = t.getTime(); toast('Дата конца голосования сохранена'); route();
   });
 }
 
