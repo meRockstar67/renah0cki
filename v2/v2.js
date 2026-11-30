@@ -943,6 +943,7 @@ function reportDialog(commentId) {
 page.addEventListener('click', e => { if (e.target.closest('[data-back]')) { history.length > 1 ? history.back() : go(''); } });
 
 const MOD_ROLES = ['moderator', 'gl_moder', 'admin'];
+const AW_OPEN = Date.parse('2026-12-01T14:00:00Z'); // OvosheAwards: 1 декабря 16:00 по Киеву
 const isMod = () => !!S.me && [S.me.role, ...(S.me.extra_roles || [])].some(r => MOD_ROLES.includes(r));
 
 const NEWS = { cache: new Map(), liked: new Set(), chans: new Map() };
@@ -1869,7 +1870,8 @@ async function loadMe() {
     $('#meAva').src = avatarUrl(me);
     $('#meProfile').href = userPath(me);
     $('#meMod').hidden = !isMod();
-    $('#navAwards').hidden = !isMod();
+    $('#navAwards').hidden = !(isMod() || Date.now() >= AW_OPEN);
+    if (!isMod() && Date.now() < AW_OPEN && AW_OPEN - Date.now() < 864e5) setTimeout(() => { $('#navAwards').hidden = false; }, AW_OPEN - Date.now() + 1000);
     $('#meOld').hidden = !(hasRole(me, 'admin') || hasRole(me, 'gl_moder') || me?.id === OWNER_ID);
     applyMeFrame();
     $('#navMod').hidden = !isMod();
