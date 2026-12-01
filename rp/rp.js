@@ -137,6 +137,9 @@ async function api(path, { method = 'GET', body, prefer, schema = 'rp' } = {}) {
 const rpc = (fn, args = {}) => api('rpc/' + fn, { method: 'POST', body: args });
 
 const OWNER_ID = '23c6cb47-27b0-45ac-8fd9-c43b84d57aba';
+// режим «как обычный пользователь» — общий флаг сайта (переключается в меню аккаунта на главной)
+const AS_USER = (() => { try { return localStorage.getItem('rn_as_user') === '1'; } catch { return false; } })();
+const ownerReal = () => !!S.uid && S.uid === OWNER_ID && !AS_USER;
 const COIN_LOGO = 'https://renah0cki.xyz/logo.png';
 const coinsVisible = () => !!S.uid;
 const coinIco = () => `<img class="coin-ico" src="${COIN_LOGO}" alt="coin">`;
@@ -149,7 +152,7 @@ async function fillCoinBalance(root) {
   } catch {}
 }
 async function fillUserCoinBalance(root, userId) {
-  if (S.uid !== OWNER_ID || !userId) return;
+  if (!ownerReal() || !userId) return;
   try {
     const v = await api('rpc/coin_admin_balance', { method: 'POST', body: { p_user: userId }, schema: 'public' });
     if (v == null) { $$('[data-admin-coin-wrap]', root).forEach(el => el.remove()); return; }
@@ -1799,7 +1802,7 @@ async function viewUser(key) {
   };
   $$('[data-edit-profile]', main).forEach(b => { b.onclick = () => profileEditor(u, () => viewUser(key)); });
   if (isMe) fillCoinBalance(main);
-  else if (S.uid === OWNER_ID) fillUserCoinBalance(main, u.user_id);
+  else if (ownerReal()) fillUserCoinBalance(main, u.user_id);
   const um = $('[data-user-more]', main);
   if (um) um.onclick = () => menu(um, [
     { icon: I.flag, label: tl('Пожаловаться'), run: () => reportUserDialog(u.user_id, yName(u) || u.username || tl('пользователя')) },
@@ -2687,7 +2690,7 @@ const callGoy = () => !!S.callGoy;
 const callLink = (id, code) => code ? `${location.origin}/y/v/${code}` : `${location.origin}/rp/#/call/${id}`;
 const glMod = () => !!S.isGlMod;
 const callMaxOf = () => CALL.info?.max || CALL_MAX;
-const mainAdmin = () => !!S.uid && S.uid === OWNER_ID;
+const mainAdmin = () => ownerReal();
 const CALL = { id: null, info: null, stream: null, pcs: new Map(), audios: new Map(), members: [], muted: false,
   ping: null, tick: null, wait: null, ch: null, ice: null, seen: new Set(), lastSig: 0, joining: false, title: '', adminSeen: false,
   levels: new Map(), actx: null, lvl: null, since: 0 };

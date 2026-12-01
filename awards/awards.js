@@ -8,7 +8,7 @@ const STAFF_ROLES = ['moderator', 'gl_moder', 'admin'];
 const JURY_ROLES = ['moderator', 'gl_moder', 'admin'];
 const AW_OPEN = Date.parse('2026-12-01T14:00:00Z'); // 16:00 по Киеву — премия открыта всем
 // Проверка «как обычный пользователь» (только владелец): ?user=1 включить, ?user=0 выключить
-const AS_USER = (() => { try { const q = new URLSearchParams(location.search).get('user'); if (q === '1') localStorage.setItem('aw_as_user', '1'); if (q === '0') localStorage.removeItem('aw_as_user'); return localStorage.getItem('aw_as_user') === '1'; } catch { return false; } })();
+const AS_USER = (() => { try { const q = new URLSearchParams(location.search).get('user'); if (q === '1') localStorage.setItem('rn_as_user', '1'); if (q === '0') localStorage.removeItem('rn_as_user'); localStorage.removeItem('aw_as_user'); return localStorage.getItem('rn_as_user') === '1'; } catch { return false; } })();
 let EVENT_AT = Date.parse('2026-12-10T22:00:00Z'); // 00:00 11 декабря по Киеву — голосование до 10 декабря включительно
 const voteEnded = () => Date.now() >= EVENT_AT;
 const voteOpen = n => n.is_open && !voteEnded();
@@ -225,11 +225,7 @@ async function loadMe() {
     S.admin = S.uid === OWNER || roles.some(r => STAFF_ROLES.includes(r));
     S.jury = S.uid === OWNER || roles.some(r => JURY_ROLES.includes(r));
     const testUser = AS_USER && S.uid === OWNER;
-    if (testUser) {
-      S.admin = S.jury = false;
-      const b = document.createElement('a'); b.className = 'aw-asuser'; b.href = '?user=0' + location.hash; b.textContent = 'Режим обычного пользователя · выйти';
-      document.body.append(b);
-    }
+    if (testUser) S.admin = S.jury = false; // переключается в меню аккаунта на главной (общий флаг rn_as_user)
     if (!S.jury && !testUser && Date.now() < AW_OPEN) { location.replace('/'); return false; }
     const jb = $('#awJury');
     if (jb) { jb.hidden = !S.jury; document.body.classList.toggle('has-jury', S.jury); }

@@ -944,6 +944,8 @@ page.addEventListener('click', e => { if (e.target.closest('[data-back]')) { his
 
 const MOD_ROLES = ['moderator', 'gl_moder', 'admin'];
 const AW_OPEN = Date.parse('2026-12-01T14:00:00Z'); // OvosheAwards: 1 декабря 16:00 по Киеву
+const AS_USER = (() => { try { return localStorage.getItem('rn_as_user') === '1'; } catch { return false; } })();
+const ownerReal = () => S.uid === OWNER_ID && !AS_USER;
 const isMod = () => !!S.me && [S.me.role, ...(S.me.extra_roles || [])].some(r => MOD_ROLES.includes(r));
 
 const NEWS = { cache: new Map(), liked: new Set(), chans: new Map() };
@@ -1358,7 +1360,7 @@ async function viewProfile(key) {
   drawSponsors(); drawTopDonors();
   if (hasRole(p, 'sponsor') && !SPONS_ROWS.some(x => x.id === p.id)) loadSponsors();
   const own = S.uid === p.id;
-  const isOwner = S.uid === OWNER_ID;
+  const isOwner = ownerReal();
   const [works, subCount, followRows, adminBal, coinTarget] = await Promise.all([
     api(`content?submitted_by=eq.${p.id}&status=eq.published&order=published_at.desc.nullslast,created_at.desc&select=${CARD_SEL}`).then(absorb).catch(() => []),
     (async () => { const t = await getToken(); const r = await fetch(`${SB_URL}/rest/v1/subscriptions?following_id=eq.${p.id}&select=id`, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + (t || SB_KEY), Prefer: 'count=exact', Range: '0-0' } }); return parseInt((r.headers.get('content-range') || '').split('/')[1] || '0', 10) || 0; })().catch(() => 0),
@@ -1860,8 +1862,16 @@ document.addEventListener('click', e => {
 async function loadMe() {
   if (!S.uid) { loadAdvent(); return; }
   try {
-    const [me] = await api(`profiles?id=eq.${S.uid}&select=id,username,display_name,avatar_url,short_code,role,extra_roles,name_color,bio,stream_twitch_url,stream_social_url,stream_donate_url,notify_likes,notify_comments,notify_new_followers,notify_new_submission,terms_accepted_at`);
-    S.me = me; if (me) S.profiles.set(me.id, me);
+    let [me] = await api(`profiles?id=eq.${S.uid}&select=id,username,display_name,avatar_url,short_code,role,extra_roles,name_color,bio,stream_twitch_url,stream_social_url,stream_donate_url,notify_likes,notify_comments,notify_new_followers,notify_new_submission,terms_accepted_at`);
+    if (me) S.profiles.set(me.id, me);
+    // режим «как обычный пользователь» (только владелец): права и кнопки как у всех, роли в базе не меняются
+    if (me && me.id === OWNER_ID) {
+      const b = $('#meAsUser'); b.hidden = false;
+      b.textContent = AS_USER ? '👑 ' + tl('Вернуть режим админа') : '👤 ' + tl('Режим обычного пользователя');
+      b.onclick = () => { try { AS_USER ? localStorage.removeItem('rn_as_user') : localStorage.setItem('rn_as_user', '1'); } catch {} location.reload(); };
+      if (AS_USER) me = { ...me, role: 'user', extra_roles: [] };
+    }
+    S.me = me;
     loadBlocks();
     if (me && 'terms_accepted_at' in me && termsOutdated(me.terms_accepted_at)) {
       if (termsLocal()) rpc('accept_terms').then(t => { me.terms_accepted_at = t; }).catch(() => {});
@@ -1872,7 +1882,7 @@ async function loadMe() {
     $('#meMod').hidden = !isMod();
     $('#navAwards').hidden = !(isMod() || Date.now() >= AW_OPEN);
     if (!isMod() && Date.now() < AW_OPEN && AW_OPEN - Date.now() < 864e5) setTimeout(() => { $('#navAwards').hidden = false; }, AW_OPEN - Date.now() + 1000);
-    $('#meOld').hidden = !(hasRole(me, 'admin') || hasRole(me, 'gl_moder') || me?.id === OWNER_ID);
+    $('#meOld').hidden = !(hasRole(me, 'admin') || hasRole(me, 'gl_moder') || ownerReal());
     applyMeFrame();
     $('#navMod').hidden = !isMod();
     if (isMod()) modCount();
@@ -1993,7 +2003,7 @@ function viewMod(tab) {
   ({ queue: modQueue, reports: modReports, users: modUsers, bans: modBans })[MOD.tab]();
 }
 const ROLE_LIST = ['respect_plus', 'sponsor', 'streamer', 'moderator', 'admin'];
-const roleListFor = () => S.uid === OWNER_ID ? ROLE_LIST : ROLE_LIST.filter(r => r !== 'admin');
+const roleListFor = () => ownerReal() ? ROLE_LIST : ROLE_LIST.filter(r => r !== 'admin');
 const canRoles = () => hasRole(S.me, 'gl_moder') || hasRole(S.me, 'admin');
 const rolesOf = p => [p.role, ...(p.extra_roles || [])].filter((r, i, a) => r && r !== 'user' && a.indexOf(r) === i);
 function userRow(p) {
@@ -3047,7 +3057,7 @@ async function viewWallet(tab) {
         const dn = $('#walDn'); dn.href = info.dn_url; dn.hidden = false;
         if (info.url) $('#walGo').textContent = tl('Ру карта');
       }
-      if (S.uid === OWNER_ID) {
+      if (ownerReal()) {
         const a = $('#walAdmin'); a.hidden = false;
         a.innerHTML = `<span>${tl('Админ: DonationAlerts')} ${info.connected ? `<b class="ok">${tl('подключён')}</b>` : `<b class="bad">${tl('не подключён')}</b>`}${tl('. Переподключать, только если донаты перестали начисляться.')}</span><button class="btn" type="button" id="walDa">${info.connected ? tl('Переподключить') : tl('Подключить')}</button>`;
         const yr = new Date().getFullYear();
