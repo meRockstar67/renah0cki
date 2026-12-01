@@ -1858,7 +1858,7 @@ document.addEventListener('click', e => {
 });
 
 async function loadMe() {
-  if (!S.uid) return;
+  if (!S.uid) { loadAdvent(); return; }
   try {
     const [me] = await api(`profiles?id=eq.${S.uid}&select=id,username,display_name,avatar_url,short_code,role,extra_roles,name_color,bio,stream_twitch_url,stream_social_url,stream_donate_url,notify_likes,notify_comments,notify_new_followers,notify_new_submission,terms_accepted_at`);
     S.me = me; if (me) S.profiles.set(me.id, me);
@@ -3626,8 +3626,14 @@ function route() {
   return viewFeed('all');
 }
 let ADV = null;
+// гость видит календарь закрытым (все подарки в обёртке) и кнопку «Войти»
+function guestAdvent() {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Kiev' });
+  const rewards = Array.from({ length: 31 }, (_, i) => { const s = i + 1; return { step: s, coins: s === 15 || s === 31 ? 0 : s === 7 || s === 21 ? 15 : s === 28 ? 20 : s === 30 ? 25 : 5, item: s === 15 ? 'frame_advent' : s === 31 ? 'bg_advent' : null }; });
+  return { guest: true, today, active: today >= '2026-12-01' && today <= '2026-12-31', claimed: 0, claimed_today: false, rewards };
+}
 async function loadAdvent() {
-  if (!S.uid) return null;
+  if (!S.uid) { ADV = guestAdvent(); drawAdventChip(); return ADV; }
   try { ADV = await rpc('advent_state'); } catch { ADV = null; }
   drawAdventChip();
   return ADV;
@@ -3637,7 +3643,7 @@ function drawAdventChip() {
   c.hidden = !ADV;
   if (!ADV) return;
   c.classList.toggle('ready', !!ADV.active && !ADV.claimed_today && ADV.claimed < 31);
-  $('#adventVal').textContent = `${ADV.claimed}/31`;
+  $('#adventVal').textContent = ADV.guest ? '' : `${ADV.claimed}/31`;
   $('#topExtra').hidden = false;
 }
 const ADV_SIZE = { 3: 'w', 4: 'w', 6: 't', 7: 'w', 9: 't', 12: 'w', 13: 't', 14: 't', 15: 'b', 18: 't', 20: 't', 23: 'w', 24: 'w', 25: 't', 27: 'w', 30: 'w', 31: 'bn' };
@@ -3658,11 +3664,10 @@ function advCellHtml(r, st, eq) {
 async function viewAdvent() {
   setNav('');
   page.innerHTML = `<div class="adv"><div class="skel" style="aspect-ratio:auto;height:160px;margin-bottom:16px"></div><div class="adv-grid">${'<div class="skel"></div>'.repeat(31)}</div></div>`;
-  if (!S.uid) { page.innerHTML = `<div class="empty">${tl('Войдите, чтобы открыть адвент-календарь.')}<br><br><button type="button" class="btn accent" data-login>${tl('Войти')}</button></div>`; return; }
   try {
     await Promise.all([loadAdvent(), eqReady, SHOP_ITEMS.has('bg_advent') ? null : api('shop_items?id=in.(frame_advent,bg_advent)&select=*').then(r => (r || []).forEach(it => SHOP_ITEMS.set(it.id, it))).catch(() => {})]);
   } catch {}
-  for (let i = 0; i < 40 && !S.me; i++) await new Promise(r => setTimeout(r, 100));
+  for (let i = 0; i < 40 && S.uid && !S.me; i++) await new Promise(r => setTimeout(r, 100));
   if (curRoute() !== 'advent') return;
   if (!ADV) { page.innerHTML = `<div class="empty">${tl('Адвент-календарь пока недоступен.')}</div>`; return; }
   const draw = fresh => {
@@ -3671,6 +3676,8 @@ async function viewAdvent() {
     const eq = EQ.get(S.uid) || {};
     const btn = !st.active
       ? `<button type="button" class="btn" disabled>${tl('Календарь откроется 1 декабря')}</button>`
+      : st.guest
+        ? `<button type="button" class="btn accent adv-claim" data-login>🎁 ${tl('Войти и забрать подарок')}</button>`
       : st.claimed >= 31
         ? `<button type="button" class="btn eq-on" disabled>${tl('Все подарки собраны ✓')}</button>`
         : st.claimed_today
