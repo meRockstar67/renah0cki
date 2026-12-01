@@ -80,7 +80,7 @@ async function api(path, { method = 'GET', body, prefer } = {}) {
   if (!r.ok) throw new Error(d?.message || ('HTTP ' + r.status));
   return d;
 }
-const ACH_HOOK = new Set(['toggle_content_like', 'toggle_subscription', 'shop_buy', 'advent_claim', 'coin_react', 'shop_gift_role']);
+const ACH_HOOK = new Set(['toggle_content_like', 'toggle_subscription', 'shop_buy', 'advent_claim', 'shop_buy_coupon', 'coin_react', 'shop_gift_role']);
 const rpc = (fn, args = {}) => { const p = api('rpc/' + fn, { method: 'POST', body: args }); if (ACH_HOOK.has(fn)) p.then(() => achSoon(), () => {}); return p; };
 
 const BASE = location.pathname.startsWith('/v2/') ? '/v2/' : '/';
@@ -3249,14 +3249,16 @@ async function viewShop(tab) {
   setNav('shop');
   const T = SHOP_CATS.some(c => c[0] === tab) ? tab : 'all';
   page.innerHTML = `<div class="shop"><div class="shop-head"><h1>${tl('Магазин косметики')}</h1></div><div class="skel" style="aspect-ratio:auto;height:150px;margin-bottom:16px"></div><div class="shop-grid">${'<div class="skel" style="aspect-ratio:auto;height:220px"></div>'.repeat(8)}</div></div>`;
-  let items = [], owned = new Set();
+  let items = [], owned = new Set(), coupons = [];
   try {
-    const [rows, ownRows, bal] = await Promise.all([
+    const [rows, ownRows, bal, cps] = await Promise.all([
       api('shop_items?select=*&order=sort_order.asc,price.asc'),
       S.uid ? api(`user_cosmetics?user_id=eq.${S.uid}&select=item_id`).catch(() => []) : Promise.resolve([]),
       S.uid ? rpc('coin_balance').catch(() => null) : Promise.resolve(null),
+      S.uid ? rpc('my_coupons').catch(() => []) : Promise.resolve([]),
       eqReady,
     ]);
+    coupons = cps || [];
     items = rows || [];
     items.forEach(it => SHOP_ITEMS.set(it.id, it));
     (ownRows || []).forEach(r => owned.add(r.item_id));
@@ -3338,6 +3340,7 @@ async function viewShop(tab) {
         <h1>${tl('Магазин косметики')}</h1>
         ${S.uid ? `<div class="shop-bal"><img src="${COIN}" alt=""><b id="shopBal">${esc($('#coinVal').textContent)}</b> <span data-coin-w>${coinW($('#coinVal').textContent)}</span><a href="${routeUrl('wallet/topup')}">${tl('Пополнить')}</a></div>` : `<button type="button" class="btn accent" data-login>${tl('Войти, чтобы покупать')}</button>`}
       </div>
+      ${coupons.length ? `<div class="shop-coupon">🎟️ <b>${tl('Купон −{0}%', {0: coupons[0].pct})}</b> ${tl('на любой товар — применится при покупке. Действует до {0}.', {0: new Date(coupons[0].expires_at).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' })})}</div>` : ''}
       ${renderPreview()}
       <div class="tabs shop-tabs">${SHOP_CATS.map(([k, l]) => `<a class="tab${T === k ? ' on' : ''}" href="${routeUrl(k === 'all' ? 'shop' : 'shop/' + k)}">${l}${k === 'mine' ? ` (${owned.size + activeTemp.length})` : ''}</a>`).join('')}</div>
       ${list.length ? `<div class="shop-grid">${list.map(it => {
@@ -3498,10 +3501,17 @@ async function viewShop(tab) {
         const it = SHOP_ITEMS.get(buyBtn.dataset.shbuy); if (!it) return;
         const isPackBuy = it.category === 'bundle';
         const payNow = isPackBuy ? Number(buyBtn.dataset.shpay ?? it.price) : it.price;
-        if (!confirm(isPackBuy ? tl('Купить набор «{0}» за {1} {c}? Всё из набора останется у вас навсегда и сразу наденется.', {0: it.title, 1: fmt(payNow), c: coinW(payNow)}) : tl('Купить «{0}» за {1} {c}? Предмет останется у вас навсегда.', {0: it.title, 1: fmt(it.price)}))) return;
+        const cp = payNow > 0 ? coupons[0] : null;
+        let useCp = null;
+        if (cp) {
+          const newPay = payNow - Math.floor(payNow * cp.pct / 100);
+          if (confirm(tl('Использовать купон −{0}%? «{1}» за {2} вместо {3} {c}. Купон одноразовый.', {0: cp.pct, 1: it.title, 2: fmt(newPay), 3: fmt(payNow), c: coinW(payNow)}))) useCp = cp;
+        }
+        if (!useCp && !confirm(isPackBuy ? tl('Купить набор «{0}» за {1} {c}? Всё из набора останется у вас навсегда и сразу наденется.', {0: it.title, 1: fmt(payNow), c: coinW(payNow)}) : tl('Купить «{0}» за {1} {c}? Предмет останется у вас навсегда.', {0: it.title, 1: fmt(it.price)}))) return;
         buyBtn.disabled = true;
         try {
-          const bal = await rpc('shop_buy', { p_item_id: it.id });
+          const bal = useCp ? await rpc('shop_buy_coupon', { p_item_id: it.id, p_coupon: useCp.id }) : await rpc('shop_buy', { p_item_id: it.id });
+          if (useCp) coupons = coupons.filter(x => x !== useCp);
           setBalance(bal); owned.add(it.id); delete tryOn[it.category];
           const cur = myEq();
           if (isPackBuy) {
@@ -3629,7 +3639,7 @@ let ADV = null;
 // гость видит календарь закрытым (все подарки в обёртке) и кнопку «Войти»
 function guestAdvent() {
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Kiev' });
-  const rewards = Array.from({ length: 31 }, (_, i) => { const s = i + 1; return { step: s, coins: s === 15 || s === 31 ? 0 : s === 7 || s === 21 ? 15 : s === 28 ? 20 : s === 30 ? 25 : 5, item: s === 15 ? 'frame_advent' : s === 31 ? 'bg_advent' : null }; });
+  const rewards = Array.from({ length: 31 }, (_, i) => { const s = i + 1; return { step: s, coins: [5, 15, 20, 31].includes(s) ? 0 : s === 7 || s === 21 ? 15 : s === 28 ? 20 : s === 30 ? 25 : 5, item: s === 15 ? 'frame_advent' : s === 31 ? 'bg_advent' : null, coupon: s === 5 ? 25 : null, ticket: s === 20 }; });
   return { guest: true, today, active: today >= '2026-12-01' && today <= '2026-12-31', claimed: 0, claimed_today: false, rewards };
 }
 async function loadAdvent() {
@@ -3659,13 +3669,39 @@ function advCellHtml(r, st, eq) {
   const eqBtn = r.item ? (eq[cat] === r.item ? `<button type="button" class="btn eq-on" disabled>${tl('Надето ✓')}</button>` : `<button type="button" class="btn accent" data-adveq="${cat}" data-advid="${r.item}">${tl('Надеть')}</button>`) : '';
   if (r.item === 'frame_advent') return `<div class="${cls} adv-fr"><b>${r.step}</b>${cosAva(me, 'prof-ava', '', 'frame_advent')}<small>${title}</small>${eqBtn}<i class="adv-ok">✓</i></div>`;
   if (r.item === 'bg_advent') return `<div class="${cls} adv-bn cbg cbg-bg_advent"><b>${r.step}</b><div class="adv-bn-me"><img src="${esc(avatarUrl(me))}" alt=""><div><strong>${esc(pname(me))}</strong><small>${title}</small></div></div>${eqBtn}<i class="adv-ok">✓</i></div>`;
+  if (r.coupon) {
+    const cp = (st.coupons || [])[0];
+    const sub = cp ? tl('до {0}', {0: new Date(cp.expires_at).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' })}) : tl('использован');
+    return `<a class="${cls} adv-cp" href="${routeUrl('shop')}"><b>${r.step}</b><span class="adv-tk">🎟️</span><strong>−${r.coupon}%</strong><small>${esc(sub)}</small><i class="adv-ok">✓</i></a>`;
+  }
+  if (r.ticket) return `<div class="${cls} adv-cp"><b>${r.step}</b><span class="adv-tk">🎫</span><strong>${tl('Жетон')}</strong><small>${tl('розыгрыш 1000')}</small><i class="adv-ok">✓</i></div>`;
   return `<div class="${cls}"><b>${r.step}</b><span class="adv-prize"><img src="${COIN}" alt=""><span>+${r.coins}</span></span><i class="adv-ok">✓</i></div>`;
+}
+// розыгрыш 1000 пузокоинов (жетон — подарок №20), итоги 31 декабря 18:00 по Киеву
+let ADV_RAFFLE = null, advTimer = 0;
+const advLeft = t => {
+  let s = Math.max(0, Math.floor((t - Date.now()) / 1000));
+  const d = Math.floor(s / 86400); s %= 86400;
+  const h = Math.floor(s / 3600); s %= 3600;
+  const m = Math.floor(s / 60); s %= 60;
+  return [[d, tl('д')], [h, tl('ч')], [m, tl('м')], [s, tl('с')]].map(([v, u]) => `<span><b>${String(v).padStart(2, '0')}</b><small>${u}</small></span>`).join('');
+};
+function advRaffleHtml() {
+  const r = ADV_RAFFLE; if (!r) return '';
+  const head = `<div class="adv-rf-t"><span class="adv-rf-ic">🎫</span><div><h2>${tl('Розыгрыш {0} пузокоинов', {0: fmt(r.prize)})}</h2><p>${tl('Жетон участника — подарок №20. Победителя выберем случайно 31 декабря.')}</p></div></div>`;
+  if (r.drawn) {
+    const w = r.winner;
+    return `<section class="adv-rf done">${head}<div class="adv-rf-win">${w
+      ? `<span>${tl('Победитель')}</span><a href="${esc(userPath(w))}"><img src="${esc(avatarUrl(w))}" alt=""><b>${esc(pname(w))}</b></a><em><img src="${COIN}" alt="">+${fmt(r.prize)}</em>`
+      : `<span>${tl('Участников не было')}</span>`}</div><small class="adv-rf-n">${tl('Участников')}: ${r.participants}</small></section>`;
+  }
+  return `<section class="adv-rf">${head}<div class="adv-rf-cd" id="advCd">${advLeft(Date.parse(r.draw_at))}</div><small class="adv-rf-n">${tl('Участников')}: <b>${r.participants}</b>${r.mine ? ` · <span class="adv-rf-me">${tl('у вас есть жетон ✓')}</span>` : ''}</small></section>`;
 }
 async function viewAdvent() {
   setNav('');
   page.innerHTML = `<div class="adv"><div class="skel" style="aspect-ratio:auto;height:160px;margin-bottom:16px"></div><div class="adv-grid">${'<div class="skel"></div>'.repeat(31)}</div></div>`;
   try {
-    await Promise.all([loadAdvent(), eqReady, SHOP_ITEMS.has('bg_advent') ? null : api('shop_items?id=in.(frame_advent,bg_advent)&select=*').then(r => (r || []).forEach(it => SHOP_ITEMS.set(it.id, it))).catch(() => {})]);
+    await Promise.all([loadAdvent().then(a => a && S.uid ? rpc('my_coupons').then(c => { a.coupons = c || []; }).catch(() => {}) : null), rpc('advent_raffle_state').then(r => { ADV_RAFFLE = r; }).catch(() => { ADV_RAFFLE = null; }), eqReady, SHOP_ITEMS.has('bg_advent') ? null : api('shop_items?id=in.(frame_advent,bg_advent)&select=*').then(r => (r || []).forEach(it => SHOP_ITEMS.set(it.id, it))).catch(() => {})]);
   } catch {}
   for (let i = 0; i < 40 && S.uid && !S.me; i++) await new Promise(r => setTimeout(r, 100));
   if (curRoute() !== 'advent') return;
@@ -3693,10 +3729,18 @@ async function viewAdvent() {
         </div>
         ${btn}
       </section>
+      ${advRaffleHtml()}
       <div class="adv-grid">${rw.map(r => advCellHtml(r, st, eq)).join('')}</div>
       <p class="rules-foot">${tl('Один подарок в день, день считается по Киеву. Пропущенный день не сгорает: зайдёте — получите следующий подарок по порядку. Самый большой подарок, №31, достанется тем, кто заходил все 31 день.')}</p>
     </div>`;
     if (fresh) $(`.adv-cell:nth-child(${fresh})`, page)?.classList.add('pop');
+    clearInterval(advTimer);
+    if (ADV_RAFFLE && !ADV_RAFFLE.drawn) advTimer = setInterval(() => {
+      const cd = $('#advCd');
+      if (!cd || curRoute() !== 'advent') { clearInterval(advTimer); return; }
+      if (Date.now() >= Date.parse(ADV_RAFFLE.draw_at)) { clearInterval(advTimer); rpc('advent_raffle_state').then(r => { ADV_RAFFLE = r; if (curRoute() === 'advent') draw(); }).catch(() => {}); return; }
+      cd.innerHTML = advLeft(Date.parse(ADV_RAFFLE.draw_at));
+    }, 1000);
     const box = $('.adv', page);
     box.onclick = async e => {
       const cb = e.target.closest('#advClaim');
@@ -3708,7 +3752,11 @@ async function viewAdvent() {
           ADV.claimed = res.step; ADV.claimed_today = true;
           drawAdventChip();
           const it = res.item ? SHOP_ITEMS.get(res.item) : null;
-          toast(res.item ? tl('Подарок №{0}: «{1}» теперь ваш!', {0: res.step, 1: it?.title || res.item}) : tl('Подарок №{0}: +{1} {c}', {0: res.step, 1: res.coins, c: coinW(res.coins)}));
+          if (res.coupon) ADV.coupons = await rpc('my_coupons').catch(() => []);
+          if (res.ticket) rpc('advent_raffle_state').then(r => { ADV_RAFFLE = r; if (curRoute() === 'advent') draw(); }).catch(() => {});
+          toast(res.coupon ? tl('Подарок №{0}: купон −{1}% на любой товар в магазине, действует 30 дней!', {0: res.step, 1: res.coupon})
+            : res.ticket ? tl('Подарок №{0}: жетон участника розыгрыша 1000 пузокоинов!', {0: res.step})
+            : res.item ? tl('Подарок №{0}: «{1}» теперь ваш!', {0: res.step, 1: it?.title || res.item}) : tl('Подарок №{0}: +{1} {c}', {0: res.step, 1: res.coins, c: coinW(res.coins)}));
           draw(res.step);
         } catch (er) { toast(er.message, true); cb.disabled = false; loadAdvent().then(() => { if (ADV && curRoute() === 'advent') draw(); }); }
         return;

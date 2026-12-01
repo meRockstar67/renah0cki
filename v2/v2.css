@@ -1742,3 +1742,31 @@ html.terms-lock, html.terms-lock body { overflow: hidden; }
 /* зимнее название — картинка */
 .logo .logo-txt { display: inline-flex; align-items: center; }
 .logo .logo-txt img { width: auto; height: 28px; object-fit: contain; }
+
+/* адвент: купон (№5), жетон (№20), розыгрыш */
+.adv-cell.adv-cp { gap: 2px; text-decoration: none; color: inherit; }
+.adv-cell.adv-cp .adv-tk { font-size: 24px; line-height: 1; }
+.adv-cell.adv-cp strong { font-size: 15px; font-weight: 800; color: #ffd84a; }
+.adv-cell.adv-cp small { font-size: 11px; color: var(--muted); font-weight: 600; }
+a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
+.adv-rf { display: flex; align-items: center; justify-content: space-between; gap: 16px 22px; flex-wrap: wrap; padding: 18px 22px; margin-bottom: 18px; border-radius: 16px;
+  border: 1px solid rgba(255, 216, 74, .4); background: linear-gradient(120deg, rgba(255, 216, 74, .12), rgba(255, 120, 60, .06) 55%, var(--panel)); }
+.adv-rf-t { display: flex; align-items: center; gap: 14px; flex: 1 1 320px; min-width: 0; }
+.adv-rf-ic { font-size: 34px; line-height: 1; flex: none; }
+.adv-rf h2 { margin: 0 0 4px; font-size: 18px; }
+.adv-rf p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+.adv-rf-cd { display: flex; gap: 8px; }
+.adv-rf-cd span { display: flex; flex-direction: column; align-items: center; min-width: 50px; padding: 7px 6px 5px; border-radius: 10px; background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 216, 74, .25); }
+.adv-rf-cd b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; color: #ffd84a; }
+.adv-rf-cd small { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.adv-rf-n { flex-basis: 100%; color: var(--muted); font-size: 12.5px; }
+.adv-rf-me { color: #3ddc84; font-weight: 700; }
+.adv-rf-win { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.adv-rf-win > span { color: var(--muted); font-size: 13px; }
+.adv-rf-win a { display: inline-flex; align-items: center; gap: 9px; color: inherit; text-decoration: none; font-size: 17px; }
+.adv-rf-win a img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #ffd84a; }
+.adv-rf-win em { display: inline-flex; align-items: center; gap: 5px; font-style: normal; font-weight: 800; color: #ffd84a; font-size: 17px; }
+.adv-rf-win em img { width: 20px; height: 20px; }
+@media (max-width: 560px) { .adv-rf { padding: 16px; } .adv-rf-cd { width: 100%; justify-content: space-between; } .adv-rf-cd span { flex: 1; min-width: 0; } }
+.shop-coupon { margin: 0 0 14px; padding: 11px 14px; border-radius: 12px; border: 1px dashed rgba(255, 216, 74, .6); background: rgba(255, 216, 74, .08); font-size: 14px; line-height: 1.45; }
+.shop-coupon b { color: #ffd84a; }
