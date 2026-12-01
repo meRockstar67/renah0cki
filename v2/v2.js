@@ -3797,7 +3797,7 @@ function drawRoleCounts() {
   const box = $('#roleCounts'); if (!box || !topExtraOn()) return;
   box.innerHTML = TOP_ROLES.map(rid => {
     const r = SHOP_ROLES[rid];
-    return `<button type="button" class="rc-chip" data-rc="${rid}" aria-expanded="false" style="--rc:${r.color}" title="${esc(tl('Люди с ролью'))} ${esc(r.title)}"><i></i><span>${esc(r.title)}</span><b>${roleHolders(rid).length}</b></button>`;
+    return `<button type="button" class="rc-chip" data-rc="${rid}" aria-expanded="false" style="--rc:${r.color}" title="${esc(tl('Люди с ролью'))} ${esc(r.title)}"><i></i><span>${esc(r.title)}</span></button>`;
   }).join('') + onlineChipHtml();
   $('#topExtra').hidden = false;
   document.querySelector('.top')?.classList.add('has-extra');
