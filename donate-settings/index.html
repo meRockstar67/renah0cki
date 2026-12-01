@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@600;700;800;900&family=Russo+One&family=Spectral:wght@600;700;800&family=Unbounded:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="/donate-settings/settings.css?v=20261125cl">
-<script src="/donate-settings/settings.js?v=20261130lg" defer></script>
+<script src="/donate-settings/settings.js?v=20261201el" defer></script>
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -327,10 +327,22 @@
             <label class="check"><input type="checkbox" name="tts_viewer_pick"><span>Зритель может выбрать голос</span></label>
           </div>
           <div class="field">
+            <span class="lbl">Движок озвучки</span>
+            <div class="seg seg2" data-seg="tts_engine">
+              <button type="button" data-val="eleven">ElevenLabs (голоса из meowlay)</button>
+              <button type="button" data-val="edge">Microsoft (бесплатно)</button>
+            </div>
+            <small class="hint" id="elHint">Если у ElevenLabs кончатся токены или он не ответит — донат озвучит голос Microsoft.</small>
+          </div>
+          <div class="grid2" id="elVoices">
+            <label class="field"><span class="lbl">♀ Женский голос ElevenLabs</span><select class="in" name="tts_el_female"><option value="">Загрузка…</option></select></label>
+            <label class="field"><span class="lbl">♂ Мужской голос ElevenLabs</span><select class="in" name="tts_el_male"><option value="">Загрузка…</option></select></label>
+          </div>
+          <div class="field">
             <span class="lbl">Голос по умолчанию</span>
             <div class="seg seg2" data-seg="tts_voice">
-              <button type="button" data-val="female">♀ Женский (Светлана)</button>
-              <button type="button" data-val="male">♂ Мужской (Дмитрий)</button>
+              <button type="button" data-val="female">♀ Женский</button>
+              <button type="button" data-val="male">♂ Мужской</button>
             </div>
           </div>
           <div class="grid2">

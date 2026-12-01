@@ -15,7 +15,7 @@ const FONTS = {
 };
 const DEFAULTS = {
   duration: 8, min: 1, show_message: true, sound: true, sound_preset: 'chime', sound_url: '', volume: 75,
-  tts: true, tts_voice: 'female', tts_viewer_pick: true, tts_volume: 85, tts_rate: 1,
+  tts: true, tts_voice: 'female', tts_viewer_pick: true, tts_volume: 85, tts_rate: 1, tts_engine: 'eleven', tts_el_female: '', tts_el_male: '',
   theme: 'glass', anim: 'pop', layout: 'top',
   accent: '#8b5cf6', text_color: '#f3f4fa', bg_color: '#0e0e18', bg_alpha: 82,
   font: 'Inter', head_size: 34, msg_size: 20, img_size: 92, image_url: '', da_image_url: '', dn_image_url: '',
@@ -138,7 +138,9 @@ async function playPreviewTts() {
   const text = 'Топ стрим, удачи сегодня!';
   try { prevAudio?.pause(); } catch {}
   try {
-    const r = await fetch(`${API}/auc/tts?voice=${encodeURIComponent(voice)}&rate=${encodeURIComponent(rate.toFixed(2))}&text=${encodeURIComponent(text)}`);
+    const t = await getToken();
+    const el = S.alert.tts_engine === 'edge' ? 'off' : (S.alert['tts_el_' + voice] || EL_LIST?.def?.[voice] || '');
+    const r = await fetch(`${API}/auc/tts?voice=${encodeURIComponent(voice)}&rate=${encodeURIComponent(rate.toFixed(2))}&text=${encodeURIComponent(text)}${el ? '&el=' + encodeURIComponent(el) : ''}`, t ? { headers: { Authorization: 'Bearer ' + t } } : undefined);
     if (!r.ok) throw new Error('tts ' + r.status);
     const url = URL.createObjectURL(await r.blob());
     prevAudio = new Audio(url);
@@ -183,6 +185,9 @@ function applyPreview() {
 
   document.querySelectorAll('[data-seg="theme"] button').forEach(b => b.classList.toggle('on', b.dataset.val === a.theme));
   document.querySelectorAll('[data-seg="tts_voice"] button').forEach(b => b.classList.toggle('on', b.dataset.val === (a.tts_voice === 'male' ? 'male' : 'female')));
+  const eng = a.tts_engine === 'edge' ? 'edge' : 'eleven';
+  document.querySelectorAll('[data-seg="tts_engine"] button').forEach(b => b.classList.toggle('on', b.dataset.val === eng));
+  const ev = $('#elVoices'); if (ev) ev.hidden = eng !== 'eleven';
   document.querySelectorAll('#swatches [data-accent]').forEach(b => b.classList.toggle('on', b.dataset.accent.toLowerCase() === a.accent.toLowerCase()));
 }
 
@@ -213,7 +218,26 @@ function fillForm() {
   f.tts_viewer_pick.checked = a.tts_viewer_pick !== false;
   f.tts_volume.value = a.tts_volume ?? 85;
   f.tts_rate.value = a.tts_rate ?? 1;
+  fillElVoices();
   applyPreview();
+}
+// голоса ElevenLabs (ключ и свои голоса — из meowlay на сервере)
+let EL_LIST = null;
+async function loadElVoices() {
+  try { EL_LIST = await aucApi('/auc/admin/do', { a: 'eleven_voices' }); }
+  catch (e) { EL_LIST = { voices: [], def: {}, error: e.message }; }
+  fillElVoices();
+}
+function fillElVoices() {
+  const f = $('#alertForm'); if (!f || !EL_LIST) return;
+  const a = S.alert, L = EL_LIST.voices || [];
+  for (const slot of ['female', 'male']) {
+    const sel = f['tts_el_' + slot], cur = a['tts_el_' + slot] || EL_LIST.def?.[slot] || '';
+    const opts = L.slice();
+    if (cur && !opts.some(v => v.id === cur)) opts.unshift({ id: cur, name: 'Голос ' + cur.slice(0, 6) + '…' });
+    sel.innerHTML = opts.length ? opts.map(v => `<option value="${esc(v.id)}"${v.id === cur ? ' selected' : ''}>${esc(v.name)}${v.gender ? ' · ' + esc(v.gender) : ''}</option>`).join('') : '<option value="">Нет голосов</option>';
+  }
+  if (EL_LIST.error) $('#elHint').textContent = 'ElevenLabs недоступен: ' + EL_LIST.error + '. Донаты озвучит голос Microsoft.';
 }
 
 function readForm() {
@@ -244,6 +268,8 @@ function readForm() {
     tts_viewer_pick: f.tts_viewer_pick.checked,
     tts_volume: Number(f.tts_volume.value),
     tts_rate: Number(f.tts_rate.value) || 1,
+    tts_el_female: f.tts_el_female.value || S.alert.tts_el_female || '',
+    tts_el_male: f.tts_el_male.value || S.alert.tts_el_male || '',
   };
   applyPreview();
 }
@@ -307,6 +333,7 @@ async function init() {
     const dk = await aucApi('/auc/feed/admin', { a: 'dock_key' }).catch(() => null);
     if (dk?.key) S.dockKey = dk.key;
     fillForm();
+    loadElVoices();
   }
   renderLinks();
 
@@ -335,6 +362,8 @@ document.addEventListener('click', async e => {
   if (seg) { S.alert.theme = seg.dataset.val; applyPreview(); return; }
   const vseg = e.target.closest('[data-seg="tts_voice"] button');
   if (vseg) { S.alert.tts_voice = vseg.dataset.val; applyPreview(); return; }
+  const eseg = e.target.closest('[data-seg="tts_engine"] button');
+  if (eseg) { S.alert.tts_engine = eseg.dataset.val; applyPreview(); return; }
   const sw = e.target.closest('#swatches [data-accent]');
   if (sw) { S.alert.accent = sw.dataset.accent; $('#alertForm').accent.value = sw.dataset.accent; applyPreview(); return; }
   const bg = e.target.closest('#bgPick [data-bg]');
