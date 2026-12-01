@@ -57,6 +57,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .aw-online[hidden] { display: none; }
 .aw-online i { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; animation: awPulse 2s ease-in-out infinite; }
 .aw-online b { color: #fff; font-weight: 700; }
+.aw-online em { font-style: normal; font-weight: 500; opacity: .7; padding-left: 7px; border-left: 1px solid rgba(255,255,255,.15); }
 @keyframes awPulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .aw-online i { animation: none; } }
 .aw-sup { display: inline-flex; align-items: center; }

@@ -3810,8 +3810,12 @@ window.drawRoleCounts = drawRoleCounts;
 let ONLINE = null;
 function onlineChipHtml() {
   if (!ONLINE) return '';
-  const tip = `${tl('Онлайн')}: ${ONLINE.total} · ${tl('с аккаунтом')}: ${ONLINE.users} · ${tl('гости')}: ${ONLINE.guests}`;
-  return `<span class="rc-chip rc-online" title="${esc(tip)}"><i></i><b>${ONLINE.total}</b><span>${tl('онлайн')}</span></span>`;
+  const ft = t => t ? new Date(t).toLocaleString(undefined, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+  let tip = `${tl('Онлайн')}: ${ONLINE.total} · ${tl('с аккаунтом')}: ${ONLINE.users} · ${tl('гости')}: ${ONLINE.guests}`;
+  if (ONLINE.peak) tip += `
+${tl('Пик сегодня')}: ${ONLINE.peakToday} (${ft(ONLINE.peakTodayAt)})
+${tl('Пик за всё время')}: ${ONLINE.peak} (${ft(ONLINE.peakAt)})`;
+  return `<span class="rc-chip rc-online" title="${esc(tip)}"><i></i><b>${ONLINE.total}</b><span>${tl('онлайн')}</span>${ONLINE.peak ? `<em>${tl('пик')} ${ONLINE.peak}</em>` : ''}</span>`;
 }
 (() => {
   let sid = '';

@@ -196,8 +196,11 @@ async function loadOnline() {
     const r = await fetch(CDN + '/online/count', { method: 'POST', headers: { Authorization: 'Bearer ' + t } });
     if (!r.ok) return;
     const o = await r.json(), el = $('#awOnline'); if (!el) return;
-    el.title = `Онлайн: ${o.total} · с аккаунтом: ${o.users} · гости: ${o.guests}`;
-    el.innerHTML = `<i></i><b>${+o.total || 0}</b><span>онлайн</span>`;
+    const ft = t => t ? new Date(t).toLocaleString('ru', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+    el.title = `Онлайн: ${o.total} · с аккаунтом: ${o.users} · гости: ${o.guests}` + (o.peak ? `
+Пик сегодня: ${o.peakToday} (${ft(o.peakTodayAt)})
+Пик за всё время: ${o.peak} (${ft(o.peakAt)})` : '');
+    el.innerHTML = `<i></i><b>${+o.total || 0}</b><span>онлайн</span>` + (o.peak ? `<em>пик ${+o.peak}</em>` : '');
     el.hidden = false;
   } catch {}
 }
