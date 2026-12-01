@@ -1866,9 +1866,8 @@ async function loadMe() {
     if (me) S.profiles.set(me.id, me);
     // режим «как обычный пользователь» (только владелец): права и кнопки как у всех, роли в базе не меняются
     if (me && me.id === OWNER_ID) {
-      const b = $('#meAsUser'); b.hidden = false;
-      b.textContent = AS_USER ? '👑 ' + tl('Вернуть режим админа') : '👤 ' + tl('Режим обычного пользователя');
-      b.onclick = () => { try { AS_USER ? localStorage.removeItem('rn_as_user') : localStorage.setItem('rn_as_user', '1'); } catch {} location.reload(); };
+      const b = $('#meAsUser');
+      if (b) b.hidden = false, b.textContent = AS_USER ? '👑 ' + tl('Вернуть режим админа') : '👤 ' + tl('Режим обычного пользователя'), b.onclick = () => { try { AS_USER ? localStorage.removeItem('rn_as_user') : localStorage.setItem('rn_as_user', '1'); } catch {} location.reload(); };
       if (AS_USER) me = { ...me, role: 'user', extra_roles: [] };
     }
     S.me = me;
