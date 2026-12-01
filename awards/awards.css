@@ -53,6 +53,12 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .aw-pill i { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffae42, #ff5d08 65%, #c92b00); display: block; box-shadow: 0 0 10px rgba(255, 102, 20, .8); }
 .aw-right { display: flex; align-items: center; gap: 20px; }
 .aw-sup { font-size: 13.5px; font-weight: 500; letter-spacing: .12em; color: #9c958f; transition: color .2s; }
+.aw-online { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px; border-radius: 999px; border: 1px solid rgba(74, 222, 128, .28); background: rgba(74, 222, 128, .07); font-size: 12.5px; font-weight: 600; color: #b7afa8; white-space: nowrap; cursor: default; }
+.aw-online[hidden] { display: none; }
+.aw-online i { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; animation: awPulse 2s ease-in-out infinite; }
+.aw-online b { color: #fff; font-weight: 700; }
+@keyframes awPulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .aw-online i { animation: none; } }
 .aw-sup { display: inline-flex; align-items: center; }
 .aw-sup svg { display: none; }
 .aw-tg { display: inline-flex; color: #9c958f; transition: color .2s, transform .2s; }
@@ -465,6 +471,7 @@ a.aw-nee-sub:hover, .aw-nee-sub-a:hover { color: #ffba6b; text-decoration: under
   .aw-me span { display: none; }
   .aw-right { gap: 9px; }
   .aw-sup span { display: none; }
+  .aw-online { display: none; }
   .aw-sup svg { display: block; }
   .aw-pill b { font-size: 14px; }
   .slay-sec { padding: 62px 16px 24px; }

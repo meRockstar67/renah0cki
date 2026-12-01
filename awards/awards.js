@@ -176,6 +176,35 @@ async function loadAll() {
   S.custom = new Map(votes.filter(v => v.custom_text).map(v => [v.nomination_id, v.custom_text]));
   S.results = res ? new Map(res.map(r => [r.nominee_id, +r.votes])) : null;
 }
+// Онлайн: страница премии тоже считается «на сайте» (тот же sid, что на главной); модерам — счётчик в шапке
+(() => {
+  let sid = '';
+  try { sid = localStorage.getItem('rn_online_sid') || ''; } catch {}
+  if (!/^[A-Za-z0-9_-]{8,40}$/.test(sid)) {
+    sid = (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/[^A-Za-z0-9]/g, '').slice(0, 24);
+    try { localStorage.setItem('rn_online_sid', sid); } catch {}
+  }
+  const ping = () => fetch(CDN + '/online/ping', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ sid, u: S.uid ? 1 : 0 }), keepalive: true }).catch(() => {});
+  ping(); setInterval(ping, 45e3);
+  addEventListener('pageshow', e => { if (e.persisted) ping(); });
+  addEventListener('pagehide', () => { try { navigator.sendBeacon(CDN + '/online/bye', JSON.stringify({ sid })); } catch {} });
+})();
+async function loadOnline() {
+  if (!S.admin || document.hidden) return;
+  try {
+    const t = await getToken(); if (!t) return;
+    const r = await fetch(CDN + '/online/count', { method: 'POST', headers: { Authorization: 'Bearer ' + t } });
+    if (!r.ok) return;
+    const o = await r.json(), el = $('#awOnline'); if (!el) return;
+    el.title = `Онлайн: ${o.total} · с аккаунтом: ${o.users} · гости: ${o.guests}`;
+    el.innerHTML = `<i></i><b>${+o.total || 0}</b><span>онлайн</span>`;
+    el.hidden = false;
+  } catch {}
+}
+function startOnline() {
+  loadOnline(); setInterval(loadOnline, 30e3);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadOnline(); });
+}
 async function loadMe() {
   if (!S.uid) { location.replace('/'); return false; }
   try {
@@ -193,6 +222,7 @@ async function loadMe() {
     if (!S.jury && !testUser && Date.now() < AW_OPEN) { location.replace('/'); return false; }
     const jb = $('#awJury');
     if (jb) { jb.hidden = !S.jury; document.body.classList.toggle('has-jury', S.jury); }
+    if (S.admin) startOnline();
     $('#awMe').innerHTML = me ? `<img src="${esc(me.avatar_url || '/icon-32.png')}" alt=""><span>${esc(me.display_name || me.username)}</span>` : '';
     return true;
   } catch { location.replace('/'); return false; }
