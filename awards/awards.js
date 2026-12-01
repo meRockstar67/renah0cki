@@ -858,7 +858,8 @@ async function viewStats() {
   if (!S.admin) { page.innerHTML = '<div class="aw-empty">Только для модераторов. <a href="#/">На главную</a></div>'; return; }
   page.innerHTML = '<div class="aw-empty">Считаю голоса…</div>';
   let st;
-  try { st = await rpc('aw_stats'); } catch (e) { page.innerHTML = `<div class="aw-empty">Не удалось загрузить: ${esc(e.message)}</div>`; return; }
+  let sv = null;
+  try { [st, sv] = await Promise.all([rpc('aw_stats'), rpc('aw_streamer_votes').catch(() => null)]); } catch (e) { page.innerHTML = `<div class="aw-empty">Не удалось загрузить: ${esc(e.message)}</div>`; return; }
   if (S.view !== 'stats') return;
   S.stats = st;
   const row = (title, v, max, total, cls = '') => `<div class="aw-st-row${cls}"><span class="aw-st-t">${title}</span><div class="aw-st-bar"><i style="width:${max ? v / max * 100 : 0}%"></i></div><b>${v}</b><small>${total ? Math.round(v / total * 100) : 0}%</small></div>`;
@@ -868,6 +869,7 @@ async function viewStats() {
     <section class="aw-nom-head"><div class="aw-kicker">Только для модераторов</div><h1>Статистика голосов</h1>
       <p>Проголосовали: <b>${st.voters}</b> ${plural(st.voters, 'человек', 'человека', 'человек')} · всего голосов: <b>${st.votes}</b></p>
       <div class="aw-head-acts"><button class="aw-btn gold" data-stats-copy>Скопировать итоги текстом</button><button class="aw-btn" data-stats-reload>Обновить</button></div></section>
+    ${streamerVotesHtml(st, sv, link)}
     ${(st.nominations || []).map((n, i) => {
       const all = [...n.nominees.map(x => ({ t: esc(x.title), v: x.votes, c: '' })), ...n.custom.map(x => ({ t: '✍ ' + link(x.text) + (x.variants > 1 ? ` <i>(${x.variants} написания)</i>` : ''), v: x.votes, c: ' is-custom' }))]
         .sort((a, b) => b.v - a.v);
@@ -877,6 +879,23 @@ async function viewStats() {
       </section>`;
     }).join('')}
   </div>`;
+}
+// голоса стримеров (роль «стример») — по каждой номинации их выбор
+function streamerVotesHtml(st, sv, link) {
+  if (!Array.isArray(sv)) return '';
+  const noms = st.nominations || [];
+  const voted = sv.filter(x => x.votes.length).length;
+  const card = x => {
+    const by = new Map(x.votes.map(v => [v.nomination_id, v]));
+    const name = x.display_name || x.username || 'без имени';
+    return `<details class="aw-sv"${x.votes.length ? '' : ' data-none'}>
+      <summary><img src="${esc(x.avatar_url || '/icon-32.png')}" alt=""><b>${esc(name)}</b>${x.username && x.display_name ? `<i>@${esc(x.username)}</i>` : ''}<small>${x.votes.length ? `${x.votes.length} из ${noms.length}` : 'не голосовал'}</small></summary>
+      ${x.votes.length ? `<ol>${noms.map(n => { const v = by.get(n.id); return `<li><span>${esc(n.title)}</span>${v ? (v.custom ? `<b class="is-custom">✍ ${link(v.custom)}</b>` : `<b>${esc(v.nominee || '—')}</b>`) : '<b class="none">—</b>'}</li>`; }).join('')}</ol>` : ''}
+    </details>`;
+  };
+  return `<section class="aw-st-nom aw-st-str"><h2><span>🎥</span>Голоса стримеров<small>проголосовали ${voted} из ${sv.length}</small></h2>
+    ${sv.length ? `<div class="aw-sv-list">${sv.map(card).join('')}</div>` : '<div class="aw-st-empty">Пользователей с ролью «стример» нет</div>'}
+  </section>`;
 }
 function statsText(st) {
   const lines = [`OvosheAwards 2026 — голоса (проголосовали: ${st.voters})`, ''];

@@ -556,3 +556,24 @@ a, button, label, [role=button], .slay-btn, .slay-emblem, .slay-car-side, .slay-
 .aw-asuser{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;padding:8px 14px;border-radius:999px;background:#111;color:#ffd84a;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.4);white-space:nowrap}
 
 .slay-cd-note { margin: 10px 0 0; text-align: center; color: #c9bfb6; font-size: 15px; letter-spacing: .04em; }
+
+/* голоса стримеров в статистике */
+.aw-sv-list { display: grid; gap: 8px; }
+.aw-sv { border: 1px solid rgba(255, 122, 28, .22); border-radius: 12px; background: rgba(255, 255, 255, .02); }
+.aw-sv[data-none] { opacity: .55; }
+.aw-sv summary { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; list-style: none; }
+.aw-sv summary::-webkit-details-marker { display: none; }
+.aw-sv summary::after { content: '▾'; margin-left: 8px; color: #9c958f; transition: transform .2s; }
+.aw-sv[open] summary::after { transform: rotate(180deg); }
+.aw-sv summary img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex: none; }
+.aw-sv summary b { color: #fff; font-weight: 700; }
+.aw-sv summary i { color: #9c958f; font-style: normal; font-size: 13px; }
+.aw-sv summary small { margin-left: auto; color: #ffb36b; font-size: 13px; white-space: nowrap; }
+.aw-sv[data-none] summary { cursor: default; }
+.aw-sv[data-none] summary::after { content: none; }
+.aw-sv ol { margin: 0; padding: 4px 14px 12px 40px; display: grid; gap: 6px; }
+.aw-sv li { display: flex; justify-content: space-between; gap: 14px; font-size: 14px; color: #b7afa8; border-bottom: 1px dashed rgba(255, 255, 255, .07); padding-bottom: 5px; }
+.aw-sv li b { color: #fff; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.aw-sv li b.is-custom { color: #ffd84a; }
+.aw-sv li b.none { color: #6f6760; }
+@media (max-width: 600px) { .aw-sv li { flex-direction: column; gap: 2px; } .aw-sv li b { text-align: left; } .aw-sv ol { padding-left: 16px; } }
