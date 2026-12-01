@@ -554,3 +554,5 @@ a, button, label, [role=button], .slay-btn, .slay-emblem, .slay-car-side, .slay-
 .rz-chain, .rz-ring { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
 
 .aw-asuser{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;padding:8px 14px;border-radius:999px;background:#111;color:#ffd84a;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.4);white-space:nowrap}
+
+.slay-cd-note { margin: 10px 0 0; text-align: center; color: #c9bfb6; font-size: 15px; letter-spacing: .04em; }

@@ -9,7 +9,10 @@ const JURY_ROLES = ['moderator', 'gl_moder', 'admin'];
 const AW_OPEN = Date.parse('2026-12-01T14:00:00Z'); // 16:00 по Киеву — премия открыта всем
 // Проверка «как обычный пользователь» (только владелец): ?user=1 включить, ?user=0 выключить
 const AS_USER = (() => { try { const q = new URLSearchParams(location.search).get('user'); if (q === '1') localStorage.setItem('aw_as_user', '1'); if (q === '0') localStorage.removeItem('aw_as_user'); return localStorage.getItem('aw_as_user') === '1'; } catch { return false; } })();
-let EVENT_AT = Date.parse('2026-12-10T17:00:00Z');
+let EVENT_AT = Date.parse('2026-12-10T22:00:00Z'); // 00:00 11 декабря по Киеву — голосование до 10 декабря включительно
+const voteEnded = () => Date.now() >= EVENT_AT;
+const voteOpen = n => n.is_open && !voteEnded();
+const closedTxt = () => voteEnded() ? 'Голосование завершено' : 'Голосование закрыто';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const page = $('#page');
@@ -238,7 +241,7 @@ async function loadMe() {
 
 function slayCardHtml(n, idx) {
   const list = neesOf(n.id), mine = S.votes.get(n.id), pick = list.find(x => x.id === mine);
-  const sub = pick ? `✓ Ваш голос: ${pick.title}` : (!n.is_open ? 'Голосование закрыто' : 'Сделай выбор');
+  const sub = pick ? `✓ Ваш голос: ${pick.title}` : (!voteOpen(n) ? closedTxt() : 'Сделай выбор');
   return `<article class="slay-card sr" style="--i:${idx};--sd:${(idx % 3) * 85}ms">
     <a class="slay-emblem" href="#/n/${n.id}" aria-label="${esc(n.title)}">${nomIconHtml(n, idx)}</a>
     <h3 class="slay-card-t"><a href="#/n/${n.id}">${esc(n.title)}</a></h3>
@@ -265,7 +268,7 @@ function mountCarousel(more) {
   box.innerHTML = `<div class="slay-car-stage">${more.map((n, i) => {
     const absIdx = S.noms.indexOf(n);
     const list = neesOf(n.id), mine = S.votes.get(n.id), pick = list.find(x => x.id === mine);
-    const sub = pick ? `✓ Ваш голос: ${pick.title}` : (!n.is_open ? 'Голосование закрыто' : 'Сделай выбор');
+    const sub = pick ? `✓ Ваш голос: ${pick.title}` : (!voteOpen(n) ? closedTxt() : 'Сделай выбор');
     return `<article class="slay-car-item" data-cidx="${i}" data-pos="${carOffset(i, S.carIdx, len, 1)}">
       <a class="slay-emblem" href="#/n/${n.id}" aria-label="${esc(n.title)}">${nomIconHtml(n, absIdx)}</a>
       <h3 class="slay-card-t"><a href="#/n/${n.id}">${esc(n.title)}</a></h3>
@@ -307,6 +310,7 @@ function tickCountdown() {
   const dEl = $('#cdD'), hEl = $('#cdH'), mEl = $('#cdM');
   if (!dEl || !hEl || !mEl) return;
   const diff = Math.max(0, EVENT_AT - Date.now());
+  if (!diff && $('.slay-cd-k')?.textContent === 'До конца') { route(); return; } // время вышло — перерисовать, всё закроется
   const d = Math.floor(diff / 86400e3);
   const h = Math.floor((diff % 86400e3) / 3600e3);
   const m = Math.floor((diff % 3600e3) / 60e3);
@@ -363,7 +367,7 @@ function viewHome(restoreScroll = false) {
         <div class="slay-hero-pill"><b>OvosheAwards 2026</b><i></i></div>
         <h1>OVOSHE<br>AWARDS</h1>
         <p class="slay-hero-sub">Главная премия<br>сообщества</p>
-        <div class="slay-hero-date">Голосование до ${fmtDayLong(EVENT_AT)}</div>
+        <div class="slay-hero-date">${voteEnded() ? 'Голосование завершено' : 'Голосование до ' + fmtDayLong(EVENT_AT - 1)}</div>
         ${S.uid ? `<div class="slay-hero-prog"><div class="aw-prog-bar"><i style="width:${total ? voted / total * 100 : 0}%"></i></div><span>Голосов: <b>${voted}</b> из ${total}</span></div>` : ''}
       </div>
     </section>
@@ -371,7 +375,7 @@ function viewHome(restoreScroll = false) {
     ${S.admin ? `<div class="aw-admin-wrap sr"><div class="aw-admin-bar"><span>Модерация</span>
       <button class="aw-btn gold" data-add-nom>＋ Номинация</button>
       <a class="aw-btn" href="#/stats">📊 Статистика</a>
-      <button class="aw-btn" data-set-date>🗓 Голосование до: ${fmtDay(EVENT_AT)}</button>
+      <button class="aw-btn" data-set-date>🗓 Голосование до: ${fmtDay(EVENT_AT - 1)} вкл.</button>
       <label class="aw-sw"><input type="checkbox" data-show-res${S.showRes ? ' checked' : ''}><i></i>Показывать голоса</label>
       <label class="aw-sw"><input type="checkbox" data-flat-grid${S.flatGrid ? ' checked' : ''}><i></i>Все номинации сеткой</label>
     </div></div>` : ''}
@@ -391,8 +395,9 @@ function viewHome(restoreScroll = false) {
     </section>` : ''}
 
     <section class="slay-sec slay-cd sr" id="sec-cd">
-      <div class="slay-cd-k">До конца</div>
-      <div class="slay-cd-h">Голосования</div>
+      <div class="slay-cd-k">${voteEnded() ? 'Голосование' : 'До конца'}</div>
+      <div class="slay-cd-h">${voteEnded() ? 'Завершено' : 'Голосования'}</div>
+      ${voteEnded() ? '<p class="slay-cd-note">Итоги подведём и объявим на видео</p>' : ''}
       <div class="slay-cd-grid">
         <div class="slay-cd-u"><b id="cdD">00</b><span id="cdDL">дней</span></div>
         <div class="slay-cd-sep" aria-hidden="true"><i></i><i></i></div>
@@ -495,7 +500,7 @@ function viewNom(id) {
     <a class="aw-crumb" href="#/">← Все номинации</a>
     <section class="aw-nom-head">
       <div class="slay-emblem">${nomIconHtml(n, idx)}</div>
-      <div class="aw-kicker">Номинация ${String(idx + 1).padStart(2, '0')} из ${String(S.noms.length).padStart(2, '0')}${n.is_open ? '' : ' · голосование закрыто'}</div>
+      <div class="aw-kicker">Номинация ${String(idx + 1).padStart(2, '0')} из ${String(S.noms.length).padStart(2, '0')}${voteOpen(n) ? '' : ' · ' + closedTxt().toLowerCase()}</div>
       <h1>${esc(n.title)}</h1>
       ${n.description ? `<p>${esc(n.description)}</p>` : ''}
       ${S.admin ? `<div class="aw-head-acts">
@@ -517,15 +522,15 @@ function viewNom(id) {
           ${parts.length ? `<button type="button" class="aw-parts-btn" data-open-parts="${x.id}">Участники <span>${parts.length}</span></button>` : S.admin ? `<button type="button" class="aw-parts-btn is-empty" data-open-parts="${x.id}">＋ Участники</button>` : ''}
           ${S.results && S.showRes ? `<div class="aw-res"><div class="aw-res-bar"><i style="width:${v / max * 100}%"></i></div><span>${v} ${plural(v, 'голос', 'голоса', 'голосов')}</span></div>` : ''}
           <div class="aw-nee-line" aria-hidden="true"></div>
-          <div class="aw-nee-acts">${n.is_open ? `<button class="slay-btn sm${on ? ' cancel' : mine ? ' dim' : ''}" data-vote="${x.id}">${on ? 'ОТМЕНИТЬ ВЫБОР' : 'ВЫБРАТЬ'}</button>` : on ? '<span class="slay-btn sm cancel static">✓ ВЫБРАНО</span>' : ''}</div>
+          <div class="aw-nee-acts">${voteOpen(n) ? `<button class="slay-btn sm${on ? ' cancel' : mine ? ' dim' : ''}" data-vote="${x.id}">${on ? 'ОТМЕНИТЬ ВЫБОР' : 'ВЫБРАТЬ'}</button>` : on ? '<span class="slay-btn sm cancel static">✓ ВЫБРАНО</span>' : ''}</div>
         </div>
       </article>`;
     }).join('')}
     ${S.admin ? `<button class="aw-nee aw-add" data-add-nee="${id}"><span>＋</span>Добавить номинанта<small>фото, гиф, видео или ссылка</small></button>` : ''}</div>
-    ${n.is_open || myCustom ? `<section class="aw-custom${myCustom ? ' on' : ''}">
+    ${voteOpen(n) || myCustom ? `<section class="aw-custom${myCustom ? ' on' : ''}">
       <div class="aw-custom-h"><b>Свой вариант</b><span>Нет нужного номинанта? Впиши ник или ссылку — это тоже голос, его увидят модераторы.</span></div>
       ${myCustom ? `<div class="aw-custom-mine"><span>Твой вариант:</span> <b>${esc(myCustom)}</b></div>` : ''}
-      ${n.is_open ? `<form class="aw-custom-f" data-custom-form="${id}">
+      ${voteOpen(n) ? `<form class="aw-custom-f" data-custom-form="${id}">
         <input name="t" maxlength="200" autocomplete="off" placeholder="Ник или https://ссылка" value="${esc(myCustom)}" aria-label="Свой вариант">
         <button class="slay-btn sm" type="submit">${myCustom ? 'ИЗМЕНИТЬ' : 'ПРЕДЛОЖИТЬ'}</button>
         ${myCustom ? `<button class="slay-btn sm cancel" type="button" data-custom-cancel="${id}">ОТМЕНИТЬ</button>` : ''}
