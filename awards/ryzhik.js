@@ -64,7 +64,7 @@
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     e.preventDefault();
     const part = e.target.dataset?.part, limb = LIMB[part] ? joints[LIMB[part]] : null;
-    drag = { id: e.pointerId, off: [e.pageX - pos[0], e.pageY - pos[1]], t: [e.pageX, e.pageY], limb };
+    drag = { id: e.pointerId, off: [e.pageX - pos[0], e.pageY - pos[1]], t: [e.pageX, e.pageY], limb, s: [e.pageX, e.pageY], st: performance.now() };
     if (limb) {
       // точка хвата в системе конечности (без её текущего поворота)
       const c = toCanvas([e.pageX, e.pageY]), pv = J[limb.n].p;
@@ -75,7 +75,16 @@
     wake();
   });
   root.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) drag.t = [e.pageX, e.pageY]; });
-  const up = e => { if (drag && e.pointerId === drag.id) { drag = null; root.classList.remove('grab'); } };
+  // двойной тап/клик (без перетаскивания) — открыть ссылку
+  const LINK = 'https://t.me/weirdCoff';
+  let lastTap = 0;
+  const up = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const now = performance.now(), tap = e.type === 'pointerup' && now - drag.st < 350 && Math.hypot(e.pageX - drag.s[0], e.pageY - drag.s[1]) < 10;
+    drag = null; root.classList.remove('grab');
+    if (!tap) { lastTap = 0; return; }
+    if (now - lastTap < 400) { lastTap = 0; window.open(LINK, '_blank', 'noopener'); } else lastTap = now;
+  };
   root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
   addEventListener('resize', () => { calcHome(); wake(); });
   addEventListener('hashchange', sync);
