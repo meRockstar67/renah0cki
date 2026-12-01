@@ -23,8 +23,11 @@
   const inner = root.firstChild;
   const NS = 'http://www.w3.org/2000/svg';
   const rope = document.createElementNS(NS, 'svg'); rope.setAttribute('class', 'rz-rope'); rope.setAttribute('aria-hidden', 'true');
-  rope.innerHTML = `<defs><pattern id="rzBraid" patternUnits="userSpaceOnUse" width="20" height="20"><image href="${BASE}braid.webp?v=1" width="20" height="20"/></pattern></defs><path class="rz-rope-s"/><path class="rz-rope-m"/><path class="rz-rope-h"/>`;
-  const ropePaths = [...rope.querySelectorAll('path')];
+  // цепочка брелка: металлические звенья вдоль кривой + разъёмное кольцо у макушки
+  rope.innerHTML = `<defs><linearGradient id="rzMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#c9ccd1"/><stop offset=".6" stop-color="#7d828a"/><stop offset="1" stop-color="#e6e8eb"/></linearGradient></defs><g class="rz-chain"></g><g class="rz-ring"><circle class="rz-ring-s"/><circle class="rz-ring-a"/><circle class="rz-ring-b"/></g>`;
+  const chainG = rope.querySelector('.rz-chain'), ringEls = [...rope.querySelectorAll('.rz-ring circle')];
+  const links = [];
+  const linkEl = () => { const g = document.createElementNS(NS, 'g'); g.innerHTML = '<ellipse class="rz-l-s"/><ellipse class="rz-l-m"/>'; chainG.append(g); return { g, s: g.firstChild, m: g.lastChild }; };
 
   const joints = {};
   root.querySelectorAll('[data-j]').forEach(el => {
@@ -144,13 +147,44 @@
   function drawRope() {
     const [ex, ey] = toPage(ROPE_AT), [ax, ay] = anchor;
     const d = Math.hypot(ex - ax, ey - ay), slack = Math.max(0, ropeLen - d);
-    // провисание, когда верёвка не натянута; натянутая — прямая и тоньше
+    // провисание, когда цепь не натянута
     const mx = (ax + ex) / 2, my = (ay + ey) / 2, sag = Math.min(160, slack * 0.7);
-    const nx = d ? -(ey - ay) / d : 0, ny = d ? (ex - ax) / d : 0;
+    const nx = d ? -(ey - ay) / d : 0;
     const cx = mx + nx * sag * Math.sign(ex - ax || 1) * 0.35, cy = my + sag;
-    const dpath = `M${ax.toFixed(1)},${ay.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`;
-    const thin = Math.max(0.55, Math.min(1, ropeLen / Math.max(d, 1)));
-    ropePaths.forEach((p, i) => { p.setAttribute('d', dpath); p.style.strokeWidth = ([9, 6.5, 6.5][i] * thin * (S / 0.42 * 0.6 + 0.4)).toFixed(2); });
+    const k = S / 0.42 * 0.75 + 0.25;              // масштаб цепи (на телефоне мельче)
+    const R = 9 * k;                               // кольцо у макушки
+    const rc = [ex, ey - R * 0.55];                // центр кольца
+    // кривая до верха кольца, выборка по длине
+    const tx = rc[0], ty = rc[1] - R;
+    const pts = [], N = 48; let len = 0;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, u = 1 - t;
+      const p = [u * u * ax + 2 * u * t * cx + t * t * tx, u * u * ay + 2 * u * t * cy + t * t * ty];
+      if (i) len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
+      pts.push([p[0], p[1], len]);
+    }
+    const L = 11 * k, n = Math.max(2, Math.round(len / L)), step = len / n;
+    while (links.length < n) links.push(linkEl());
+    links.forEach((l, i) => { l.g.style.display = i < n ? '' : 'none'; });
+    let j = 1;
+    for (let i = 0; i < n; i++) {
+      const at = (i + 0.5) * step;
+      while (j < N && pts[j][2] < at) j++;
+      const a = pts[j - 1], b = pts[j], f = (at - a[2]) / ((b[2] - a[2]) || 1);
+      const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
+      const ang = deg(Math.atan2(b[1] - a[1], b[0] - a[0]));
+      const flat = i % 2 === 0;                     // звенья чередуются: плашмя / ребром
+      const rx = step * 0.72, ry = flat ? L * 0.42 : L * 0.14, sw = 1.9 * k;
+      const l = links[i];
+      for (const e of [l.s, l.m]) { e.setAttribute('cx', 0); e.setAttribute('cy', 0); e.setAttribute('rx', rx.toFixed(2)); e.setAttribute('ry', ry.toFixed(2)); }
+      l.s.style.strokeWidth = (sw + 1.4 * k).toFixed(2); l.m.style.strokeWidth = sw.toFixed(2);
+      l.g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(1)})`);
+    }
+    ringEls.forEach((c, i) => {
+      c.setAttribute('cx', rc[0].toFixed(1)); c.setAttribute('cy', rc[1].toFixed(1));
+      c.setAttribute('r', (R - (i === 2 ? 1.6 * k : 0)).toFixed(2));
+      c.style.strokeWidth = ((i === 0 ? 3.6 : 1.8) * k).toFixed(2);
+    });
   }
   function wake(force) { if (shown && (idle || force)) { idle = false; last = 0; requestAnimationFrame(tick); } }
 

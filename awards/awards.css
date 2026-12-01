@@ -547,9 +547,9 @@ a, button, label, [role=button], .slay-btn, .slay-emblem, .slay-car-side, .slay-
 .rz img { position: absolute; max-width: none; pointer-events: auto; user-select: none; -webkit-user-drag: none; touch-action: none; cursor: grab; }
 .rz.grab img { cursor: grabbing; }
 .rz-rope { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; z-index: 35; pointer-events: none; }
-.rz-rope path { fill: none; stroke-linecap: round; }
-.rz-rope-s { stroke: rgba(0,0,0,.55); filter: blur(1.5px); }
-.rz-rope-m { stroke: #0c0c0d; }
-.rz-rope-h { stroke: url(#rzBraid); opacity: .95; }
+.rz-rope ellipse, .rz-rope circle { fill: none; }
+.rz-l-s, .rz-ring-s { stroke: rgba(20, 20, 24, .75); }
+.rz-l-m, .rz-ring-a, .rz-ring-b { stroke: url(#rzMetal); }
+.rz-chain, .rz-ring { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
 
 .aw-asuser{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;padding:8px 14px;border-radius:999px;background:#111;color:#ffd84a;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.4);white-space:nowrap}
