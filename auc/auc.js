@@ -1477,7 +1477,7 @@ document.addEventListener('change', async e => {
     }
     if (t.id === 'acceptTg') return admDo({ a: 'accept', on: t.checked }, t.checked ? 'Приём донатов включён' : 'Приём донатов выключен');
     if (t.id === 'noRefTg') return admDo({ a: 'config', config: { no_refund: t.checked } }, t.checked ? 'Без возврата: включено' : 'Возврат проигравшим включён');
-    if (t.id === 'autoAdd') return admDo({ a: 'config', config: { auto_add: t.value } }, t.value === 'none' ? 'Донаты не добавляются на лоты сами' : 'Донаты с «#номером» или названием встают на лот сами');
+    if (t.id === 'autoAdd') return admDo({ a: 'config', config: { auto_add: t.value } }, t.value === 'none' ? 'Донаты не добавляются на лоты сами' : t.value === 'create' ? 'Название совпало на 100% — в этот лот, иначе создаётся новый лот' : 'Донаты с «#номером» или названием встают на лот сами');
     if (t.id === 'qSort') { S.qSort = t.value; ls.set('auc_qsort', t.value); return renderRight(); }
     if (t.id === 'hsc') return loadHistory();
     if (t.id === 'autoSpin' || t.id === 'paAutoSpinPop') { WH.auto = t.checked; ls.set('auc_autospin', WH.auto ? '1' : '0'); if ($('#autoSpin')) $('#autoSpin').checked = WH.auto; }
