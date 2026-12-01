@@ -395,7 +395,7 @@ function renderRight() {
     }, empty);
   if (S.isAdmin && S.adm) {
     const c = S.adm.config;
-    if (document.activeElement !== $('#autoAdd')) $('#autoAdd').value = c.auto_add || 'match';
+    const ac = $('#autoCreate'); if (ac && document.activeElement !== ac) ac.checked = c.auto_add === 'create';
     $('#qSort').value = S.qSort;
     $('#acceptTg').checked = !!a.accepting || ['running', 'paused'].includes(a.status);
     $('#acceptTg').disabled = ['running', 'paused', 'ended', 'closed'].includes(a.status);
@@ -980,6 +980,9 @@ function settingsHtml() {
     <div class="int"><div class="int-h"><span class="dot ${siteOn ? 'ok' : ''}"></span><b>Пузокоины</b><span class="muted">${esc(sNick)}</span></div><p>${siteOn ? 'Подключён · зрители донатят пузокоины по личной ссылке и могут выбрать лот.' : 'Отключён · приём донатов пузокоинами по личной ссылке остановлен.'}</p>
       <div class="row"><code class="code">${esc(donate)}</code><button class="btn sm" data-act="copy" data-id="${esc(donate)}">Копировать</button><a class="btn sm ghost" href="${esc(donate)}">Открыть</a><button class="btn sm ${siteOn ? 'ghost' : 'pri'}" data-act="siteToggle" data-id="${siteOn ? '0' : '1'}">${siteOn ? 'Отключить' : 'Подключить'}</button></div></div>
   </div></div>
+  <div class="box"><h2 class="h2">Ставки</h2>
+    <label class="check"><input type="checkbox" id="autoCreate" ${c.auto_add === 'create' ? 'checked' : ''}><span><b>Автоматически раскладывать ставки по лотам</b><br><small class="muted">Текст ставки совпал с названием лота на 100% (регистр и пробелы не важны) или это «#номер» — ставка идёт в этот лот, иначе создаётся новый лот. Пустое сообщение — в «Ожидающие». Без галочки все ставки ждут в «Ожидающих», раскидываешь вручную.</small></span></label>
+  </div>
   <form class="box" id="setForm" data-form="settings"><h2 class="h2">Конвертация в баллы</h2>
     <p class="hint">Сколько баллов аукциона даёт донат. Пузокоин считается как рубль. Донат с кодом RN-… — пополнение пузокоинов, аукцион его не трогает.</p>
     <div class="conv">
@@ -1477,7 +1480,7 @@ document.addEventListener('change', async e => {
     }
     if (t.id === 'acceptTg') return admDo({ a: 'accept', on: t.checked }, t.checked ? 'Приём донатов включён' : 'Приём донатов выключен');
     if (t.id === 'noRefTg') return admDo({ a: 'config', config: { no_refund: t.checked } }, t.checked ? 'Без возврата: включено' : 'Возврат проигравшим включён');
-    if (t.id === 'autoAdd') return admDo({ a: 'config', config: { auto_add: t.value } }, t.value === 'none' ? 'Донаты не добавляются на лоты сами' : t.value === 'create' ? 'Название совпало на 100% — в этот лот, иначе создаётся новый лот' : 'Донаты с «#номером» или названием встают на лот сами');
+    if (t.id === 'autoCreate') return admDo({ a: 'config', config: { auto_add: t.checked ? 'create' : 'none' } }, t.checked ? 'Ставки раскладываются по лотам автоматически' : 'Ставки ждут в «Ожидающих» — раскидываешь вручную');
     if (t.id === 'qSort') { S.qSort = t.value; ls.set('auc_qsort', t.value); return renderRight(); }
     if (t.id === 'hsc') return loadHistory();
     if (t.id === 'autoSpin' || t.id === 'paAutoSpinPop') { WH.auto = t.checked; ls.set('auc_autospin', WH.auto ? '1' : '0'); if ($('#autoSpin')) $('#autoSpin').checked = WH.auto; }
