@@ -51,6 +51,13 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   user-select: none; }
 .aw-pill b { font-family: var(--sans); font-size: 15px; font-weight: 900; font-style: italic; letter-spacing: .04em; color: #ffffff; line-height: 1; }
 .aw-pill i { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffae42, #ff5d08 65%, #c92b00); display: block; box-shadow: 0 0 10px rgba(255, 102, 20, .8); }
+.aw-right { display: flex; align-items: center; gap: 20px; }
+.aw-sup { font-size: 13.5px; font-weight: 500; letter-spacing: .12em; color: #9c958f; transition: color .2s; }
+.aw-sup { display: inline-flex; align-items: center; }
+.aw-sup svg { display: none; }
+.aw-tg { display: inline-flex; color: #9c958f; transition: color .2s, transform .2s; }
+.aw-sup:hover, .aw-tg:hover { color: #ffffff; }
+.aw-tg:hover { transform: translateY(-1px); }
 .aw-me { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; color: #b7afa8; }
 .aw-me img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255, 122, 28, .45); }
 
@@ -456,6 +463,9 @@ a.aw-nee-sub:hover, .aw-nee-sub-a:hover { color: #ffba6b; text-decoration: under
   .aw-top { padding: 0 14px; }
   .aw-jury { top: 70px; font-size: 11.5px; letter-spacing: .1em; padding: 0 12px; }
   .aw-me span { display: none; }
+  .aw-right { gap: 9px; }
+  .aw-sup span { display: none; }
+  .aw-sup svg { display: block; }
   .aw-pill b { font-size: 14px; }
   .slay-sec { padding: 62px 16px 24px; }
   .slay-btn, .slay-btn.sm { min-width: 224px; height: 48px; padding: 0 26px; font-size: 12px; }
