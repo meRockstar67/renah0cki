@@ -3178,7 +3178,7 @@ function giftRoleDialog(it, defaultDays = 14, onSaved) {
         <div id="grFound" class="wal-found"></div>
       </div>
     </div>
-    <p class="muted" style="margin:0;font-size:12.5px;line-height:1.4">${isTemp ? tl('Первую неделю (7 дней) получатель не сможет убрать эту роль из профиля. Посты получателя не удаляются через 7 дней.') : tl('Роль останется у получателя навсегда и защитит его посты от удаления через 7 дней.')}</p>
+    <p class="muted" style="margin:0;font-size:12.5px;line-height:1.4">${isTemp ? tl('Первую неделю (7 дней) получатель не сможет убрать эту роль из профиля. Посты получателя не удаляются через 14 дней.') : tl('Роль останется у получателя навсегда и защитит его посты от удаления через 14 дней.')}</p>
     <p class="hint"></p>
     <div class="v2-modal-acts"><button type="button" class="btn" data-x>${tl('Отмена')}</button><button class="btn accent" type="submit">${tl('Подарить за')} <img src="${COIN}" alt="" style="width:16px;height:16px"> <span id="grPrice">${fmt(getPrice())}</span></button></div>
   </form>`;
@@ -3323,7 +3323,7 @@ async function viewShop(tab) {
               ? `<span class="shop-perk">${tl('🎁 Только в подарок · 🔒 1 нед. не снять')}</span>`
               : it.category === 'gift_role'
                 ? `<span class="shop-perk">${tl('⏳ На 2 недели · 🛡️ Посты не удаляются')}</span>`
-                : it.meta?.keep_posts ? `<span class="shop-perk">${tl('🛡️ Посты не удаляются через 7 дн.')}</span>` : '';
+                : it.meta?.keep_posts ? `<span class="shop-perk">${tl('🛡️ Посты не удаляются через 14 дн.')}</span>` : '';
       return `<div class="shop-prev-role">${roleChipHtml(it.id, myEq())}${perk}</div>`;
     }
     if (it.category === 'bundle') {
