@@ -65,6 +65,8 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .aw-sup:hover, .aw-tg:hover { color: #ffffff; }
 .aw-tg:hover { transform: translateY(-1px); }
 .aw-me { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; color: #b7afa8; }
+.aw-login { height: 30px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #ff6a14; background: rgba(255, 106, 20, .12); color: #fff; font: 700 13px/1 var(--sans, system-ui); cursor: pointer; transition: background .2s; }
+.aw-login:hover { background: rgba(255, 106, 20, .3); }
 .aw-me img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255, 122, 28, .45); }
 
 .aw-jury { position: absolute; top: 74px; left: 0; right: 0; z-index: 10; pointer-events: none;

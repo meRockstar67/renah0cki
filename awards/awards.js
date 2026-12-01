@@ -206,7 +206,12 @@ function startOnline() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadOnline(); });
 }
 async function loadMe() {
-  if (!S.uid) { location.replace('/'); return false; }
+  if (!S.uid) {
+    // гость: смотреть можно, голосовать — после входа
+    if (Date.now() < AW_OPEN) { location.replace('/'); return false; }
+    $('#awMe').innerHTML = `<button type="button" class="aw-login" data-aw-login>Войти</button>`;
+    return true;
+  }
   try {
     const [me] = await api(`profiles?id=eq.${S.uid}&select=id,username,display_name,avatar_url,role,extra_roles`);
     S.me = me;
@@ -811,8 +816,18 @@ function openPartsModal(nomineeId) {
   document.body.append(ov);
 }
 
+// вход через Twitch, после входа вернёт обратно на премию
+function login() {
+  try { localStorage.setItem('fh_after_login', location.pathname + location.search + location.hash); } catch {}
+  location.href = `${SB_URL}/auth/v1/authorize?provider=twitch&redirect_to=${encodeURIComponent(location.origin + '/')}`;
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-aw-login]')) login(); });
+function needLogin() {
+  toast('Чтобы голосовать, войдите через Twitch');
+  setTimeout(login, 900);
+}
 async function vote(id) {
-  if (!S.uid) return toast('Войдите на renah0cki, чтобы голосовать', true);
+  if (!S.uid) return needLogin();
   const x = S.nees.find(y => y.id === id); if (!x) return;
   try {
     const r = await rpc('aw_vote', { p_nominee: id });
@@ -823,7 +838,7 @@ async function vote(id) {
 }
 
 async function voteCustom(nomId, text) {
-  if (!S.uid) return toast('Войдите на renah0cki, чтобы голосовать', true);
+  if (!S.uid) return needLogin();
   try {
     const r = await rpc('aw_vote_custom', { p_nomination: nomId, p_text: text });
     if (r) { S.custom.set(nomId, r); S.votes.delete(nomId); toast('Свой вариант учтён'); } else { S.custom.delete(nomId); toast('Голос снят'); }

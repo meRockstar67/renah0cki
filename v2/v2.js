@@ -872,8 +872,6 @@ function drawComments(box, rows, cid) {
   const ta = $('.cmt-form textarea', box); if (ta && draft) ta.value = draft;
 }
 page.addEventListener('click', e => { const b = e.target.closest('[data-login]'); if (b) login(); });
-// гостям ссылка на премию видна, но сначала просим войти
-document.getElementById('navAwards')?.addEventListener('click', e => { if (!S.uid) { e.preventDefault(); login(); } });
 document.addEventListener('click', async e => {
   const box = e.target.closest('#comments'); if (!box) return;
   const cid = box.dataset.cid;
