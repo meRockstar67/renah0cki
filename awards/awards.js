@@ -5,7 +5,7 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI
 const CDN = 'https://cdn.renah0cki.xyz';
 const OWNER = '23c6cb47-27b0-45ac-8fd9-c43b84d57aba';
 const STAFF_ROLES = ['moderator', 'gl_moder', 'admin'];
-const JURY_ROLES = ['moderator', 'gl_moder', 'admin'];
+const JURY_ROLES = ['moderator', 'gl_moder', 'admin', 'streamer']; // плашка «ТЫ ЖЮРИ»
 const AW_OPEN = Date.parse('2026-12-01T14:00:00Z'); // 16:00 по Киеву — премия открыта всем
 // Проверка «как обычный пользователь» (только владелец): ?user=1 включить, ?user=0 выключить
 const AS_USER = (() => { try { const q = new URLSearchParams(location.search).get('user'); if (q === '1') localStorage.setItem('rn_as_user', '1'); if (q === '0') localStorage.removeItem('rn_as_user'); localStorage.removeItem('aw_as_user'); return localStorage.getItem('rn_as_user') === '1'; } catch { return false; } })();
