@@ -3695,8 +3695,9 @@ const advLeft = t => {
   const m = Math.floor(s / 60); s %= 60;
   return [[d, tl('д')], [h, tl('ч')], [m, tl('м')], [s, tl('с')]].map(([v, u]) => `<span><b>${String(v).padStart(2, '0')}</b><small>${u}</small></span>`).join('');
 };
+const ADV_RAFFLE_SHOW = Date.parse('2026-12-19T22:00:00Z'); // блок розыгрыша появляется 20 декабря 00:00 по Киеву
 function advRaffleHtml() {
-  const r = ADV_RAFFLE; if (!r) return '';
+  const r = ADV_RAFFLE; if (!r || (Date.now() < ADV_RAFFLE_SHOW && !r.mine)) return '';
   const head = `<div class="adv-rf-t"><span class="adv-rf-ic">🎫</span><div><h2>${tl('Розыгрыш {0} пузокоинов', {0: fmt(r.prize)})}</h2><p>${tl('Жетон участника — подарок №20. Победителя выберем случайно 31 декабря.')}</p></div></div>`;
   if (r.drawn) {
     const w = r.winner;
