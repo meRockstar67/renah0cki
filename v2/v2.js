@@ -962,6 +962,13 @@ function newsInline(raw) {
   const s = newsFmt(esc(raw).replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, t, u) => { links.push([t, u]); return `\u0000${links.length - 1}\u0000`; }));
   return s.replace(/\u0000(\d+)\u0000/g, (m, i) => `<a href="${links[i][1]}" target="_blank" rel="noopener noreferrer">${newsFmt(links[i][0])}</a>`);
 }
+// посты Telegram в новостях: виджет t.me сам сообщает свою высоту
+window.addEventListener('message', e => {
+  if (e.origin !== 'https://t.me') return;
+  let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+  if (d?.event !== 'resize' || !(d.height > 0)) return;
+  for (const f of document.querySelectorAll('.embed-tg iframe')) if (f.contentWindow === e.source) f.style.height = Math.ceil(d.height) + 'px';
+});
 function newsBody(md) {
   const lines = String(md || '').replace(/\r/g, '').split('\n');
   const out = []; let para = [], list = null, quote = [];
@@ -974,6 +981,7 @@ function newsBody(md) {
     if (!t) { fA(); continue; }
     if ((m = t.match(/^!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)$/))) { fA(); out.push(`<figure><img src="${esc(m[2])}" alt="${esc(m[1])}" loading="lazy">${m[1] ? `<figcaption>${newsInline(m[1])}</figcaption>` : ''}</figure>`); continue; }
     if ((m = t.match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/watch\?(?:\S*&)?v=|youtu\.be\/|youtube\.com\/shorts\/)([\w-]{11})\S*$/))) { fA(); out.push(`<div class="embed"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}" allowfullscreen loading="lazy"></iframe></div>`); continue; }
+    if ((m = t.match(/^(?:https?://)?(?:t.me|telegram.me)/(?:s/)?([A-Za-z]w{3,31})/(d{1,9})/?(?:?S*)?$/))) { fA(); out.push(`<div class="embed-tg"><iframe src="https://t.me/${m[1]}/${m[2]}?embed=1&dark=1&userpic=false" loading="lazy" allowfullscreen scrolling="no" title="Telegram"></iframe></div>`); continue; }
     if (/^-{3,}$/.test(t)) { fA(); out.push('<hr>'); continue; }
     if ((m = t.match(/^(#{1,3})\s+(.+)$/))) { fA(); out.push(m[1].length === 3 ? `<h4>${newsInline(m[2])}</h4>` : `<h3>${newsInline(m[2])}</h3>`); continue; }
     if ((m = t.match(/^>\s?(.*)$/))) { fP(); fL(); quote.push(m[1]); continue; }
@@ -2755,7 +2763,7 @@ async function viewNewsEditor(id) {
       <div class="fld"><span>${tl('Обложка (необязательно)')}</span><div class="ne-cover" id="neCover"></div></div>
       <div class="fld"><span>${tl('Текст')}</span>
         <div class="ne-tools">${NE_TOOLS.map(([k, t]) => `<button type="button" class="ne-tool" data-ne="${k}" title="${t}">${NE_ICON[k]}</button>`).join('')}<label class="ne-tool" title="${tl('Картинка в текст')}">🖼️<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,.avif" hidden data-neimg></label><span class="ne-sp"></span><button type="button" class="chip" data-neprev>${tl('Предпросмотр')}</button></div>
-        <textarea name="body" rows="14" maxlength="20000" placeholder="${tl('Текст новости. Ссылку на YouTube на отдельной строке — вставится плеер.')}">${esc(n?.body || '')}</textarea>
+        <textarea name="body" rows="14" maxlength="20000" placeholder="${tl('Текст новости. Ссылку на YouTube или пост Telegram (t.me/канал/123) на отдельной строке — вставится плеер.')}">${esc(n?.body || '')}</textarea>
         <div class="news-body ne-prev" hidden></div></div>
       <div class="fld-row"><label class="fld"><span>${tl('Публиковать от имени')}</span><select name="chan"><option value="">${tl('Моё имя')}</option></select></label>
         <label class="sw" style="align-self:end"><input type="checkbox" name="pin"${n?.pinned ? ' checked' : ''}><i></i><div><b>${tl('Закрепить')}</b><span>${tl('Будет первой в списке')}</span></div></label></div>
@@ -3557,7 +3565,7 @@ async function viewShop(tab) {
 let legalP = null;
 const loadLegal = () => legalP || (legalP = new Promise((ok, bad) => {
   const sc = document.createElement("script");
-  sc.src = "/v2/legal.js?v=20261201el"; sc.onload = ok; sc.onerror = () => { legalP = null; bad(new Error("legal")); };
+  sc.src = "/v2/legal.js?v=20261202tg"; sc.onload = ok; sc.onerror = () => { legalP = null; bad(new Error("legal")); };
   document.head.append(sc);
 }));
 async function viewLegal(which) {
