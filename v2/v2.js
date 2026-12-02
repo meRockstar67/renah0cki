@@ -981,7 +981,7 @@ function newsBody(md) {
     if (!t) { fA(); continue; }
     if ((m = t.match(/^!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)$/))) { fA(); out.push(`<figure><img src="${esc(m[2])}" alt="${esc(m[1])}" loading="lazy">${m[1] ? `<figcaption>${newsInline(m[1])}</figcaption>` : ''}</figure>`); continue; }
     if ((m = t.match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/watch\?(?:\S*&)?v=|youtu\.be\/|youtube\.com\/shorts\/)([\w-]{11})\S*$/))) { fA(); out.push(`<div class="embed"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}" allowfullscreen loading="lazy"></iframe></div>`); continue; }
-    if ((m = t.match(/^(?:https?://)?(?:t.me|telegram.me)/(?:s/)?([A-Za-z]w{3,31})/(d{1,9})/?(?:?S*)?$/))) { fA(); out.push(`<div class="embed-tg"><iframe src="https://t.me/${m[1]}/${m[2]}?embed=1&dark=1&userpic=false" loading="lazy" allowfullscreen scrolling="no" title="Telegram"></iframe></div>`); continue; }
+    if ((m = t.match(/^(?:https?:\/\/)?(?:t\.me|telegram\.me)\/(?:s\/)?([A-Za-z]\w{3,31})\/(\d{1,9})\/?(?:\?\S*)?$/))) { fA(); out.push(`<div class="embed-tg"><iframe src="https://t.me/${m[1]}/${m[2]}?embed=1&dark=1&userpic=false" loading="lazy" allowfullscreen scrolling="no" title="Telegram"></iframe></div>`); continue; }
     if (/^-{3,}$/.test(t)) { fA(); out.push('<hr>'); continue; }
     if ((m = t.match(/^(#{1,3})\s+(.+)$/))) { fA(); out.push(m[1].length === 3 ? `<h4>${newsInline(m[2])}</h4>` : `<h3>${newsInline(m[2])}</h3>`); continue; }
     if ((m = t.match(/^>\s?(.*)$/))) { fP(); fL(); quote.push(m[1]); continue; }
