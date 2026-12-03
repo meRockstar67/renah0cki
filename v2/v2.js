@@ -1227,7 +1227,7 @@ page.addEventListener('click', async e => {
   if (del) { if (!confirm(tl('Удалить видео из предложки?'))) return; try { await api(`suggestions?id=eq.${del.dataset.sgDel}`, { method: 'DELETE' }); MEM.delete('suggest'); viewSuggest(); } catch (er) { toast(er.message, true); } }
 });
 
-const ROLE_LABEL = { user: tl('Нормис'), moderator: tl('Модератор'), gl_moder: tl('Админ'), admin: tl('Админ'), sponsor: tl('Спонсор'), respect_plus: 'Respect+', streamer: tl('Стример'), renah0cki: 'renah0cki' };
+const ROLE_LABEL = { user: tl('Нормис'), moderator: tl('Модератор'), gl_moder: tl('Админ'), admin: tl('Админ'), sponsor: tl('Спонсор'), respect_plus: 'Respect+', streamer: tl('Стример'), renah0cki: 'renah0cki', syroh0cki: tl('сырохоки'), antisyroh0cki: tl('антисырохоки') };
 function activeTempRoles(eq) {
   const list = Array.isArray(eq?.temp_roles) ? eq.temp_roles : [];
   const now = Date.now();
@@ -1289,6 +1289,8 @@ function roleChipHtml(r, eq = null) {
     return `<span class="role role-custom${kc ? ' role-brand' : ''}" style="--rc:${clr}">${esc(txt)}</span>`;
   }
   if (r === 'renah0cki') return `<span class="role role-custom role-brand role-rnh" style="--rc:#6cc4ff">renah0cki</span>`;
+  if (r === 'syroh0cki') return `<span class="role role-custom role-brand" style="--rc:#c4844e">${tl('сырохоки')}</span>`;
+  if (r === 'antisyroh0cki') return `<span class="role role-custom role-brand" style="--rc:#e05252">${tl('антисырохоки')}</span>`;
   return `<span class="role role-${esc(r)}">${esc(ROLE_LABEL[r] || r)}</span>`;
 }
 function brandColorDialog(roleId = 'role_oligarh', onSaved) {
@@ -2196,9 +2198,10 @@ function viewMod(tab) {
   modCount();
   ({ queue: modQueue, reports: modReports, users: modUsers, bans: modBans })[MOD.tab]();
 }
-const ROLE_LIST = ['respect_plus', 'sponsor', 'streamer', 'renah0cki', 'moderator', 'admin'];
-// renah0cki (статус без прав) и админа выдаёт только владелец
-const roleListFor = () => ownerReal() ? ROLE_LIST : ROLE_LIST.filter(r => r !== 'admin' && r !== 'renah0cki');
+const ROLE_LIST = ['respect_plus', 'sponsor', 'streamer', 'renah0cki', 'syroh0cki', 'antisyroh0cki', 'moderator', 'admin'];
+// статусы без прав (renah0cki, сырохоки, антисырохоки) и админа выдаёт только владелец
+const OWNER_ROLES = ['admin', 'renah0cki', 'syroh0cki', 'antisyroh0cki'];
+const roleListFor = () => ownerReal() ? ROLE_LIST : ROLE_LIST.filter(r => !OWNER_ROLES.includes(r));
 const canRoles = () => hasRole(S.me, 'gl_moder') || hasRole(S.me, 'admin');
 const rolesOf = p => [p.role, ...(p.extra_roles || [])].filter((r, i, a) => r && r !== 'user' && a.indexOf(r) === i);
 function userRow(p) {

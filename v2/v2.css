@@ -255,6 +255,8 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .role-respect_plus { background: #2a1d45; color: #c3a3ff; }
 .role-streamer { background: #2b1946; color: #b48bff; }
 .role-renah0cki { background: #10283b; color: #6cc4ff; text-transform: none; }
+.role-syroh0cki { background: #33231a; color: #e0a36f; text-transform: none; }
+.role-antisyroh0cki { background: #3a1818; color: #ff8080; text-transform: none; }
 .role-user { background: rgba(148,163,184,.14); color: #94a3b8; }
 .role-custom { background: color-mix(in srgb, var(--rc, #ff9e2c) 18%, #0c1424); color: var(--rc, #ff9e2c); border: 1px solid color-mix(in srgb, var(--rc, #ff9e2c) 45%, transparent); }
 .role-brand { text-transform: none; letter-spacing: .2px; }
