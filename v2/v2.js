@@ -1246,6 +1246,8 @@ function leftDaysText(iso) {
 function allUserRoles(p, eq = eqOf(p)) {
   const sys = [p?.role, ...(p?.extra_roles || [])].filter((r, i, a) => r && r !== 'user' && ROLE_LABEL[r] && a.indexOf(r) === i);
   const bought = (eq?.owned_roles || []).filter((r, i, a) => r && (SHOP_ROLES[r] || ['role', 'gift_role'].includes(SHOP_ITEMS.get(r)?.category)) && a.indexOf(r) === i);
+  // купленная «антисырохоки» и выданная владельцем — один и тот же значок, второй не показываем
+  if (sys.includes('antisyroh0cki')) bought.splice(0, bought.length, ...bought.filter(r => r !== 'role_antisyroh0cki'));
   const temp = activeTempRoles(eq).map(t => t.gid);
   if (sys.length || bought.length || temp.length) return [...sys, ...bought, ...temp];
   return ['user'];
