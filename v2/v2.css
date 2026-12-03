@@ -1772,3 +1772,16 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 @media (max-width: 560px) { .adv-rf { padding: 16px; } .adv-rf-cd { width: 100%; justify-content: space-between; } .adv-rf-cd span { flex: 1; min-width: 0; } }
 .shop-coupon { margin: 0 0 14px; padding: 11px 14px; border-radius: 12px; border: 1px dashed rgba(255, 216, 74, .6); background: rgba(255, 216, 74, .08); font-size: 14px; line-height: 1.45; }
 .shop-coupon b { color: #ffd84a; }
+
+/* файл по ссылке /f/<код> */
+.shf { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+.shf-media { border-radius: 16px; overflow: hidden; background: #070d18; border: 1px solid var(--border); display: flex; justify-content: center; }
+.shf-media img, .shf-media video { display: block; max-width: 100%; max-height: 78vh; object-fit: contain; }
+.shf-side { padding: 16px; border-radius: 16px; background: var(--panel); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+.shf-author { display: flex; align-items: center; gap: 10px; }
+.shf-author img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+.shf-name { margin: 0; font-size: 18px; word-break: break-word; }
+.shf-meta { color: var(--muted); font-size: 13px; }
+.shf-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.shf-p { color: var(--muted); line-height: 1.5; }
+@media (max-width: 760px) { .shf { grid-template-columns: 1fr; } }

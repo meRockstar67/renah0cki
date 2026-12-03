@@ -84,7 +84,7 @@ const ACH_HOOK = new Set(['toggle_content_like', 'toggle_subscription', 'shop_bu
 const rpc = (fn, args = {}) => { const p = api('rpc/' + fn, { method: 'POST', body: args }); if (ACH_HOOK.has(fn)) p.then(() => achSoon(), () => {}); return p; };
 
 const BASE = location.pathname.startsWith('/v2/') ? '/v2/' : '/';
-const SPA_TOP = new Set(['art', 'video', 'fanfic', 'news', 'suggest', 'u', 'p', 'c', 'notifications', 'support', 'new', 'collections', 'mod', 'rules', 'privacy', 'wallet', 'shop', 'settings', 'streak', 'advent', 'achievements']);
+const SPA_TOP = new Set(['art', 'video', 'fanfic', 'news', 'suggest', 'u', 'p', 'c', 'notifications', 'support', 'new', 'collections', 'mod', 'rules', 'privacy', 'wallet', 'shop', 'settings', 'streak', 'advent', 'achievements', 'f', 'ext']);
 function curRoute() {
   if (location.hash.startsWith('#/')) return location.hash.slice(2).replace(/^\/+|\/+$/g, '');
   const p = location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : location.pathname.replace(/^\/+/, '');
@@ -1623,6 +1623,57 @@ function viewNew(type) {
     } catch (er) { say(tl('Ошибка: ') + er.message, true); btn.disabled = false; }
   };
 }
+
+// ── файл по ссылке (из расширения для Twitch-чата): /f/<код> ──
+async function viewShareFile(code) {
+  setNav('');
+  page.innerHTML = `<div class="empty">${tl('Загрузка…')}</div>`;
+  let f;
+  try {
+    const r = await fetch(`${CDN_URL}/share/info?c=${encodeURIComponent(code)}&v=1`);
+    f = await r.json();
+    if (!r.ok) throw new Error(f.error || tl('Файл не найден'));
+  } catch (er) { page.innerHTML = `<div class="empty">${esc(er.message || tl('Файл не найден'))}</div>`; return; }
+  const when = new Date(f.created_at).toLocaleString(undefined, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const media = f.kind === 'video' ? `<video src="${esc(f.url)}" controls playsinline preload="metadata"></video>` : `<img src="${esc(f.url)}" alt="${esc(f.name)}">`;
+  page.innerHTML = `<div class="shf">
+    <div class="shf-media">${media}</div>
+    <aside class="shf-side">
+      ${f.author.username ? `<a class="shf-author" href="${routeUrl('u/' + encodeURIComponent(f.author.username))}">${f.author.avatar ? `<img src="${esc(f.author.avatar)}" alt="">` : ''}<b>${esc(f.author.name)}</b></a>` : ''}
+      <h1 class="shf-name">${esc(f.name)}</h1>
+      <div class="shf-meta">${esc(when)} · ${tl('{0} просмотров', {0: fmtNum(f.views)})} · ${(f.size / 1048576).toFixed(1)} ${tl('МБ')}</div>
+      <div class="shf-acts"><a class="btn accent" href="${esc(f.url)}" download="${esc(f.name)}" target="_blank" rel="noopener">${tl('Скачать')}</a><button class="btn" type="button" id="shfCopy">${tl('Скопировать ссылку')}</button></div>
+    </aside></div>`;
+  $('#shfCopy').onclick = () => navigator.clipboard.writeText(f.link).then(() => toast(tl('Ссылка скопирована')), () => toast(tl('Не удалось скопировать'), true));
+}
+
+// ── подключение расширения для Firefox: страница выдаёт ключ, контент-скрипт расширения забирает его ──
+function viewExt() {
+  setNav('');
+  const has = document.documentElement.dataset.renahExt === '1';
+  page.innerHTML = `<div class="up"><div class="page-head"><h1>${tl('Расширение для Twitch-чата')}</h1></div>
+    <p class="shf-p">${tl('Перетащите или вставьте картинку/видео в чат Twitch — файл загрузится сюда, а ссылка сразу встанет в строку чата. Ссылки renah0cki в чате показываются с превью.')}</p>
+    ${!S.uid ? `<div class="empty">${tl('Войдите, чтобы подключить расширение.')}</div>`
+      : !ownerReal() ? `<div class="empty">${tl('Пока недоступно.')}</div>`
+      : `<p class="shf-p" id="extState">${has ? tl('Расширение найдено.') : tl('Расширение не найдено — установите его и обновите страницу.')}</p>
+         <button class="btn accent" id="extConnect" ${has ? '' : 'disabled'}>${tl('Подключить расширение')}</button>`}
+  </div>`;
+  const b = $('#extConnect'); if (!b) return;
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      const r = await fetch(CDN_URL + '/share/key', { method: 'POST', headers: { Authorization: 'Bearer ' + (await getToken()) } });
+      const j = await r.json();
+      if (!r.ok || !j.key) throw new Error(j.error || tl('Ошибка'));
+      window.postMessage({ type: 'renah0cki-ext-key', key: j.key, name: S.me?.display_name || S.me?.username || '' }, location.origin);
+    } catch (er) { toast(er.message, true); b.disabled = false; }
+  };
+}
+window.addEventListener('message', e => {
+  if (e.source !== window || e.data?.type !== 'renah0cki-ext-ok') return;
+  const st = $('#extState'); if (st) st.textContent = tl('Готово! Расширение подключено — можно закрыть вкладку.');
+  toast(tl('Расширение подключено'));
+});
 
 const SUP = { thread: null, timer: null, owner: null };
 async function viewSupport(threadArg) {
@@ -3656,6 +3707,8 @@ function route() {
   if (parts[0] === 'streak') return viewStreak();
   if (parts[0] === 'advent') return viewAdvent();
   if (parts[0] === 'achievements') return viewAchievements();
+  if (parts[0] === 'f' && parts[1]) return viewShareFile(parts[1]);
+  if (parts[0] === 'ext') return viewExt();
   return viewFeed('all');
 }
 let ADV = null;
