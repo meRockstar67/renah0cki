@@ -1401,7 +1401,7 @@ async function viewProfile(key) {
         <button class="btn icon-only" id="profCopy" title="${tl('Скопировать ссылку')}">${I.link}</button>
       </div>
     </section>
-    <div class="tabs prof-tabs"><button class="tab on" data-ptab="works">${tl('Работы')}</button>${own && isOwner ? `<button class="tab" data-ptab="files">${tl('Файлы по ссылке')}</button>` : ''}</div>
+    <div class="tabs prof-tabs"><button class="tab on" data-ptab="works">${tl('Работы')}</button>${own && (isOwner || isMod()) ? `<button class="tab" data-ptab="files">${tl('Файлы по ссылке')}</button>` : ''}</div>
     <div id="profBody">${works.length ? `<div class="grid">${works.map(cardHtml).join('')}</div>` : `<div class="empty">${own ? tl('У вас пока нет опубликованных работ.') : tl('Пока нет опубликованных работ.')}</div>`}</div>
   </div>`;
   const worksHtml = $('#profBody').innerHTML;
@@ -1695,7 +1695,7 @@ function viewExt() {
   page.innerHTML = `<div class="up"><div class="page-head"><h1>${tl('Расширение для Twitch-чата')}</h1></div>
     <p class="shf-p">${tl('Перетащите или вставьте картинку/видео в чат Twitch — файл загрузится сюда, а ссылка сразу встанет в строку чата. Ссылки renah0cki в чате показываются с превью.')}</p>
     ${!S.uid ? `<div class="empty">${tl('Войдите, чтобы подключить расширение.')}</div>`
-      : !ownerReal() ? `<div class="empty">${tl('Пока недоступно.')}</div>`
+      : !(isMod() || ownerReal()) ? `<div class="empty">${tl('Загружать файлы через расширение могут только модераторы. Смотреть файлы по ссылкам в чате может кто угодно — подключать для этого ничего не нужно.')}</div>`
       : `<p class="shf-p" id="extState">${has ? tl('Расширение найдено.') : tl('Расширение не найдено — установите его и обновите страницу.')}</p>
          <button class="btn accent" id="extConnect" ${has ? '' : 'disabled'}>${tl('Подключить расширение')}</button>`}
   </div>`;
