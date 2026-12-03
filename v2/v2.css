@@ -1796,3 +1796,6 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 .shl-tx span { color: var(--muted); font-size: 12px; }
 .shl-del:hover { border-color: #ff6b6b; color: #ff8a8a; }
 @media (max-width: 560px) { .shl-th { width: 64px; height: 48px; } .shl-row { flex-wrap: wrap; } }
+
+/* снег на фоне */
+.snow { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 45; }

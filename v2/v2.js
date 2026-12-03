@@ -4083,5 +4083,34 @@ loadAllMyLikes();
 $('#navGame').hidden = !matchMedia('(any-pointer: fine)').matches;
 try { if (sessionStorage.getItem('rn_relogin')) { sessionStorage.removeItem('rn_relogin'); setTimeout(() => toast(tl('Вход устарел — войдите снова'), true), 700); } } catch {}
 loadMe().then(() => { if (/^(suggest|news|u\/|mod|collections|new\/collection|shop)/.test(curRoute())) route(); startOnline(); });
+// ── лёгкий снег на фоне (зимой: декабрь–февраль) ──
+(function snow() {
+  const mon = new Date().getMonth();
+  if (![11, 0, 1].includes(mon) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.createElement('canvas'); cv.className = 'snow'; cv.setAttribute('aria-hidden', 'true');
+  document.body.append(cv);
+  const cx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  let W = 0, H = 0, flakes = [], raf = 0, last = 0;
+  const mk = y => ({ x: Math.random() * W, y: y ?? Math.random() * H, r: .6 + Math.random() * 1.3, v: 8 + Math.random() * 18, a: .12 + Math.random() * .35, ph: Math.random() * 6.28, sw: 6 + Math.random() * 14 });
+  const size = () => {
+    W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.round(Math.min(90, W * H / 16000));
+    while (flakes.length < n) flakes.push(mk()); flakes.length = n;
+  };
+  const tick = t => {
+    const dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
+    cx.clearRect(0, 0, W, H);
+    for (const f of flakes) {
+      f.y += f.v * dt; f.ph += dt * .8;
+      if (f.y > H + 4) Object.assign(f, mk(-4));
+      const x = f.x + Math.sin(f.ph) * f.sw;
+      cx.globalAlpha = f.a; cx.beginPath(); cx.arc(x, f.y, f.r, 0, 6.283); cx.fillStyle = '#dbeafe'; cx.fill();
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  size(); addEventListener('resize', size);
+  document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); last = 0; if (!document.hidden) raf = requestAnimationFrame(tick); });
+  raf = requestAnimationFrame(tick);
+})();
 resolveLegacy().then(ok => { if (ok) route(); });
 })();
