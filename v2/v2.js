@@ -1401,9 +1401,16 @@ async function viewProfile(key) {
         <button class="btn icon-only" id="profCopy" title="${tl('Скопировать ссылку')}">${I.link}</button>
       </div>
     </section>
-    <div class="tabs prof-tabs"><button class="tab on">${tl('Работы')}</button></div>
-    ${works.length ? `<div class="grid">${works.map(cardHtml).join('')}</div>` : `<div class="empty">${own ? tl('У вас пока нет опубликованных работ.') : tl('Пока нет опубликованных работ.')}</div>`}
+    <div class="tabs prof-tabs"><button class="tab on" data-ptab="works">${tl('Работы')}</button>${own && isOwner ? `<button class="tab" data-ptab="files">${tl('Файлы по ссылке')}</button>` : ''}</div>
+    <div id="profBody">${works.length ? `<div class="grid">${works.map(cardHtml).join('')}</div>` : `<div class="empty">${own ? tl('У вас пока нет опубликованных работ.') : tl('Пока нет опубликованных работ.')}</div>`}</div>
   </div>`;
+  const worksHtml = $('#profBody').innerHTML;
+  $('.prof-tabs').onclick = e => {
+    const b = e.target.closest('[data-ptab]'); if (!b || b.classList.contains('on')) return;
+    $$('.prof-tabs .tab').forEach(t => t.classList.toggle('on', t === b));
+    if (b.dataset.ptab === 'files') return profFiles($('#profBody'));
+    $('#profBody').innerHTML = worksHtml; wireLazy(page); animateCards(page);
+  };
   wireLazy(page); animateCards(page);
   $('#profCopy').onclick = async () => { try { await navigator.clipboard.writeText(`${location.origin}/@${encodeURIComponent(p.username || p.id)}`); toast(tl('Ссылка скопирована')); } catch { toast(tl('Не удалось скопировать'), true); } };
   if (p.id && !S.profiles.has(p.id)) S.profiles.set(p.id, p);
@@ -1426,6 +1433,40 @@ page.addEventListener('click', e => {
   const au = e.target.closest('[data-user]');
   if (au) { e.stopPropagation(); go('u/' + encodeURIComponent(au.dataset.user)); }
 });
+
+// мои файлы по ссылке (загруженные расширением для Twitch-чата)
+async function profFiles(box) {
+  box.innerHTML = `<div class="empty">${tl('Загрузка…')}</div>`;
+  let rows;
+  try {
+    const r = await fetch(CDN_URL + '/share/mine', { headers: { Authorization: 'Bearer ' + (await getToken()) } });
+    rows = await r.json();
+    if (!r.ok) throw new Error(rows.error || tl('Ошибка'));
+  } catch (er) { box.innerHTML = `<div class="empty">${esc(er.message)}</div>`; return; }
+  if (!rows.length) { box.innerHTML = `<div class="empty">${tl('Файлов по ссылке пока нет. Их загружает расширение для Twitch-чата.')}</div>`; return; }
+  const when = t => new Date(t).toLocaleString(undefined, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  box.innerHTML = `<div class="shl">${rows.map(f => `<div class="shl-row" data-code="${esc(f.code)}">
+      <a class="shl-th" href="${routeUrl('f/' + f.code)}">${f.kind === 'video' ? `<video src="${esc(f.url)}#t=0.5" preload="metadata" muted playsinline></video>` : `<img src="${esc(thumbUrl(f.url, 360))}" alt="" loading="lazy">`}</a>
+      <div class="shl-tx"><a class="shl-name" href="${routeUrl('f/' + f.code)}">${esc(f.name)}</a><span>${esc(when(f.created_at))} · ${tl('{0} просмотров', {0: fmtNum(f.views)})} · ${(f.size / 1048576).toFixed(1)} ${tl('МБ')}</span></div>
+      <button class="btn icon-only" type="button" data-shcopy title="${tl('Скопировать ссылку')}" aria-label="${tl('Скопировать ссылку')}">${I.link}</button>
+      <button class="btn shl-del" type="button" data-shdel>${tl('Удалить')}</button>
+    </div>`).join('')}</div>`;
+  box.querySelector('.shl').onclick = async e => {
+    const row = e.target.closest('.shl-row'); if (!row) return;
+    const f = rows.find(x => x.code === row.dataset.code);
+    if (e.target.closest('[data-shcopy]')) return navigator.clipboard.writeText(f.link).then(() => toast(tl('Ссылка скопирована')), () => toast(tl('Не удалось скопировать'), true));
+    const del = e.target.closest('[data-shdel]'); if (!del) return;
+    if (!confirm(tl('Удалить «{0}»? Ссылка перестанет работать.', {0: f.name}))) return;
+    del.disabled = true;
+    try {
+      const r = await fetch(CDN_URL + '/share/delete', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await getToken()) }, body: JSON.stringify({ code: f.code }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || tl('Ошибка'));
+      row.remove(); rows.splice(rows.indexOf(f), 1);
+      if (!rows.length) profFiles(box);
+      toast(tl('Файл удалён'));
+    } catch (er) { toast(er.message, true); del.disabled = false; }
+  };
+}
 
 const NOTIF = { list: [], loaded: false };
 const seenKey = () => S.uid ? `fh_notif_seen_${S.uid}` : null;

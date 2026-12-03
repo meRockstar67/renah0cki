@@ -1785,3 +1785,14 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 .shf-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .shf-p { color: var(--muted); line-height: 1.5; }
 @media (max-width: 760px) { .shf { grid-template-columns: 1fr; } }
+
+/* мои файлы по ссылке (профиль) */
+.shl { display: flex; flex-direction: column; gap: 8px; }
+.shl-row { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; background: var(--panel); border: 1px solid var(--border); }
+.shl-th { flex: none; width: 96px; height: 64px; border-radius: 8px; overflow: hidden; background: #070d18; }
+.shl-th img, .shl-th video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.shl-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.shl-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shl-tx span { color: var(--muted); font-size: 12px; }
+.shl-del:hover { border-color: #ff6b6b; color: #ff8a8a; }
+@media (max-width: 560px) { .shl-th { width: 64px; height: 48px; } .shl-row { flex-wrap: wrap; } }
