@@ -1541,39 +1541,44 @@ async function uploadFile(file, onPct) {
 function viewNew(type) {
   setNav('');
   if (!S.uid) { page.innerHTML = `<div class="empty">${tl('Войдите, чтобы добавлять работы.')}</div>`; return; }
-  UP.type = ['art', 'video', 'fanfic'].includes(type) ? type : 'art';
-  UP.file = null; UP.cover = null; UP.tags = new Set();
+  UP.type = type === 'fanfic' ? 'fanfic' : 'media';
+  UP.file = null; UP.cover = null; UP.kind = null; UP.tags = new Set();
   const T = UP.type;
   const drop = (id, accept, text, sub) => `<label class="drop" id="${id}"><input type="file" accept="${accept}" hidden>
       <div class="drop-empty"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg><b>${text}</b><span>${sub}</span></div>
       <div class="drop-preview" hidden></div></label>`;
   page.innerHTML = `<div class="up">
     <div class="page-head"><h1>${tl('Новая работа')}</h1></div>
-    <div class="up-tabs">${[['art', tl('Арт')], ['video', tl('Видео')], ['fanfic', tl('Фанфик')], ...(isMod() ? [['collection', tl('Сборник')]] : [])].map(([k, v]) => `<a class="up-tab${T === k ? ' on' : ''}" href="${routeUrl('new/' + k)}">${v}</a>`).join('')}</div>
+    <div class="up-tabs">${[['media', tl('Арт / видео')], ['fanfic', tl('Фанфик')], ...(isMod() ? [['collection', tl('Сборник')]] : [])].map(([k, v]) => `<a class="up-tab${T === k ? ' on' : ''}" href="${routeUrl('new/' + k)}">${v}</a>`).join('')}</div>
     <form class="up-form" id="upForm" novalidate>
-      <label class="fld"><span>${tl('Название')}</span><input name="title" maxlength="120" placeholder="${T === 'fanfic' ? tl('Название произведения') : T === 'video' ? tl('Название видео') : tl('Название арта')}" required></label>
-      ${T === 'art' ? drop('upDrop', 'image/png,image/jpeg,image/webp,image/gif,image/avif,.avif', tl('Перетащите картинку сюда'), tl('или нажмите, чтобы выбрать · PNG, JPG, WEBP, GIF')) : ''}
-      ${T === 'video' ? `${drop('upDrop', 'video/mp4,video/webm,video/quicktime', tl('Перетащите видео сюда'), tl('MP4, WEBM, MOV до 30 МБ'))}<div class="or"><span>${tl('или ссылка')}</span></div><label class="fld"><input name="url" placeholder="${tl('https://youtube.com/... или https://bilibili.com/...')}"></label>` : ''}
+      <label class="fld"><span>${tl('Название')}</span><input name="title" maxlength="120" placeholder="${T === 'fanfic' ? tl('Название произведения') : tl('Название работы')}" required></label>
+      ${T === 'media' ? `${drop('upDrop', 'image/png,image/jpeg,image/webp,image/gif,image/avif,.avif,video/mp4,video/webm,video/quicktime', tl('Перетащите картинку или видео'), tl('Картинка попадёт в арты, видео — в видео · PNG, JPG, WEBP, GIF, MP4, WEBM, MOV до 30 МБ'))}<div class="or"><span>${tl('или ссылка на видео')}</span></div><label class="fld"><input name="url" placeholder="${tl('https://youtube.com/... или https://bilibili.com/...')}"></label>` : ''}
       ${T === 'fanfic' ? `<label class="fld"><span>${tl('Ссылка на оригинал')}</span><input name="url" placeholder="${tl('https://ficbook.net/... или https://archiveofourown.org/...')}"></label>
         <div class="fld-row"><label class="fld"><span>${tl('Фэндом')}</span><input name="fandom" maxlength="80" placeholder="${tl('например, Гарри Поттер')}"></label><label class="fld"><span>${tl('Пейринг')}</span><input name="pairing" maxlength="80" placeholder="${tl('например, Гарри/Драко')}"></label></div>
         <label class="fld"><span>${tl('Краткое описание')}</span><textarea name="desc" rows="3" maxlength="600" placeholder="${tl('1–2 предложения о том, что внутри')}"></textarea></label>
         <label class="fld"><span>${tl('Обложка (необязательно)')}</span></label>${drop('upCover', 'image/png,image/jpeg,image/webp,image/gif,image/avif,.avif', tl('Обложка'), tl('необязательно'))}` : ''}
       <div class="fld"><span>${tl('Теги')}</span><div class="chips up-tags">${ALL_TAGS.map(t => `<button type="button" class="chip" data-tag="${esc(t)}">#${esc(tagName(t))}</button>`).join('')}</div></div>
-      ${T === 'art' ? `<label class="sw"><input type="checkbox" name="blur"><i></i><div><b>${tl('Спойлер / пазл')}</b><span>${tl('Картинка в ленте будет размытой')}</span></div></label>
-        <label class="fld puzzle" hidden><span>${tl('Сложность пазла')}</span><select name="puzzle"><option value="none" selected>${tl('Без пазла — просто размытие')}</option><option value="easy">${tl('Лёгкий')}</option><option value="x2">${tl('Сложный (×2)')}</option><option value="x3">${tl('Сложный (×3)')}</option><option value="x4">${tl('Очень сложный (×4)')}</option><option value="choice">${tl('На выбор зрителя')}</option></select></label>` : ''}
+      ${T === 'media' ? `<div class="up-artonly"><label class="sw"><input type="checkbox" name="blur"><i></i><div><b>${tl('Спойлер / пазл')}</b><span>${tl('Картинка в ленте будет размытой')}</span></div></label>
+        <label class="fld puzzle" hidden><span>${tl('Сложность пазла')}</span><select name="puzzle"><option value="none" selected>${tl('Без пазла — просто размытие')}</option><option value="easy">${tl('Лёгкий')}</option><option value="x2">${tl('Сложный (×2)')}</option><option value="x3">${tl('Сложный (×3)')}</option><option value="x4">${tl('Очень сложный (×4)')}</option><option value="choice">${tl('На выбор зрителя')}</option></select></label></div>` : ''}
       ${T === 'fanfic' ? `<label class="sw"><input type="checkbox" name="r18"><i></i><div><b>18+</b><span>${tl('Иначе рейтинг PG-13')}</span></div></label>` : ''}
       <div class="up-foot"><div class="up-status" id="upStatus"></div><div class="up-bar" hidden><i id="upBar"></i></div><button class="btn accent up-send" type="submit">${tl('Отправить на проверку')}</button></div>
     </form></div>`;
   const form = $('#upForm');
-  const wireDrop = (id, key, kind) => {
+  const wireDrop = (id, key, kind0) => {
     const z = $('#' + id); if (!z) return;
     const inp = $('input', z), prev = $('.drop-preview', z), empty = $('.drop-empty', z);
     const take = f => {
       if (!f) return;
+      let kind = kind0;
+      if (kind === 'media') {
+        if (!/^(image|video)\//.test(f.type)) return toast(tl('Нужна картинка или видео'), true);
+        kind = /^video\//.test(f.type) ? 'video' : 'image';
+      }
       if (kind === 'video' && f.size > 30 * 1024 * 1024) return toast(tl('Видео больше 30 МБ'), true);
       if (kind === 'image' && !/^image\//.test(f.type)) return toast(tl('Нужна картинка'), true);
       if (kind === 'video' && !/^video\//.test(f.type)) return toast(tl('Нужно видео'), true);
       UP[key] = f;
+      if (key === 'file') { UP.kind = kind; const ao = $('.up-artonly', form); if (ao) ao.hidden = kind === 'video'; }
       const u = URL.createObjectURL(f);
       prev.innerHTML = (kind === 'video' ? `<video src="${u}" muted playsinline controls></video>` : `<img src="${u}" alt="">`) + `<div class="drop-name">${esc(f.name)} · ${(f.size / 1048576).toFixed(1)} ${tl('МБ')}<button type="button" class="drop-x" aria-label="${tl('Убрать')}">✕</button></div>`;
       prev.hidden = false; empty.hidden = true; z.classList.add('has');
@@ -1583,9 +1588,9 @@ function viewNew(type) {
     z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('over'); });
     z.addEventListener('dragleave', () => z.classList.remove('over'));
     z.addEventListener('drop', e => { e.preventDefault(); z.classList.remove('over'); take(e.dataTransfer.files[0]); });
-    z.addEventListener('click', e => { if (e.target.closest('.drop-x')) { e.preventDefault(); UP[key] = null; inp.value = ''; prev.hidden = true; prev.innerHTML = ''; empty.hidden = false; z.classList.remove('has'); } });
+    z.addEventListener('click', e => { if (e.target.closest('.drop-x')) { e.preventDefault(); UP[key] = null; if (key === 'file') { UP.kind = null; const ao = $('.up-artonly', form); if (ao) ao.hidden = false; } inp.value = ''; prev.hidden = true; prev.innerHTML = ''; empty.hidden = false; z.classList.remove('has'); } });
   };
-  wireDrop('upDrop', 'file', T === 'video' ? 'video' : 'image');
+  wireDrop('upDrop', 'file', 'media');
   wireDrop('upCover', 'cover', 'image');
   const tagsBox = $('.up-tags', form);
   tagsBox.onclick = e => { const b = e.target.closest('[data-tag]'); if (!b) return; const t = b.dataset.tag; UP.tags.has(t) ? UP.tags.delete(t) : UP.tags.add(t); b.classList.toggle('on', UP.tags.has(t)); };
@@ -1597,22 +1602,23 @@ function viewNew(type) {
     const title = form.title.value.trim();
     if (!title) return say(tl('Добавьте название'), true);
     const url = form.url?.value.trim() || '';
-    if (T === 'art' && !UP.file) return say(tl('Выберите картинку'), true);
-    if (T === 'video' && !UP.file && !url) return say(tl('Загрузите видео или вставьте ссылку'), true);
+    if (T === 'media' && !UP.file && !url) return say(tl('Загрузите картинку/видео или вставьте ссылку'), true);
+    if (T === 'media' && !UP.file && !/^https?:\/\//.test(url)) return say(tl('Нужна ссылка (https://…)'), true);
+    const CT = T === 'fanfic' ? 'fanfic' : UP.file && UP.kind === 'image' ? 'art' : 'video';
     if (T === 'fanfic' && !/^https?:\/\//.test(url)) return say(tl('Нужна ссылка на оригинал (https://…)'), true);
     btn.disabled = true; say('');
     try {
       let source_url = url, cover_image_url = null;
       const prog = pct => { bar.hidden = false; $('#upBar').style.width = pct + '%'; say(tl('Загрузка файла: {0}%', {0: pct})); };
-      if (UP.file) source_url = await uploadFile(UP.file, prog);
+      if (UP.file) source_url = await uploadFile(UP.file, prog); else if (T === 'media') source_url = url;
       if (UP.cover) cover_image_url = await uploadFile(UP.cover, prog);
       say(tl('Сохраняем…'));
       let tags = [...UP.tags];
-      const body = { title, source_url, content_type: T, status: 'draft', submitted_by: S.uid, tags };
-      if (T === 'art') { body.is_blurred = !!form.blur.checked; body.puzzle_difficulty = body.is_blurred ? form.puzzle.value : 'easy'; }
+      const body = { title, source_url, content_type: CT, status: 'draft', submitted_by: S.uid, tags };
+      if (CT === 'art') { body.is_blurred = !!form.blur.checked; body.puzzle_difficulty = body.is_blurred ? form.puzzle.value : 'easy'; }
       if (T === 'fanfic') Object.assign(body, { fandom: form.fandom.value.trim() || null, pairing: form.pairing.value.trim() || null, description: form.desc.value.trim() || null, age_rating: form.r18.checked ? '18+' : 'pg13', cover_image_url });
       await api('content', { method: 'POST', body, prefer: 'return=minimal' });
-      fetch(CDN_URL + '/notify-moderators', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await getToken()) }, body: JSON.stringify({ kind: T, title }) }).catch(() => {});
+      fetch(CDN_URL + '/notify-moderators', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await getToken()) }, body: JSON.stringify({ kind: CT, title }) }).catch(() => {});
       page.innerHTML = `<div class="up-done"><div class="up-done-ic"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>${tl('Отправлено на проверку!')}</h1><p>${tl('Модераторы посмотрят работу и опубликуют её. Если что-то будет не так — придёт уведомление с причиной.')}</p><div class="up-done-acts"><a class="btn accent" href="${routeUrl('new/' + T)}">${tl('Добавить ещё')}</a><a class="btn" href="${routeUrl('')}">${tl('В ленту')}</a></div></div>`;
     } catch (er) { say(tl('Ошибка: ') + er.message, true); btn.disabled = false; }
   };
@@ -2702,7 +2708,7 @@ function viewNewCollection() {
   if (!isMod()) { page.innerHTML = `<div class="empty">${tl('Сборники создают модераторы.')}</div>`; return; }
   const files = [];
   page.innerHTML = `<div class="up"><div class="page-head"><h1>${tl('Новый сборник')}</h1></div>
-    <div class="up-tabs"><a class="up-tab" href="${routeUrl('new/art')}">${tl('Арт')}</a><a class="up-tab" href="${routeUrl('new/video')}">${tl('Видео')}</a><a class="up-tab" href="${routeUrl('new/fanfic')}">${tl('Фанфик')}</a><a class="up-tab on" href="${routeUrl('new/collection')}">${tl('Сборник')}</a></div>
+    <div class="up-tabs"><a class="up-tab" href="${routeUrl('new/media')}">${tl('Арт / видео')}</a><a class="up-tab" href="${routeUrl('new/fanfic')}">${tl('Фанфик')}</a><a class="up-tab on" href="${routeUrl('new/collection')}">${tl('Сборник')}</a></div>
     <form class="up-form" id="cForm" novalidate>
       <label class="fld"><span>${tl('Название')}</span><input name="title" maxlength="120" placeholder="${tl('Название сборника')}" required></label>
       <label class="fld"><span>${tl('Описание (необязательно)')}</span><textarea name="desc" rows="2" maxlength="600"></textarea></label>
