@@ -4091,10 +4091,10 @@ loadMe().then(() => { if (/^(suggest|news|u\/|mod|collections|new\/collection|sh
   document.body.append(cv);
   const cx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
   let W = 0, H = 0, flakes = [], raf = 0, last = 0;
-  const mk = y => ({ x: Math.random() * W, y: y ?? Math.random() * H, r: .6 + Math.random() * 1.3, v: 8 + Math.random() * 18, a: .12 + Math.random() * .35, ph: Math.random() * 6.28, sw: 6 + Math.random() * 14 });
+  const mk = y => ({ x: Math.random() * W, y: y ?? Math.random() * H, r: .7 + Math.random() * 1.6, v: 10 + Math.random() * 24, a: .2 + Math.random() * .45, ph: Math.random() * 6.28, sw: 6 + Math.random() * 14 });
   const size = () => {
     W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round(Math.min(90, W * H / 16000));
+    const n = Math.round(Math.min(200, W * H / 7000));
     while (flakes.length < n) flakes.push(mk()); flakes.length = n;
   };
   const tick = t => {

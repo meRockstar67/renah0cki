@@ -1798,4 +1798,6 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 @media (max-width: 560px) { .shl-th { width: 64px; height: 48px; } .shl-row { flex-wrap: wrap; } }
 
 /* снег на фоне */
-.snow { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 45; }
+.snow { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; }
+.app { position: relative; z-index: 1; }   /* весь сайт поверх снега: снег виден только на пустом фоне */
+@media (min-width: 901px) { .side { background: transparent; } }
