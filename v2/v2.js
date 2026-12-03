@@ -4091,10 +4091,11 @@ loadMe().then(() => { if (/^(suggest|news|u\/|mod|collections|new\/collection|sh
   document.body.append(cv);
   const cx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
   let W = 0, H = 0, flakes = [], raf = 0, last = 0;
-  const mk = y => ({ x: Math.random() * W, y: y ?? Math.random() * H, r: .7 + Math.random() * 1.6, v: 10 + Math.random() * 24, a: .2 + Math.random() * .45, ph: Math.random() * 6.28, sw: 6 + Math.random() * 14 });
+  const END = .6, FADE = .3; // снег тает от 30% до 60% высоты экрана
+  const mk = y => ({ x: Math.random() * W, y: y ?? Math.random() * H * END, r: .7 + Math.random() * 1.6, v: 10 + Math.random() * 24, a: .2 + Math.random() * .45, ph: Math.random() * 6.28, sw: 6 + Math.random() * 14 });
   const size = () => {
     W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round(Math.min(200, W * H / 7000));
+    const n = Math.round(Math.min(130, W * H / 11000));
     while (flakes.length < n) flakes.push(mk()); flakes.length = n;
   };
   const tick = t => {
@@ -4102,9 +4103,9 @@ loadMe().then(() => { if (/^(suggest|news|u\/|mod|collections|new\/collection|sh
     cx.clearRect(0, 0, W, H);
     for (const f of flakes) {
       f.y += f.v * dt; f.ph += dt * .8;
-      if (f.y > H + 4) Object.assign(f, mk(-4));
-      const x = f.x + Math.sin(f.ph) * f.sw;
-      cx.globalAlpha = f.a; cx.beginPath(); cx.arc(x, f.y, f.r, 0, 6.283); cx.fillStyle = '#dbeafe'; cx.fill();
+      if (f.y > H * END) Object.assign(f, mk(-4));
+      const x = f.x + Math.sin(f.ph) * f.sw, k = Math.min(1, Math.max(0, (H * END - f.y) / (H * (END - FADE))));
+      cx.globalAlpha = f.a * k * k * (3 - 2 * k); cx.beginPath(); cx.arc(x, f.y, f.r, 0, 6.283); cx.fillStyle = '#dbeafe'; cx.fill();
     }
     raf = requestAnimationFrame(tick);
   };
