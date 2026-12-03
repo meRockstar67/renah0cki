@@ -1801,3 +1801,12 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 .snow { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; }
 .app { position: relative; z-index: 1; }   /* весь сайт поверх снега: снег виден только на пустом фоне */
 @media (min-width: 901px) { .side { background: transparent; } }
+
+/* файл по ссылке → в ленту */
+.shl-pub.on { color: #7ee0a1; border-color: rgba(126,224,161,.35); }
+.shp { width: min(460px, 100%); }
+.shp-prev { position: relative; border-radius: 12px; overflow: hidden; background: #070d18; margin-bottom: 12px; }
+.shp-prev img, .shp-prev video { display: block; width: 100%; max-height: 240px; object-fit: contain; }
+.shp-prev span { position: absolute; left: 8px; top: 8px; padding: 3px 8px; border-radius: 999px; background: rgba(0,0,0,.6); font-size: 12px; font-weight: 700; }
+.shp .fld { margin: 10px 0; }
+.shp-note { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; }

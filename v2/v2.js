@@ -1434,6 +1434,55 @@ page.addEventListener('click', e => {
   if (au) { e.stopPropagation(); go('u/' + encodeURIComponent(au.dataset.user)); }
 });
 
+// файл по ссылке → работа в ленте (арт или видео). Модераторы публикуют сразу, без очереди.
+function sharePublish(f) {
+  return new Promise(done => {
+    const tags = new Set();
+    const isArt = f.kind !== 'video';
+    const ov = document.createElement('div');
+    ov.className = 'v2-overlay';
+    ov.innerHTML = `<form class="v2-modal shp"><h2>${tl('Опубликовать в ленте')}</h2>
+      <div class="shp-prev">${isArt ? `<img src="${esc(thumbUrl(f.url, 480))}" alt="">` : `<video src="${esc(f.url)}#t=0.5" muted playsinline preload="metadata"></video>`}<span>${isArt ? tl('Арт') : tl('Видео')}</span></div>
+      <label>${tl('Название')}<input name="title" maxlength="120" required value="${esc(f.name.replace(/\.[a-z0-9]{2,5}$/i, ''))}"></label>
+      <div class="fld"><span>${tl('Теги')}</span><div class="chips up-tags">${ALL_TAGS.map(t => `<button type="button" class="chip" data-tag="${esc(t)}">#${esc(tagName(t))}</button>`).join('')}</div></div>
+      ${isArt ? `<label class="sw"><input type="checkbox" name="blur"><i></i><div><b>${tl('Спойлер / пазл')}</b><span>${tl('Картинка в ленте будет размытой')}</span></div></label>` : ''}
+      <p class="shp-note">${tl('Ссылка на файл продолжит работать.')}</p>
+      <div class="v2-modal-acts"><button type="button" class="btn" data-x>${tl('Отмена')}</button><button class="btn accent" type="submit">${tl('Опубликовать')}</button></div></form>`;
+    const close = v => { ov.remove(); done(v); };
+    ov.addEventListener('click', e => {
+      if (e.target === ov || e.target.closest('[data-x]')) return close(false);
+      const b = e.target.closest('[data-tag]'); if (!b) return;
+      const t = b.dataset.tag; tags.has(t) ? tags.delete(t) : tags.add(t); b.classList.toggle('on', tags.has(t));
+    });
+    $('form', ov).onsubmit = async e => {
+      e.preventDefault();
+      const fm = e.target, btn = $('[type=submit]', fm), title = fm.title.value.trim();
+      if (!title) return;
+      btn.disabled = true;
+      try {
+        const body = { title, source_url: f.url, content_type: isArt ? 'art' : 'video', status: 'draft', submitted_by: S.uid, tags: [...tags] };
+        if (isArt) { body.is_blurred = !!fm.blur.checked; body.puzzle_difficulty = body.is_blurred ? 'none' : 'easy'; }
+        const [c] = await api('content', { method: 'POST', prefer: 'return=representation', body });
+        let pub = false;
+        if (c && isMod()) {
+          const upd = await api(`content?id=eq.${c.id}`, { method: 'PATCH', prefer: 'return=representation', body: { status: 'published', published_at: new Date().toISOString() } }).catch(() => null);
+          pub = !!upd?.length;
+          if (pub) {
+            api('moderation_log', { method: 'POST', prefer: 'return=minimal', body: { content_id: c.id, moderator_id: S.uid, action: 'approved' } }).catch(() => {});
+            Object.keys(localStorage).filter(k => k.startsWith(LSC + 'feed:')).forEach(k => { MEM.delete(k.slice(LSC.length)); });
+          }
+        }
+        if (!pub) fetch(CDN_URL + '/notify-moderators', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await getToken()) }, body: JSON.stringify({ kind: body.content_type, title }) }).catch(() => {});
+        toast(pub ? tl('Опубликовано в ленте') : tl('Отправлено на проверку'));
+        close(true);
+      } catch (er) { toast(er.message, true); btn.disabled = false; }
+    };
+    document.body.append(ov);
+    setTimeout(() => fm_focus(ov), 30);
+  });
+}
+const fm_focus = ov => { const i = $('input[name=title]', ov); if (i) { i.focus(); i.select(); } };
+
 // мои файлы по ссылке (загруженные расширением для Twitch-чата)
 async function profFiles(box) {
   box.innerHTML = `<div class="empty">${tl('Загрузка…')}</div>`;
@@ -1445,9 +1494,17 @@ async function profFiles(box) {
   } catch (er) { box.innerHTML = `<div class="empty">${esc(er.message)}</div>`; return; }
   if (!rows.length) { box.innerHTML = `<div class="empty">${tl('Файлов по ссылке пока нет. Их загружает расширение для Twitch-чата.')}</div>`; return; }
   const when = t => new Date(t).toLocaleString(undefined, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  // какие файлы уже опубликованы в ленте (работа с тем же source_url)
+  const posted = new Map();
+  for (let i = 0; i < rows.length; i += 40) {
+    const list = rows.slice(i, i + 40).map(f => `"${f.url}"`).join(',');
+    (await api(`content?submitted_by=eq.${S.uid}&source_url=in.(${encodeURIComponent(list)})&select=id,short_code,source_url,status`).catch(() => [])).forEach(c => posted.set(c.source_url, c));
+  }
+  const pubBtn = f => { const c = posted.get(f.url); return c ? `<a class="btn shl-pub on" href="${routeUrl('p/' + (c.short_code || c.id))}">${c.status === 'published' ? tl('В ленте') : tl('На проверке')}</a>` : `<button class="btn shl-pub" type="button" data-shpub>${tl('В ленту')}</button>`; };
   box.innerHTML = `<div class="shl">${rows.map(f => `<div class="shl-row" data-code="${esc(f.code)}">
       <a class="shl-th" href="${routeUrl('f/' + f.code)}">${f.kind === 'video' ? `<video src="${esc(f.url)}#t=0.5" preload="metadata" muted playsinline></video>` : `<img src="${esc(thumbUrl(f.url, 360))}" alt="" loading="lazy">`}</a>
       <div class="shl-tx"><a class="shl-name" href="${routeUrl('f/' + f.code)}">${esc(f.name)}</a><span>${esc(when(f.created_at))} · ${tl('{0} просмотров', {0: fmtNum(f.views)})} · ${(f.size / 1048576).toFixed(1)} ${tl('МБ')}</span></div>
+      ${pubBtn(f)}
       <button class="btn icon-only" type="button" data-shcopy title="${tl('Скопировать ссылку')}" aria-label="${tl('Скопировать ссылку')}">${I.link}</button>
       <button class="btn shl-del" type="button" data-shdel>${tl('Удалить')}</button>
     </div>`).join('')}</div>`;
@@ -1455,8 +1512,9 @@ async function profFiles(box) {
     const row = e.target.closest('.shl-row'); if (!row) return;
     const f = rows.find(x => x.code === row.dataset.code);
     if (e.target.closest('[data-shcopy]')) return navigator.clipboard.writeText(f.link).then(() => toast(tl('Ссылка скопирована')), () => toast(tl('Не удалось скопировать'), true));
+    if (e.target.closest('[data-shpub]')) { if (await sharePublish(f)) profFiles(box); return; }
     const del = e.target.closest('[data-shdel]'); if (!del) return;
-    if (!confirm(tl('Удалить «{0}»? Ссылка перестанет работать.', {0: f.name}))) return;
+    if (!confirm(posted.has(f.url) ? tl('Убрать доступ по ссылке к «{0}»? Работа в ленте останется.', {0: f.name}) : tl('Удалить «{0}»? Ссылка перестанет работать.', {0: f.name}))) return;
     del.disabled = true;
     try {
       const r = await fetch(CDN_URL + '/share/delete', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await getToken()) }, body: JSON.stringify({ code: f.code }) });
