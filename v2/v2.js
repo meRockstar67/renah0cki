@@ -1227,7 +1227,7 @@ page.addEventListener('click', async e => {
   if (del) { if (!confirm(tl('Удалить видео из предложки?'))) return; try { await api(`suggestions?id=eq.${del.dataset.sgDel}`, { method: 'DELETE' }); MEM.delete('suggest'); viewSuggest(); } catch (er) { toast(er.message, true); } }
 });
 
-const ROLE_LABEL = { user: tl('Нормис'), moderator: tl('Модератор'), gl_moder: tl('Админ'), admin: tl('Админ'), sponsor: tl('Спонсор'), respect_plus: 'Respect+', streamer: tl('Стример') };
+const ROLE_LABEL = { user: tl('Нормис'), moderator: tl('Модератор'), gl_moder: tl('Админ'), admin: tl('Админ'), sponsor: tl('Спонсор'), respect_plus: 'Respect+', streamer: tl('Стример'), renah0cki: 'renah0cki' };
 function activeTempRoles(eq) {
   const list = Array.isArray(eq?.temp_roles) ? eq.temp_roles : [];
   const now = Date.now();
@@ -1288,6 +1288,7 @@ function roleChipHtml(r, eq = null) {
     const kc = sr?.keepCase || it?.meta?.keep_case;
     return `<span class="role role-custom${kc ? ' role-brand' : ''}" style="--rc:${clr}">${esc(txt)}</span>`;
   }
+  if (r === 'renah0cki') return `<span class="role role-custom role-brand role-rnh" style="--rc:#6cc4ff">renah0cki</span>`;
   return `<span class="role role-${esc(r)}">${esc(ROLE_LABEL[r] || r)}</span>`;
 }
 function brandColorDialog(roleId = 'role_oligarh', onSaved) {
@@ -2195,8 +2196,9 @@ function viewMod(tab) {
   modCount();
   ({ queue: modQueue, reports: modReports, users: modUsers, bans: modBans })[MOD.tab]();
 }
-const ROLE_LIST = ['respect_plus', 'sponsor', 'streamer', 'moderator', 'admin'];
-const roleListFor = () => ownerReal() ? ROLE_LIST : ROLE_LIST.filter(r => r !== 'admin');
+const ROLE_LIST = ['respect_plus', 'sponsor', 'streamer', 'renah0cki', 'moderator', 'admin'];
+// renah0cki (статус без прав) и админа выдаёт только владелец
+const roleListFor = () => ownerReal() ? ROLE_LIST : ROLE_LIST.filter(r => r !== 'admin' && r !== 'renah0cki');
 const canRoles = () => hasRole(S.me, 'gl_moder') || hasRole(S.me, 'admin');
 const rolesOf = p => [p.role, ...(p.extra_roles || [])].filter((r, i, a) => r && r !== 'user' && a.indexOf(r) === i);
 function userRow(p) {
