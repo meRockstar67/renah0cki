@@ -545,6 +545,36 @@ $('#searchInput').addEventListener('input', e => {
   clearTimeout(searchT);
   searchT = setTimeout(() => { FEED.q = e.target.value.trim(); if (!/^(art|video|fanfic)?$/.test(curRoute())) go(''); else viewFeed(FEED.type); }, 350);
 });
+// поиск людей по нику — выпадающий список под строкой поиска (для всех, и без входа)
+{
+  const inp = $('#searchInput'), box = document.createElement('div');
+  box.className = 'srch-people'; box.hidden = true;
+  inp.closest('.search').append(box);
+  let t, last = '';
+  const show = () => { box.hidden = !box.innerHTML || document.activeElement !== inp; };
+  inp.addEventListener('input', () => {
+    clearTimeout(t);
+    const q = inp.value.trim().replace(/^@/, '').replace(/[*,()%\\"]/g, '');
+    if (q.length < 2) { last = ''; box.innerHTML = ''; box.hidden = true; return; }
+    t = setTimeout(async () => {
+      last = q;
+      const rows = await api(`profiles?or=(username.ilike.*${encodeURIComponent(q)}*,display_name.ilike.*${encodeURIComponent(q)}*)&select=id,username,display_name,avatar_url&limit=12`).catch(() => []);
+      if (last !== q) return;
+      const ql = q.toLowerCase(), rank = p => { const u = (p.username || '').toLowerCase(), d = (p.display_name || '').toLowerCase(); return u === ql || d === ql ? 0 : u.startsWith(ql) || d.startsWith(ql) ? 1 : 2; };
+      rows.sort((x, y) => rank(x) - rank(y) || (x.username || '').length - (y.username || '').length);
+      rows.forEach(p => S.profiles.set(p.id, { ...(S.profiles.get(p.id) || {}), ...p }));
+      box.innerHTML = `<div class="srch-h">${tl('Люди')}</div>` + (rows.length
+        ? rows.slice(0, 6).map(p => `<button type="button" class="srch-user" data-puser="${esc(p.username || p.id)}">${avaHtml(p.avatar_url, pname(p))}<div><b>${esc(pname(p))}</b>${p.username ? `<span>@${esc(p.username)}</span>` : ''}</div></button>`).join('')
+        : `<div class="srch-none">${tl('Никого не нашли.')}</div>`);
+      show();
+    }, 250);
+  });
+  inp.addEventListener('focus', show);
+  inp.addEventListener('blur', () => setTimeout(show, 150));
+  inp.addEventListener('keydown', e => { if (e.key === 'Escape') { box.hidden = true; } });
+  box.addEventListener('mousedown', e => e.preventDefault());
+  box.addEventListener('click', e => { const b = e.target.closest('[data-puser]'); if (!b) return; box.hidden = true; inp.blur(); go('u/' + encodeURIComponent(b.dataset.puser)); });
+}
 
 async function viewPost(key, root = page) {
   const inLb = root !== page;
