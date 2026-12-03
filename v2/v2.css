@@ -1692,6 +1692,18 @@ html.terms-lock, html.terms-lock body { overflow: hidden; }
 .cbg-bg_blackhole .chip:hover { background: rgba(10,6,20,.78); border-color: #ff9a4a; }
 .cbg-bg_blackhole .role { box-shadow: 0 0 10px rgba(10,6,20,.7); }
 .cbg-bg_blackhole .cfx, .cbg-bg_blackhole .nm-paint { text-shadow: none !important; filter: drop-shadow(0 1px 1.5px rgba(10,6,20,.95)) drop-shadow(0 0 8px rgba(10,6,20,.85)) drop-shadow(0 0 18px rgba(10,6,20,.6)); }
+.cbg-bg_koshka { border-color: #4a78d8; background: #8fb0e8 url('https://cdn.renah0cki.xyz/file/static/bg_koshka.jpg') center/cover no-repeat; }
+.cbg-bg_koshka::before { display: none; }
+.cbg-bg_koshka .prof-ava, .cbg-bg_koshka .shop-prev-bg img { filter: drop-shadow(0 4px 10px rgba(14,24,60,.45)); }
+.cbg-bg_koshka .cf-wrap { filter: drop-shadow(0 5px 10px rgba(14,24,60,.35)); }
+.cbg-bg_koshka .cf-wrap > .prof-ava, .cbg-bg_koshka .cf-wrap > .av { filter: none; }
+.cbg-bg_koshka h1, .cbg-bg_koshka b, .cbg-bg_koshka .prof-bio, .cbg-bg_koshka small, .cbg-bg_koshka span:not(.role):not(.cf-wrap) { text-shadow: 0 1px 2px rgba(14,24,60,.95), 0 0 10px rgba(14,24,60,.85), 0 0 22px rgba(14,24,60,.6); }
+.cbg-bg_koshka .prof-bio, .cbg-bg_koshka .shop-prev-bg span, .cbg-bg_koshka .prof-stats, .cbg-bg_koshka .prof-stats span, .cbg-bg_koshka .shop-prev-pack small { color: #fff; }
+.cbg-bg_koshka .prof-handle { color: #fff1b8; text-shadow: 0 1px 2px rgba(14,24,60,.95), 0 0 10px rgba(14,24,60,.85); }
+.cbg-bg_koshka .chip, .cbg-bg_koshka .btn.icon-only { background: rgba(14,24,60,.6); border-color: rgba(120,160,240,.6); color: #fff; text-shadow: none; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.cbg-bg_koshka .chip:hover { background: rgba(14,24,60,.78); border-color: #7aa4f0; }
+.cbg-bg_koshka .role { box-shadow: 0 0 10px rgba(14,24,60,.7); }
+.cbg-bg_koshka .cfx, .cbg-bg_koshka .nm-paint { text-shadow: none !important; filter: drop-shadow(0 1px 1.5px rgba(14,24,60,.95)) drop-shadow(0 0 8px rgba(14,24,60,.85)) drop-shadow(0 0 18px rgba(14,24,60,.6)); }
 .r-common { --ar: #a3adbb; }
 .r-uncommon { --ar: #3ddc84; }
 .r-rare { --ar: #6cc4ff; }
