@@ -869,11 +869,23 @@ addEventListener('keydown', e => {
 });
 
 const CMT = new Map();
+// лайки на комментарии — пока только владелец (SQL 118, comment_likes_allowed)
+const cmtLikesOn = () => ownerReal();
+async function cmtLikesLoad(rows) {
+  if (!cmtLikesOn() || !rows.length) return;
+  const by = new Map(rows.map(c => [c.id, c]));
+  rows.forEach(c => { c.likes = 0; c.liked = false; });
+  const ids = [...by.keys()];
+  for (let i = 0; i < ids.length; i += 100) {
+    const part = await api(`comment_likes?comment_id=in.(${ids.slice(i, i + 100).join(',')})&select=comment_id,user_id`).catch(() => []);
+    part.forEach(l => { const c = by.get(l.comment_id); if (!c) return; c.likes++; if (l.user_id === S.uid) c.liked = true; });
+  }
+}
 async function fetchComments(id, kind = 'content') {
   let rows;
   try { rows = await api(`comments?${kind}_id=eq.${id}&is_deleted=eq.false&select=id,body,voice_url,author_id,created_at,parent_id&order=created_at.asc&limit=500`); }
   catch { rows = await api(`comments?${kind}_id=eq.${id}&is_deleted=eq.false&select=id,body,author_id,created_at&order=created_at.asc&limit=500`).catch(() => []); }
-  await loadProfiles(rows.map(r => r.author_id));
+  await Promise.all([loadProfiles(rows.map(r => r.author_id)), cmtLikesLoad(rows)]);
   CMT.set(id, rows);
   return rows;
 }
@@ -895,7 +907,7 @@ function drawComments(box, rows, cid) {
   box.innerHTML = `<h3>${tl('Комментарии ·')} ${rows.length}</h3>` + (rows.length ? ordered.map(([c, d]) => {
     const p = S.profiles.get(c.author_id), mine = S.uid && c.author_id === S.uid;
     return `<div class="cmt${d ? ' reply' : ''}" data-cmt="${c.id}" data-auid="${esc(c.author_id || '')}">${cosAva(p)}<div class="cmt-main"><div class="cmt-head"><b data-user="${esc(p?.username || c.author_id)}">${cosName(p)}</b><span>${when(c.created_at)}</span></div>${c.voice_url && isOwnFile(c.voice_url) ? `<audio class="cmt-voice" src="${esc(c.voice_url)}" controls preload="none"></audio>` : `<div class="cmt-body">${esc(c.body || '')}</div>`}
-      ${S.uid ? `<div class="cmt-acts"><button type="button" data-creply="${c.id}" data-cname="${esc(pname(p))}">${tl('Ответить')}</button>${mine || mod ? `<button type="button" data-cdel="${c.id}">${tl('Удалить')}</button>` : ''}${!mine ? `<button type="button" data-crep="${c.id}">${tl('Пожаловаться')}</button>` : ''}</div>` : ''}</div></div>`;
+      ${S.uid ? `<div class="cmt-acts">${cmtLikesOn() ? `<button type="button" class="cmt-like${c.liked ? ' on' : ''}" data-clike="${c.id}" aria-label="${tl('Нравится')}"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg><span>${c.likes || ''}</span></button>` : ''}<button type="button" data-creply="${c.id}" data-cname="${esc(pname(p))}">${tl('Ответить')}</button>${mine || mod ? `<button type="button" data-cdel="${c.id}">${tl('Удалить')}</button>` : ''}${!mine ? `<button type="button" data-crep="${c.id}">${tl('Пожаловаться')}</button>` : ''}</div>` : ''}</div></div>`;
   }).join('') : `<div class="empty" style="padding:20px">${tl('Комментариев пока нет')}</div>`)
     + (S.uid ? `<form class="cmt-form" data-cform><div class="cmt-to" hidden></div><div class="cmt-row"><textarea rows="2" maxlength="2000" placeholder="${tl('Написать комментарий…')}" required></textarea>${canVoice() ? `<button class="btn icon-only" type="button" data-voice title="${tl('Голосовое сообщение')}" aria-label="${tl('Записать голосовое')}">${I.mic}</button>` : ''}<button class="btn accent" type="submit">${tl('Отправить')}</button></div></form>`
       : `<div class="cmt-login"><button type="button" class="btn accent" data-login>${tl('Войти')}</button><span>${tl('чтобы оставить комментарий')}</span></div>`);
@@ -905,6 +917,18 @@ page.addEventListener('click', e => { const b = e.target.closest('[data-login]')
 document.addEventListener('click', async e => {
   const box = e.target.closest('#comments'); if (!box) return;
   const cid = box.dataset.cid;
+  const lk = e.target.closest('[data-clike]');
+  if (lk) {
+    if (lk.disabled) return;
+    lk.disabled = true;
+    try {
+      const r = await rpc('toggle_comment_like', { p_comment: lk.dataset.clike });
+      lk.classList.toggle('on', !!r.liked); $('span', lk).textContent = r.count || '';
+      const c = (CMT.get(cid) || []).find(x => x.id === lk.dataset.clike); if (c) { c.liked = !!r.liked; c.likes = r.count; }
+    } catch (er) { toast(er.message, true); }
+    lk.disabled = false;
+    return;
+  }
   const rp = e.target.closest('[data-creply]');
   if (rp) {
     const f = $('[data-cform]', box), to = $('.cmt-to', f);
