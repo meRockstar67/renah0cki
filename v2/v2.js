@@ -84,7 +84,7 @@ const ACH_HOOK = new Set(['toggle_content_like', 'toggle_subscription', 'shop_bu
 const rpc = (fn, args = {}) => { const p = api('rpc/' + fn, { method: 'POST', body: args }); if (ACH_HOOK.has(fn)) p.then(() => achSoon(), () => {}); return p; };
 
 const BASE = location.pathname.startsWith('/v2/') ? '/v2/' : '/';
-const SPA_TOP = new Set(['art', 'video', 'fanfic', 'news', 'suggest', 'u', 'p', 'c', 'notifications', 'support', 'new', 'collections', 'mod', 'rules', 'privacy', 'wallet', 'shop', 'settings', 'streak', 'advent', 'achievements', 'f', 'ext']);
+const SPA_TOP = new Set(['art', 'video', 'fanfic', 'news', 'suggest', 'u', 'p', 'c', 'notifications', 'support', 'new', 'collections', 'mod', 'rules', 'privacy', 'wallet', 'shop', 'settings', 'streak', 'advent', 'stats', 'achievements', 'f', 'ext']);
 function curRoute() {
   if (location.hash.startsWith('#/')) return location.hash.slice(2).replace(/^\/+|\/+$/g, '');
   const p = location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : location.pathname.replace(/^\/+/, '');
@@ -3843,6 +3843,7 @@ function route() {
   if (parts[0] === 'settings') return viewSettings();
   if (parts[0] === 'streak') return viewStreak();
   if (parts[0] === 'advent') return viewAdvent();
+  if (parts[0] === 'stats') return viewStats();
   if (parts[0] === 'achievements') return viewAchievements();
   if (parts[0] === 'f' && parts[1]) return viewShareFile(parts[1]);
   if (parts[0] === 'ext') return viewExt();
@@ -3911,6 +3912,63 @@ function advRaffleHtml() {
       : `<span>${tl('Участников не было')}</span>`}</div><small class="adv-rf-n">${tl('Участников')}: ${r.participants}</small></section>`;
   }
   return `<section class="adv-rf">${head}<div class="adv-rf-cd" id="advCd">${advLeft(Date.parse(r.draw_at))}</div><small class="adv-rf-n">${tl('Участников')}: <b>${r.participants}</b>${r.mine ? ` · <span class="adv-rf-me">${tl('у вас есть жетон ✓')}</span>` : ''}</small></section>`;
+}
+// статистика сайта для итогов года — только владелец (renah0cki.xyz/stats)
+const ST_SEC = { users: 'Люди', content: 'Работы', activity: 'Активность', coins: 'Пузокоины', y: 'Y (переписки)', events: 'Ивенты' };
+const ST_KEY = {
+  new: 'новых аккаунтов', total: 'всего аккаунтов', tg_linked: 'привязали Telegram', y_new: 'новых в Y', blocks: 'блокировок',
+  submitted: 'прислано работ', published: 'опубликовано', by_type: 'по типам', rejected: 'отклонено', pending_now: 'ждут проверки сейчас', total_published: 'всего опубликовано', collections: 'сборников', news: 'новостей', suggestions: 'предложений', reviews: 'отзывов',
+  comments: 'комментариев', news_comments: 'комментов к новостям', likes: 'лайков', collection_likes: 'лайков сборникам', news_likes: 'лайков новостям', subscriptions: 'подписок', views: 'просмотров', viewers_daily_sum: 'зрителей (сумма по дням)', viewers_max_day: 'макс. зрителей за день', active_users: 'активных людей', reports: 'жалоб', support_msgs: 'сообщений в поддержку', support_threads: 'обращений в поддержку',
+  bought: 'куплено коинов', bought_count: 'покупок коинов', buyers: 'покупателей коинов', money_da: 'деньги DonationAlerts', money_dn: 'деньги донатов', spent_shop: 'потрачено в магазине', spent_all: 'потрачено всего', shop_items: 'куплено предметов', shop_top: 'топ магазина', transfers: 'переводов', transferred: 'переведено коинов', role_gifts: 'подаренных ролей', reactions: 'коин-реакций', reactions_sum: 'коинов в реакциях', rewards: 'выдано наградами', admin: 'выдано админом', in_wallets: 'на кошельках сейчас',
+  posts: 'постов', dms: 'личных сообщений', rooms: 'комнат', characters: 'персонажей', follows: 'подписок', calls: 'звонков',
+  advent_claims: 'открыто подарков адвента', advent_users: 'участников адвента', advent_full: 'собрали все 31', advent_plus: 'адвент №6: выбрали +10', advent_minus: 'адвент №6: выбрали −10', achievements: 'получено достижений', aw_votes: 'голосов премии', aw_voters: 'голосовавших', auc_bids: 'ставок аукциона', auc_points: 'баллов аукциона',
+};
+const ST_TOP = { liked: 'Самые лайкнутые работы', viewed: 'Самые просматриваемые работы', authors: 'Самые активные авторы', commenters: 'Комментаторы', likers: 'Больше всех лайкали', rich: 'Самые богатые (сейчас)', spenders: 'Больше всех потратили', busiest_day: 'Самый посещаемый день', by_month: 'Новые аккаунты по месяцам', posts_by_month: 'Работы по месяцам', views_by_month: 'Просмотры по месяцам' };
+function stVal(v) {
+  if (v == null) return '—';
+  if (typeof v === 'number') return fmtNum(v);
+  if (Array.isArray(v)) return v.length ? v.map(x => esc(x.title ?? x.username ?? '')+ ' — ' + fmtNum(x.n ?? 0)).join('<br>') : '—';
+  if (typeof v === 'object') { const e = Object.entries(v); return e.length ? e.map(([k, n]) => `${esc(k)}: ${fmtNum(n)}`).join(', ') : '—'; }
+  return esc(String(v));
+}
+function stTopRow(k, x) {
+  const who = x.username ? `<a href="${esc(userPath({ username: x.username }))}">@${esc(x.username)}</a>` : '';
+  if (k === 'liked' || k === 'viewed') return `<li><a href="${routeUrl('p/' + x.code)}">${esc(x.title || x.code)}</a> <small>${who} · ${fmtNum(x.views || 0)} 👁${x.likes != null ? ' · ' + fmtNum(x.likes) + ' ♥' : ''}</small></li>`;
+  if (k === 'authors') return `<li>${who} <small>${fmtNum(x.n)} работ · ${fmtNum(x.views)} 👁</small></li>`;
+  if (k === 'rich') return `<li>${who} <small>${fmtNum(x.balance)}</small></li>`;
+  if (k === 'spenders') return `<li>${who} <small>${fmtNum(x.spent)}</small></li>`;
+  if (k.endsWith('by_month')) return `<li>${esc(x.m)} <small>${fmtNum(x.users ?? x.posts ?? x.views ?? 0)}</small></li>`;
+  return `<li>${who} <small>${fmtNum(x.n)}</small></li>`;
+}
+let ST_LAST = null;
+async function viewStats() {
+  setNav('');
+  if (!ownerReal()) { page.innerHTML = `<div class="empty">${tl('Страница не найдена')}</div>`; return; }
+  const kievNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Kiev' }));
+  const yearDays = Math.floor((kievNow - new Date(kievNow.getFullYear(), 0, 1)) / 864e5) + 1;
+  const per = [[1, 'Сутки'], [7, '7 дней'], [30, '30 дней'], [yearDays, 'С 1 января'], [3650, 'Всё время']];
+  const load = async d => {
+    $$('.st-per button', page).forEach(b => b.classList.toggle('accent', +b.dataset.d === d));
+    $('#stBody').innerHTML = '<div class="skel" style="height:300px"></div>';
+    let r; try { r = await rpc('site_stats_owner', { p_days: d }); } catch (e) { $('#stBody').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+    ST_LAST = r;
+    const secs = Object.entries(ST_SEC).filter(([k]) => r[k]).map(([k, t]) => `<section class="st-card"><h2>${t}</h2><dl>${Object.entries(r[k]).map(([kk, v]) => `<dt>${esc(ST_KEY[kk] || kk)}</dt><dd>${stVal(v)}</dd>`).join('')}</dl></section>`).join('');
+    const top = r.top ? Object.entries(ST_TOP).map(([k, t]) => {
+      const v = r.top[k]; if (v == null) return '';
+      if (k === 'busiest_day') return `<section class="st-card"><h2>${t}</h2><p>${v.day ? `${esc(v.day)} — ${fmtNum(v.views)} 👁, ${fmtNum(v.viewers)} чел.` : '—'}</p></section>`;
+      return `<section class="st-card"><h2>${t}</h2>${v.length ? `<ol>${v.map(x => stTopRow(k, x)).join('')}</ol>` : '<p>—</p>'}</section>`;
+    }).join('') : '';
+    $('#stBody').innerHTML = `<p class="st-note">С ${esc(new Date(r.since).toLocaleString())} по ${esc(new Date(r.now).toLocaleString())}. Просмотры считаются по дням с 4 декабря 2026.</p><div class="st-grid">${secs}${top}</div>`;
+  };
+  page.innerHTML = `<div class="st"><h1>📊 Статистика сайта</h1>
+    <div class="st-per">${per.map(([d, t]) => `<button type="button" class="btn" data-d="${d}">${t}</button>`).join('')}<button type="button" class="btn" id="stJson">⬇ JSON</button></div>
+    <div id="stBody"></div></div>`;
+  $('.st-per', page).onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'stJson') { if (!ST_LAST) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(ST_LAST, null, 2)], { type: 'application/json' })); a.download = `renah0cki-stats-${ST_LAST.days}d-${new Date().toISOString().slice(0, 10)}.json`; a.click(); return; }
+    load(+b.dataset.d);
+  };
+  load(yearDays);
 }
 async function viewAdvent() {
   setNav('');
