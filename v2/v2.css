@@ -1871,3 +1871,7 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 .st-card dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .st-card ol { margin: 0; padding-left: 20px; font-size: 14px; display: grid; gap: 4px; }
 .st-card ol small, .st-card p { color: var(--muted); }
+/* реклама Discord-сервера на главной (пока только владелец) */
+.promo-dc { display: block; margin: 0 0 12px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); line-height: 0; }
+.promo-dc img { display: block; width: 100%; height: auto; aspect-ratio: 1404 / 180; object-fit: cover; }
+.promo-dc:hover { filter: brightness(1.06); }
