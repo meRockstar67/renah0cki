@@ -1877,7 +1877,7 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 .promo-dc:hover { filter: brightness(1.06); }
 .promo-row { display: grid; gap: 8px; margin: 0 0 12px; }
 .promo-row .promo-dc { margin: 0; }
-@media (min-width: 768px) { .promo-row { grid-template-columns: 1fr 1fr; gap: 12px; max-width: 1416px; margin: 0 auto 4px; } .promo-row + .feed-bar { margin-top: -6px; } }
+@media (min-width: 768px) { .promo-row { grid-template-columns: 1fr 1fr; gap: 18px; margin: 0 0 4px; } .promo-row + .feed-bar { margin-top: -6px; } }
 /* лайки на комментарии */
 .cmt-acts .cmt-like { display: inline-flex; align-items: center; gap: 4px; }
 .cmt-like svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform .15s; }
