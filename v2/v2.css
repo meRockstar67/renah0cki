@@ -1708,6 +1708,18 @@ html.terms-lock, html.terms-lock body { overflow: hidden; }
 .cbg-bg_koshka .chip:hover { background: rgba(14,24,60,.78); border-color: #7aa4f0; }
 .cbg-bg_koshka .role { box-shadow: 0 0 10px rgba(14,24,60,.7); }
 .cbg-bg_koshka .cfx, .cbg-bg_koshka .nm-paint { text-shadow: none !important; filter: drop-shadow(0 1px 1.5px rgba(14,24,60,.95)) drop-shadow(0 0 8px rgba(14,24,60,.85)) drop-shadow(0 0 18px rgba(14,24,60,.6)); }
+.cbg-bg_syrolezhi { border-color: #2f9a9a; background: #7cc8c4 url('https://cdn.renah0cki.xyz/file/static/bg_syrolezhi.jpg') center/cover no-repeat; }
+.cbg-bg_syrolezhi::before { display: none; }
+.cbg-bg_syrolezhi .prof-ava, .cbg-bg_syrolezhi .shop-prev-bg img { filter: drop-shadow(0 4px 10px rgba(10,30,32,.45)); }
+.cbg-bg_syrolezhi .cf-wrap { filter: drop-shadow(0 5px 10px rgba(10,30,32,.35)); }
+.cbg-bg_syrolezhi .cf-wrap > .prof-ava, .cbg-bg_syrolezhi .cf-wrap > .av { filter: none; }
+.cbg-bg_syrolezhi h1, .cbg-bg_syrolezhi b, .cbg-bg_syrolezhi .prof-bio, .cbg-bg_syrolezhi small, .cbg-bg_syrolezhi span:not(.role):not(.cf-wrap) { text-shadow: 0 1px 2px rgba(10,30,32,.95), 0 0 10px rgba(10,30,32,.85), 0 0 22px rgba(10,30,32,.6); }
+.cbg-bg_syrolezhi .prof-bio, .cbg-bg_syrolezhi .shop-prev-bg span, .cbg-bg_syrolezhi .prof-stats, .cbg-bg_syrolezhi .prof-stats span, .cbg-bg_syrolezhi .shop-prev-pack small { color: #fff; }
+.cbg-bg_syrolezhi .prof-handle { color: #ffe07a; text-shadow: 0 1px 2px rgba(10,30,32,.95), 0 0 10px rgba(10,30,32,.85); }
+.cbg-bg_syrolezhi .chip, .cbg-bg_syrolezhi .btn.icon-only { background: rgba(10,30,32,.6); border-color: rgba(90,200,195,.6); color: #fff; text-shadow: none; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.cbg-bg_syrolezhi .chip:hover { background: rgba(10,30,32,.78); border-color: #5fd0c8; }
+.cbg-bg_syrolezhi .role { box-shadow: 0 0 10px rgba(10,30,32,.7); }
+.cbg-bg_syrolezhi .cfx, .cbg-bg_syrolezhi .nm-paint { text-shadow: none !important; filter: drop-shadow(0 1px 1.5px rgba(10,30,32,.95)) drop-shadow(0 0 8px rgba(10,30,32,.85)) drop-shadow(0 0 18px rgba(10,30,32,.6)); }
 .r-common { --ar: #a3adbb; }
 .r-uncommon { --ar: #3ddc84; }
 .r-rare { --ar: #6cc4ff; }
