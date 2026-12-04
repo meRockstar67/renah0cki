@@ -1875,4 +1875,4 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 .promo-dc { display: block; margin: 0 0 12px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); line-height: 0; }
 .promo-dc img { display: block; width: 100%; height: auto; aspect-ratio: 1404 / 180; object-fit: cover; }
 .promo-dc:hover { filter: brightness(1.06); }
-@media (min-width: 768px) { .promo-dc { max-width: 700px; margin: 0 auto 12px; } }
+@media (min-width: 768px) { .promo-dc { max-width: 700px; margin: 0 auto 2px; } .promo-dc + .feed-bar { margin-top: -8px; } }
