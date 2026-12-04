@@ -869,8 +869,8 @@ addEventListener('keydown', e => {
 });
 
 const CMT = new Map();
-// лайки на комментарии — пока только владелец (SQL 118, comment_likes_allowed)
-const cmtLikesOn = () => ownerReal();
+// лайки на комментарии (SQL 118)
+const cmtLikesOn = () => !!S.uid;
 async function cmtLikesLoad(rows) {
   if (!cmtLikesOn() || !rows.length) return;
   const by = new Map(rows.map(c => [c.id, c]));
