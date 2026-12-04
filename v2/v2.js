@@ -434,7 +434,7 @@ async function feedQuery(offset) {
 function viewFeed(type) {
   FEED.type = type || 'all';
   setNav(type && type !== 'all' ? type : 'feed');
-  page.innerHTML = `${(type || 'all') === 'all' ? `<a class="promo-dc" href="https://discord.gg/xdRDffqbwK" target="_blank" rel="noopener" title="Дом Ренамида — Discord"><img src="/v2/renamid.webp?v=2" alt="RENAMID — Дом Ренамида, Discord" width="1404" height="180"></a>` : ''}<div class="feed-bar">
+  page.innerHTML = `${(type || 'all') === 'all' ? `<div class="promo-row"><a class="promo-dc" href="https://discord.gg/xdRDffqbwK" target="_blank" rel="noopener" title="Дом Ренамида — Discord"><img src="/v2/renamid.webp?v=2" alt="RENAMID — Дом Ренамида, Discord" width="1404" height="180"></a><a class="promo-dc" href="https://web.tribute.tg/l/uY" target="_blank" rel="noopener" title="Приватка meowH0cki — Telegram"><img src="/v2/meowh0cki.webp?v=1" alt="MEOWH0CKI — Приватка, Telegram" width="1404" height="180" loading="lazy"></a></div>` : ''}<div class="feed-bar">
       <div class="tabs" role="tablist"><button class="tab${FEED.tab === 'all' ? ' on' : ''}" data-tab="all">${tl('Все')}</button><button class="tab${FEED.tab === 'reviews' ? ' on' : ''}" data-tab="reviews">${tl('Отзывы')}</button><button class="tab${FEED.tab === 'subs' ? ' on' : ''}" data-tab="subs">${tl('Подписки')}</button></div>
       <div class="filter-wrap"><button class="filter-btn" data-filter-toggle>${I.filter} ${tl('Фильтрация')}${FEED.tags.length ? ` <i class="ftag-n">${FEED.tags.length}</i>` : ''}</button>
         <div class="filter-pop" hidden>
