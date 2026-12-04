@@ -3852,7 +3852,7 @@ let ADV = null;
 // гость видит календарь закрытым (все подарки в обёртке) и кнопку «Войти»
 function guestAdvent() {
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Kiev' });
-  const rewards = Array.from({ length: 31 }, (_, i) => { const s = i + 1; return { step: s, coins: [5, 15, 20, 31].includes(s) ? 0 : s === 7 || s === 21 ? 15 : s === 28 ? 20 : s === 30 ? 25 : 5, item: s === 15 ? 'frame_advent' : s === 31 ? 'bg_advent' : null, coupon: s === 5 ? 25 : null, choice: s === 5, ticket: s === 20 }; });
+  const rewards = Array.from({ length: 31 }, (_, i) => { const s = i + 1; return { step: s, coins: [5, 6, 15, 20, 31].includes(s) ? 0 : s === 7 || s === 21 ? 15 : s === 28 ? 20 : s === 30 ? 25 : 5, item: s === 15 ? 'frame_advent' : s === 31 ? 'bg_advent' : null, coupon: s === 5 ? 25 : null, choice: s === 6, ticket: s === 20 }; });
   return { guest: true, today, active: today >= '2026-12-01' && today <= '2026-12-31', claimed: 0, claimed_today: false, rewards };
 }
 async function loadAdvent() {
@@ -3888,7 +3888,8 @@ function advCellHtml(r, st, eq) {
     return `<a class="${cls} adv-cp" href="${routeUrl('shop')}"><b>${r.step}</b><span class="adv-tk">🎟️</span><strong>−${r.coupon}%</strong><small>${esc(sub)}</small><i class="adv-ok">✓</i></a>`;
   }
   if (r.ticket) return `<div class="${cls} adv-cp"><b>${r.step}</b><span class="adv-tk">🎫</span><strong>${tl('Жетон')}</strong><small>${tl('розыгрыш 1000')}</small><i class="adv-ok">✓</i></div>`;
-  return `<div class="${cls}"><b>${r.step}</b><span class="adv-prize"><img src="${COIN}" alt=""><span>+${r.coins}</span></span><i class="adv-ok">✓</i></div>`;
+  const sign = r.chose < 0 || r.coins < 0 ? '−' + Math.abs(r.coins) : '+' + r.coins;
+  return `<div class="${cls}${r.chose < 0 || r.coins < 0 ? ' adv-neg' : ''}"><b>${r.step}</b><span class="adv-prize"><img src="${COIN}" alt=""><span>${sign}</span></span><i class="adv-ok">✓</i></div>`;
 }
 // розыгрыш 1000 пузокоинов (жетон — подарок №20), итоги 31 декабря 18:00 по Киеву
 let ADV_RAFFLE = null, advTimer = 0;
@@ -3970,8 +3971,8 @@ async function viewAdvent() {
           const it = res.item ? SHOP_ITEMS.get(res.item) : null;
           if (res.coupon) ADV.coupons = await rpc('my_coupons').catch(() => []);
           if (res.ticket) rpc('advent_raffle_state').then(r => { ADV_RAFFLE = r; if (curRoute() === 'advent') draw(); }).catch(() => {});
-          const chMsg = res.choice != null ? (res.coins > 0 ? '+' + res.coins : res.coins < 0 ? '−' + -res.coins : '0') + ' ' + coinW(Math.abs(res.coins)) + ', ' : '';
-          toast(res.coupon ? chMsg + tl('Подарок №{0}: купон −{1}% на любой товар в магазине, действует 30 дней!', {0: res.step, 1: res.coupon})
+          toast(res.choice != null ? tl('Подарок №{0}: {1} {c}', {0: res.step, 1: res.coins > 0 ? '+' + res.coins : '−' + Math.abs(res.coins), c: coinW(Math.abs(res.coins))})
+            : res.coupon ? tl('Подарок №{0}: купон −{1}% на любой товар в магазине, действует 30 дней!', {0: res.step, 1: res.coupon})
             : res.ticket ? tl('Подарок №{0}: жетон участника розыгрыша 1000 пузокоинов!', {0: res.step})
             : res.item ? tl('Подарок №{0}: «{1}» теперь ваш!', {0: res.step, 1: it?.title || res.item}) : tl('Подарок №{0}: +{1} {c}', {0: res.step, 1: res.coins, c: coinW(res.coins)}));
           draw(res.step);
