@@ -1850,3 +1850,10 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 .srch-user b, .srch-user span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .srch-user span { color: var(--muted); font-size: 12.5px; }
 .srch-none { padding: 8px; color: var(--muted); font-size: 13px; }
+
+/* адвент: выбор ±10 (подарок №5) */
+.adv-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.adv-choice > span { width: 100%; font-weight: 700; }
+.adv-choice .btn { display: inline-flex; align-items: center; gap: 6px; }
+.adv-choice .btn img { width: 18px; height: 18px; }
+.adv-choice .adv-minus { background: rgba(224,82,82,.16); border-color: rgba(224,82,82,.55); color: #ff9a9a; }
