@@ -611,6 +611,7 @@ async function viewPost(key, root = page) {
       <div class="post-actions"><div class="react-wrap" id="reactWrap"></div><button class="btn like-btn${liked ? ' liked' : ''}" id="likeBtn">${I.heart}<span>${fmt(it.likes)}</span></button><button class="btn" id="copyBtn" title="${tl('Скопировать ссылку')}">${I.link}</button>${S.uid !== it.submitted_by ? `<button class="btn" data-report="content" data-rid="${esc(it.id)}" title="${tl('Пожаловаться')}" aria-label="${tl('Пожаловаться')}"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></button>` : ''}${postMenuHtml(it)}</div></div>
     <h1>${esc(it.title || tl('Без названия'))}</h1>
     ${it.description && it.content_type !== 'fanfic' ? `<p class="post-desc">${esc(it.description)}</p>` : ''}
+    ${it.content_type === 'fanfic' && it.cover_image_url ? `<div class="fic-cover"><img src="${esc(thumbUrl(it.cover_image_url, 720))}" alt=""></div>` : ''}
     ${it.content_type === 'fanfic' ? `<div class="post-text">${esc(it.description || '')}</div>` : ''}
     ${Array.isArray(it.tags) && it.tags.length ? `<div class="tags">${it.tags.map(t => `<span class="tag">#${esc(tagName(t))}</span>`).join('')}</div>` : ''}
     ${it.content_type === 'fanfic' ? (it.source_url ? `<a class="btn accent fic-read" href="${esc(it.source_url)}" target="_blank" rel="noopener noreferrer">${tl('Читать фанфик')}</a>` : '') : `<section class="comments" id="comments"><h3>${tl('Комментарии')}</h3><div class="empty" style="padding:20px">${tl('Загрузка…')}</div></section>`}
@@ -2617,7 +2618,9 @@ async function editPost(it) {
   ov.innerHTML = `<form class="v2-modal pedit"><h2>${tl('Редактировать работу')}</h2>
     <label>${tl('Название')}<input name="t" maxlength="120" value="${esc(it.title || '')}" required></label>
     ${T !== 'art' ? `<label>${T === 'fanfic' ? tl('Краткое описание') : tl('Описание')}<textarea name="d" rows="3" maxlength="600">${esc(it.description || '')}</textarea></label>` : ''}
-    ${T === 'fanfic' ? `<label>${tl('Фэндом')}<input name="fa" maxlength="80" value="${esc(it.fandom || '')}"></label><label>${tl('Пейринг')}<input name="pa" maxlength="80" value="${esc(it.pairing || '')}"></label>` : ''}
+    ${T === 'fanfic' ? `<label>${tl('Фэндом')}<input name="fa" maxlength="80" value="${esc(it.fandom || '')}"></label><label>${tl('Пейринг')}<input name="pa" maxlength="80" value="${esc(it.pairing || '')}"></label>
+      <label>${tl('Ссылка на фанфик')}<input name="su" type="url" maxlength="500" value="${esc(it.source_url || '')}" placeholder="https://"></label>
+      <div class="pe-cover"><span>${tl('Обложка')}</span><div class="pe-cover-row"><div class="pe-cover-img" data-cvprev>${it.cover_image_url ? `<img src="${esc(thumbUrl(it.cover_image_url, 360))}" alt="">` : `<i>${tl('нет')}</i>`}</div><div class="pe-cover-btns"><label class="btn">${tl('Загрузить')}<input type="file" accept="image/*" data-cvfile hidden></label>${it.cover_image_url ? `<button type="button" class="btn" data-cvdel>${tl('Убрать')}</button>` : ''}</div></div></div>` : ''}
     <div class="pe-color"><span>${tl('Теги')}</span><div class="chips" data-etags>${[...new Set([...ALL_TAGS, ...(it.tags || [])])].map(t => `<button type="button" class="chip${(it.tags || []).includes(t) ? ' on' : ''}" data-etag="${esc(t)}">#${esc(tagName(t))}</button>`).join('')}</div></div>
     ${T === 'art' ? `<label class="sw"><input type="checkbox" name="bl"${it.is_blurred ? ' checked' : ''}><i></i><div><b>${tl('Спойлер / пазл')}</b><span>${tl('Картинка в ленте будет размытой')}</span></div></label>
       <label class="pz"${it.is_blurred ? '' : ' hidden'}>${tl('Сложность пазла')}<select name="pz">${[['none', tl('Без пазла — просто размытие')], ['easy', tl('Лёгкий')], ['x2', tl('Сложный (×2)')], ['x3', tl('Сложный (×3)')], ['x4', tl('Очень сложный (×4)')], ['choice', tl('На выбор зрителя')]].map(([v, n]) => `<option value="${v}"${(it.puzzle_difficulty || 'easy') === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
@@ -2627,6 +2630,16 @@ async function editPost(it) {
   ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); });
   if (f.bl) f.bl.onchange = () => { $('.pz', f).hidden = !f.bl.checked; };
   $('[data-etags]', f).onclick = e => { const b = e.target.closest('[data-etag]'); if (b) b.classList.toggle('on'); };
+  // обложка фанфика: undefined — не трогать, null — убрать, File — загрузить новую
+  let cover;
+  const cvFile = $('[data-cvfile]', f), cvPrev = $('[data-cvprev]', f);
+  if (cvFile) cvFile.onchange = () => {
+    const file = cvFile.files[0]; if (!file) return;
+    if (!file.type.startsWith('image/')) return toast(tl('Нужна картинка'), true);
+    if (file.size > 15 * 1024 * 1024) return toast(tl('Файл больше 15 МБ'), true);
+    cover = file; cvPrev.innerHTML = `<img src="${URL.createObjectURL(file)}" alt="">`;
+  };
+  $('[data-cvdel]', f)?.addEventListener('click', ev => { cover = null; cvPrev.innerHTML = `<i>${tl('нет')}</i>`; ev.currentTarget.remove(); });
   f.onsubmit = async e => {
     e.preventDefault();
     const hint = $('.hint', f), btn = $('button[type=submit]', f);
@@ -2634,9 +2647,16 @@ async function editPost(it) {
     if (!patch.title) { hint.textContent = tl('Добавьте название'); return; }
     if (f.d) patch.description = f.d.value.trim() || null;
     if (f.fa) { patch.fandom = f.fa.value.trim() || null; patch.pairing = f.pa.value.trim() || null; patch.age_rating = f.r18.checked ? '18+' : 'pg13'; }
+    if (f.su) {
+      const su = f.su.value.trim();
+      if (su && !/^https?:\/\//i.test(su)) { hint.textContent = tl('Ссылка должна начинаться с http:// или https://'); return; }
+      patch.source_url = su || null;
+    }
     if (f.bl) { patch.is_blurred = f.bl.checked; patch.puzzle_difficulty = f.bl.checked ? f.pz.value : 'easy'; }
     btn.disabled = true;
     try {
+      if (cover === null) patch.cover_image_url = null;
+      else if (cover) { hint.textContent = tl('Загружаю обложку…'); patch.cover_image_url = await uploadFile(cover, pct => { hint.textContent = tl('Загружаю обложку…') + ' ' + pct + '%'; }); hint.textContent = ''; }
       const r = await api(`content?id=eq.${it.id}`, { method: 'PATCH', prefer: 'return=representation', body: patch });
       if (!r?.length) throw new Error(tl('Нет прав на изменение'));
       Object.assign(it, patch); dropFeedCache();
