@@ -635,7 +635,7 @@ async function viewPost(key, root = page) {
   let media = '';
   if (it.content_type === 'video') {
     const y = ytId(src);
-    media = y ? `<iframe src="https://www.youtube.com/embed/${y}" allowfullscreen loading="lazy"></iframe>` : isOwnFile(src) || isVideoFile(src) ? (() => { const pst = videoPoster(it, key); const vu = vidUrl(src); return `<video src="${esc(vu)}"${vu !== src ? ` data-orig="${esc(src)}"` : ''} controls playsinline preload="auto"${pst ? ` poster="${esc(pst)}"` : ''}></video>`; })() : `<a class="btn" href="${esc(src)}" target="_blank" rel="noopener">${tl('Открыть видео')}</a>`;
+    media = y ? `<iframe src="https://www.youtube.com/embed/${y}" allowfullscreen loading="lazy"></iframe>` : isOwnFile(src) || isVideoFile(src) ? (() => { const pst = videoPoster(it, key); const vu = vidUrl(src); return `<video src="${esc(vu)}"${vu !== src ? ` data-orig="${esc(src)}"` : ''} controls playsinline preload="metadata"${pst ? ` poster="${esc(pst)}"` : ''}></video>`; })() : `<a class="btn" href="${esc(src)}" target="_blank" rel="noopener">${tl('Открыть видео')}</a>`;
   } else if (it.content_type === 'art') {
     const imgs = Array.isArray(it.media_items) && it.media_items.length ? it.media_items.map(m => m.url).filter(Boolean) : [src];
     media = imgs.map((u, i) => `<a class="pm-item" href="${esc(u)}" data-zoom="${i}" title="${tl('Открыть на весь экран')}"><span class="pm-bg" style="background-image:url('${esc(thumbUrl(u, 360))}')"></span>${postImg(u, i, key)}</a>`).join('');
@@ -846,7 +846,7 @@ function warmPost(key) {
   const src = it.source_url || '';
   if (!src || ytId(src) || !(isOwnFile(src) || isVideoFile(src)) || WARM.has(src)) return;
   const v = document.createElement('video');
-  v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', '');
+  v.preload = 'metadata'; v.playsInline = true; v.setAttribute('playsinline', '');
   const pst = videoPoster(it, key); if (pst) v.poster = pst;
   v.src = vidUrl(src);
   if (v.src !== src) v.dataset.orig = src;
@@ -1001,7 +1001,6 @@ function lbPrefetch(keys, i) {
       imgs.slice(0, 3).forEach(u => { if (!u) return; const im = new Image(); im.decoding = 'async'; im.src = thumbUrl(u, 1080); const bg = new Image(); bg.src = thumbUrl(u, 360); });
     } else if (it.content_type === 'video' && it.cover_image_url) { const im = new Image(); im.src = thumbUrl(it.cover_image_url, 480); }
     if (!CMT.has(it.id)) fetchComments(it.id).catch(() => {});
-    if (j === i + 1) warmPost(k);
   });
 }
 function openLightbox(key) {
