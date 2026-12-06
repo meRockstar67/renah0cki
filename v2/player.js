@@ -48,6 +48,7 @@ function enhance(v) {
         <span class="vp-time"><b class="vp-cur">0:00</b> / <span class="vp-dur">0:00</span></span>
         <span class="vp-sp"></span>
         <button type="button" class="vp-btn vp-speed" aria-label="${t('Скорость')}">1×</button>
+        <button type="button" class="vp-btn vp-q" aria-label="${t('Качество')}" hidden>720p</button>
         <button type="button" class="vp-btn vp-fs" aria-label="${t('На весь экран')}">${IC.full}</button>
       </div>
     </div>`);
@@ -194,6 +195,25 @@ function enhance(v) {
     else return;
     show();
   });
+  // качество: лёгкая версия (720p) или оригинал; выбор запоминается для всех видео
+  const qB = $('.vp-q'), light = v.getAttribute('src'), orig = v.dataset.orig;
+  if (orig && light) {
+    qB.hidden = false;
+    let hd = false;
+    const setQ = (on, keep) => {
+      hd = on;
+      qB.textContent = on ? 'HD' : '720p';
+      qB.classList.toggle('on', on);
+      qB.title = t(on ? 'Качество: оригинал' : 'Качество: 720p (быстрее грузится)');
+      const url = on ? orig : light;
+      if (v.getAttribute('src') === url) return;
+      const at = v.currentTime, play = !v.paused && !v.ended, rate = v.playbackRate;
+      v.src = url;
+      if (keep && (at || play)) v.addEventListener('loadedmetadata', () => { v.currentTime = at; v.playbackRate = rate; if (play) v.play().catch(() => {}); }, { once: true });
+    };
+    qB.addEventListener('click', () => { setQ(!hd, true); store.set('vp_q', hd ? 'hd' : ''); });
+    if (store.get('vp_q', '') === 'hd') setQ(true, false); else setQ(false, false);
+  }
   drawState();
 }
 

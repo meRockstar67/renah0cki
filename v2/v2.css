@@ -1946,8 +1946,9 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 .vp-btn { width: 36px; height: 36px; flex: none; padding: 8px !important; border-radius: 8px; color: #fff !important; transition: background .15s, color .15s; }
 .vp-btn:hover { background: rgba(255,255,255,.14) !important; }
 .vp-play { padding: 7px !important; }
-.vp-speed { width: auto; min-width: 42px; padding: 0 8px !important; font-size: 13px !important; font-weight: 700; font-variant-numeric: tabular-nums; }
-.vp-speed.on { color: var(--vp) !important; }
+.vp-speed, .vp-q { width: auto; min-width: 42px; padding: 0 8px !important; font-size: 13px !important; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vp-speed.on, .vp-q.on { color: var(--vp) !important; }
+.vp-q[hidden] { display: none; }
 .vp-time { margin-left: 6px; font-size: 13px; color: rgba(255,255,255,.75); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .vp-time b { color: #fff; font-weight: 600; }
 .vp-sp { flex: 1; }
