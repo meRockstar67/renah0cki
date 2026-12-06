@@ -411,7 +411,7 @@ function cardHtml(it) {
       ${it.description && it.content_type !== 'fanfic' ? `<p class="card-desc">${esc(it.description)}</p>` : ''}
       <div class="card-stats">
         ${it.content_type === 'fanfic' ? '' : `<span title="${tl('Просмотры')}">${I.views}${fmt(it.views)}</span>`}
-        <span class="${liked ? 'liked' : ''}" title="${tl('Лайки')}">${I.heart}${fmt(it.likes)}</span>
+        <span class="clike${liked ? ' liked' : ''}" data-clike="${esc(it.short_code || it.id)}" role="button" tabindex="0" title="${tl('Лайкнуть')}">${I.heart}${fmt(it.likes)}</span>
         ${it.content_type === 'fanfic' ? '' : `<span title="${tl('Комментарии')}">${I.comment}${fmt(it.comments_count)}</span>`}
         <time>${when(it.published_at || it.created_at)}</time>
       </div>
@@ -528,6 +528,8 @@ addEventListener('scroll', () => {
 }, { passive: true });
 
 page.addEventListener('click', e => {
+  const cl = e.target.closest('[data-clike]');
+  if (cl) { e.preventDefault(); return cardLike(cl); }
   const tab = e.target.closest('[data-tab]');
   if (tab) { FEED.tab = tab.dataset.tab; subsIds = null; return viewFeed(FEED.type); }
   if (e.target.closest('[data-filter-toggle]')) { const p = $('.filter-pop', page); p.hidden = !p.hidden; $('[data-filter-toggle]', page).classList.toggle('on', !p.hidden); return; }
@@ -651,8 +653,7 @@ async function viewPost(key, root = page) {
   S.curPost = { it, root };
   wirePostMenu(root, it);
   if (it.content_type !== 'fanfic') {
-    try { if (!sessionStorage.getItem('pv_' + it.id)) { sessionStorage.setItem('pv_' + it.id, '1'); rpc('increment_content_views', { content_id: it.id }).catch(() => {}); } }
-    catch { rpc('increment_content_views', { content_id: it.id }).catch(() => {}); }
+    countView(it);
     loadComments(it.id);
   }
   renderReact(it);
@@ -831,6 +832,35 @@ function warmPost(key) {
   WARM.set(src, v);
   if (WARM.size > 3) { const [s0, v0] = WARM.entries().next().value; WARM.delete(s0); v0.removeAttribute('src'); v0.load(); }
 }
+// просмотр засчитывается один раз: и при открытии работы, и при лайке с карточки
+// (на сервере ещё и не чаще раза в сутки от одного человека)
+function countView(it) {
+  if (it.content_type === 'fanfic') return false;
+  try { if (sessionStorage.getItem('pv_' + it.id)) return false; sessionStorage.setItem('pv_' + it.id, '1'); } catch {}
+  rpc('increment_content_views', { content_id: it.id }).catch(() => {});
+  return true;
+}
+// лайк прямо с карточки, не открывая работу
+async function cardLike(el) {
+  if (!S.uid) return login();
+  const key = el.dataset.clike, it = S.items.get(key);
+  if (!it || el.classList.contains('busy')) return;
+  el.classList.add('busy');
+  try {
+    const on = await rpc('toggle_content_like', { p_content_id: it.id });
+    it.likes = Math.max(0, (it.likes || 0) + (on ? 1 : -1));
+    if (on) S.liked.add(it.id); else S.liked.delete(it.id);
+    if (on && it.submitted_by !== S.uid && countView(it)) it.views = (it.views || 0) + 1;
+    $$(`[data-open="${CSS.escape(key)}"]`, page).forEach(c => {
+      const h = $('[data-clike]', c);
+      if (h) { h.classList.toggle('liked', !!on); h.lastChild.textContent = fmt(it.likes); if (on) { h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop'); } }
+      const vw = $('.card-stats > span:not([data-clike])', c);
+      if (vw && it.content_type !== 'fanfic') vw.lastChild.textContent = fmt(it.views);
+    });
+  } catch (er) { toast(er.message, true); }
+  el.classList.remove('busy');
+}
+page.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-clike]')) { e.preventDefault(); e.stopPropagation(); cardLike(e.target); } });
 function postImg(u, i, key) {
   const im = i === 0 && cardOf(key)?.querySelector('.card-media img');
   const low = im && im.complete && im.naturalWidth ? im.currentSrc : '';
