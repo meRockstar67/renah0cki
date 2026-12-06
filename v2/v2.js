@@ -224,9 +224,25 @@ function absorb(rows) {
   return rows;
 }
 let likesReady = null;
+const LIKED_KEY = () => 'v2liked:' + S.uid;
+function saveLiked() { if (S.uid) try { localStorage.setItem(LIKED_KEY(), JSON.stringify([...S.liked])); } catch {} }
+if (S.uid) try { (JSON.parse(localStorage.getItem(LIKED_KEY()) || '[]') || []).forEach(id => S.liked.add(id)); } catch {}
 function loadAllMyLikes() {
   if (!S.uid) return Promise.resolve();
-  return likesReady ||= api(`content_likes?user_id=eq.${S.uid}&select=content_id&order=created_at.desc&limit=5000`).then(r => r.forEach(x => S.liked.add(x.content_id))).catch(() => {});
+  return likesReady ||= api(`content_likes?user_id=eq.${S.uid}&select=content_id&order=created_at.desc&limit=5000`).then(r => {
+    // лайки, которые прямо сейчас отправляются, не трогаем — сервер про них ещё не знает
+    const pending = new Map([...likeQ.keys()].map(id => [id, S.liked.has(id)]));
+    S.liked.clear(); r.forEach(x => S.liked.add(x.content_id));
+    pending.forEach((on, id) => { if (on) S.liked.add(id); else S.liked.delete(id); });
+    saveLiked(); paintLikes();
+  }).catch(() => {});
+}
+// сердечки на уже показанных карточках — без перерисовки ленты
+function paintLikes() {
+  $$('[data-clike]', page).forEach(h => {
+    const it = S.items.get(h.dataset.clike); if (!it) return;
+    h.classList.toggle('liked', S.liked.has(it.id));
+  });
 }
 async function loadProfiles(ids, forceRoles = false) {
   const need = [...new Set(ids.filter(id => id && (!S.profiles.has(id) || (forceRoles && S.profiles.get(id)?.role === undefined))))];
@@ -239,6 +255,7 @@ async function loadMyLikes(ids) {
   if (!S.uid || !ids.length) return;
   const rows = await api(`content_likes?user_id=eq.${S.uid}&content_id=in.(${ids.join(',')})&select=content_id`).catch(() => []);
   rows.forEach(r => S.liked.add(r.content_id));
+  saveLiked();
 }
 const pname = p => p?.display_name || p?.username || tl('без имени');
 const GUEST_AVA = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Cdefs%3E%3ClinearGradient id=%22b%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%2322365c%22/%3E%3Cstop offset=%221%22 stop-color=%22%2314213a%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22f%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23cfe9ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%236cc4ff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%22100%22 height=%22100%22 fill=%22url(%23b)%22/%3E%3Ccircle cx=%2250%22 cy=%2240%22 r=%2217%22 fill=%22url(%23f)%22 opacity=%22.9%22/%3E%3Cpath d=%22M18,100 C18,76 32,64 50,64 C68,64 82,76 82,100 Z%22 fill=%22url(%23f)%22 opacity=%22.9%22/%3E%3C/svg%3E";
@@ -463,8 +480,22 @@ function animateCards(root, from = 0) {
   });
 }
 const feedEmpty = () => `<div class="empty" id="grid">${FEED.tab === 'subs' ? tl('Тут появятся посты тех, на кого вы подписаны.') : FEED.q ? tl('Ничего не найдено.') : tl('Пока пусто.')}</div>`;
+function patchGrid(grid, rows) {
+  const cards = [...grid.children].filter(c => c.matches('[data-open]'));
+  if (cards.length !== rows.length || cards.some((c, i) => c.dataset.open !== (rows[i].short_code || rows[i].id))) return false;
+  rows.forEach((it, i) => {
+    const st = $('.card-stats', cards[i]); if (!st) return;
+    const vw = $(':scope > span:not([data-clike])', st), h = $('[data-clike]', st);
+    if (vw && it.content_type !== 'fanfic') vw.lastChild.textContent = fmt(it.views);
+    if (h) { h.lastChild.textContent = fmt(it.likes); h.classList.toggle('liked', S.liked.has(it.id)); }
+    const cm = $$(':scope > span:not([data-clike])', st)[1];
+    if (cm && it.content_type !== 'fanfic') cm.lastChild.textContent = fmt(it.comments_count);
+  });
+  return true;
+}
 function renderGrid(rows) {
   const grid = $('#grid'); if (!grid) return;
+  if (rows.length && grid.querySelector('.card') && patchGrid(grid, rows)) return;
   if (!rows.length) { grid.outerHTML = feedEmpty(); return; }
   if (grid.tagName !== 'DIV' || !grid.classList.contains('grid')) return;
   const first = !grid.querySelector('.card');
@@ -837,6 +868,7 @@ function setLiked(it, on, pop) {
   const was = S.liked.has(it.id);
   if (was !== on) it.likes = Math.max(0, (it.likes || 0) + (on ? 1 : -1));
   if (on) S.liked.add(it.id); else S.liked.delete(it.id);
+  saveLiked();
   const key = it.short_code || it.id;
   $$(`[data-open="${CSS.escape(key)}"] [data-clike]`, page).forEach(h => {
     h.classList.toggle('liked', on); h.lastChild.textContent = fmt(it.likes);
