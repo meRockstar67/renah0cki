@@ -516,10 +516,15 @@ async function loadFirst() {
   } catch (e) { const g = $('#grid'); if (g) g.innerHTML = `<div class="empty">${tl('Ошибка:')} ${esc(e.message)}</div>`; }
   finally { if (key === S.feed.key) f.loading = false; }
   if (key === S.feed.key && !FEED.q) idlePrefetch();
+  if (key === S.feed.key) requestAnimationFrame(fillMore);
 }
+// большой экран: если карточки не дошли до низа экрана, сразу догружаем ещё (не ждём прокрутки)
+const needMore = () => $('#grid') && innerHeight + scrollY > document.body.scrollHeight - 1400;
+function fillMore() { if (needMore()) loadMore(); }
+addEventListener('resize', () => { clearTimeout(fillMore.t); fillMore.t = setTimeout(fillMore, 200); }, { passive: true });
 async function loadMore() {
   const f = S.feed; if (f.loading || f.done || !f.items.length) return;
-  f.loading = true; const key = f.key;
+  f.loading = true; const key = f.key; let added = false;
   try {
     const rows = absorb(await feedQuery(f.items.length));
     if (key !== S.feed.key) return;
@@ -527,8 +532,10 @@ async function loadMore() {
     const grid = $('#grid'); if (!grid) return;
     const tmp = document.createElement('div'); tmp.innerHTML = rows.map(cardHtml).join('');
     wireLazy(tmp); const n0 = grid.children.length; grid.append(...tmp.children); animateCards(grid, n0);
+    added = rows.length > 0;
   } catch {}
   finally { if (key === S.feed.key) f.loading = false; }
+  if (added && key === S.feed.key) requestAnimationFrame(fillMore);
 }
 const lazyIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
   if (!e.isIntersecting) return;
