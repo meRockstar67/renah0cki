@@ -42,12 +42,13 @@
   .al[data-layout="left"] .al-body { align-items: flex-start; }
   .al[data-layout="none"] .al-img-wrap { display: none; }
 
-  .al-img-wrap { flex: none; display: grid; place-items: center; }
+  .al-img-wrap { flex: none; display: grid; place-items: center; translate: var(--al-ix, 0px) var(--al-iy, 0px); }
   .coin { width: var(--al-isz); height: var(--al-isz); object-fit: contain; border-radius: 14px;
-    filter: drop-shadow(0 8px 20px var(--al-glow-hi));
+    filter: drop-shadow(0 8px 20px var(--al-img-glow, var(--al-glow-hi)));
     animation: bob 1.9s ease-in-out infinite; }
   @keyframes bob { 50% { transform: translateY(-6px) rotate(-3deg); } }
   /* анимация картинки — своя у каждой вариации */
+  .coin.no-glow { filter: none; }
   .coin[data-ia="none"]  { animation: none; }
   .coin[data-ia="pulse"] { animation: iaPulse 1.2s ease-in-out infinite; }
   .coin[data-ia="spin"]  { animation: iaSpin 3s linear infinite; }
@@ -164,7 +165,7 @@
     const top = ok.filter(v => score(v) === best);
     return top[Math.floor(Math.random() * top.length)];
   }
-  const VAR_KEYS = ['theme', 'anim', 'layout', 'accent', 'text_color', 'bg_color', 'bg_alpha', 'font', 'head_size', 'msg_size', 'img_size', 'img_anim', 'volume', 'head_tpl', 'text_delay', 'text_dur'];
+  const VAR_KEYS = ['theme', 'anim', 'layout', 'accent', 'text_color', 'bg_color', 'bg_alpha', 'font', 'head_size', 'msg_size', 'img_size', 'img_anim', 'img_x', 'img_y', 'img_glow', 'volume', 'head_tpl', 'text_delay', 'text_dur'];
   function withVariation(v) {
     if (!v) return base;
     const c = { ...base, _v: v };
@@ -212,6 +213,12 @@
         ? TW_SVG
         : (/^https:\/\//i.test(cfg.image_url || '') ? cfg.image_url : DEFAULT_IMG);
     if (img.src !== src) img.src = src;
+    // положение картинки (сдвиг в px) и свечение: 'off' — без свечения, #цвет — своё, иначе цвет акцента
+    r.setProperty('--al-ix', Math.max(-600, Math.min(600, +cfg.img_x || 0)) + 'px');
+    r.setProperty('--al-iy', Math.max(-600, Math.min(600, +cfg.img_y || 0)) + 'px');
+    img.classList.toggle('no-glow', cfg.img_glow === 'off');
+    if (/^#[0-9a-f]{6}$/i.test(cfg.img_glow || '')) r.setProperty('--al-img-glow', hexToRgba(cfg.img_glow, 0.7));
+    else r.removeProperty('--al-img-glow');
     img.dataset.ia = ['bob', 'none', 'pulse', 'spin', 'shake', 'float', 'swing', 'jump'].includes(cfg.img_anim) ? cfg.img_anim : 'bob';
   }
 

@@ -180,7 +180,7 @@ select.in { cursor: pointer; }
 .al[data-layout="left"] { flex-direction: row; text-align: left; gap: 18px; padding: 16px 22px; }
 .al[data-layout="left"] .al-body { align-items: flex-start; }
 .al[data-layout="none"] .al-img-wrap { display: none; }
-.al-img-wrap { flex: none; display: grid; place-items: center; }
+.al-img-wrap { flex: none; display: grid; place-items: center; translate: var(--al-ix, 0px) var(--al-iy, 0px); }
 .coin { width: var(--al-isz); height: var(--al-isz); object-fit: contain; border-radius: 12px;
   filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--al-accent) 55%, transparent));
   animation: bob 1.9s ease-in-out infinite; }
@@ -354,3 +354,10 @@ select.in { cursor: pointer; }
 #prevBody { transition: opacity .3s ease; }
 #prevBody.txt-off { opacity: 0; }
 .var-ed-main .var-tabs button { padding: 0 10px; font-size: 11.5px; letter-spacing: .02em; }
+/* превью: картинку можно тащить мышкой; свечение отключается / красится */
+#prevAl .al-img-wrap { cursor: grab; touch-action: none; position: relative; z-index: 2; }
+#prevAl .al-img-wrap.dragging { cursor: grabbing; }
+#prevAl .al-img-wrap.dragging .coin { animation-play-state: paused; outline: 2px dashed rgba(255, 255, 255, .55); outline-offset: 4px; }
+#prevImg { filter: drop-shadow(0 8px 20px var(--al-img-glow, var(--al-accent))); }
+#prevImg.no-glow { filter: none; }
+.stage { overflow: hidden; }

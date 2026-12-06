@@ -391,6 +391,7 @@ function vSyncUi() {
   f.accent.disabled = !f.accent_on.checked;
   f.text_color.disabled = !f.text_on.checked;
   f.bg_color.disabled = !f.bg_on.checked;
+  f.img_glow_color.disabled = f.img_glow_mode.value !== 'color';
   f.image_url.disabled = f.img_none.checked;
   f.sound_url.disabled = f.snd_off.checked;
   const url = f.img_none.checked ? '' : f.image_url.value.trim();
@@ -407,6 +408,7 @@ function defAsVar() {
     theme: a.theme, anim: a.anim, layout: a.layout === 'none' ? 'top' : a.layout, font: a.font,
     accent: a.accent, text_color: a.text_color, bg_color: a.bg_color, bg_alpha: a.bg_alpha,
     image_url: a.layout === 'none' ? 'none' : (a.image_url || ''), img_size: a.img_size ?? 92, img_anim: a.img_anim || 'bob',
+    img_x: a.img_x || 0, img_y: a.img_y || 0, img_glow: a.img_glow || 'accent',
     sound_url: a.sound === false ? 'off' : (a.sound_url || ''), volume: a.volume ?? 75,
     tts: a.tts === false ? 'off' : 'on', head_tpl: a.head_tpl || '', head_size: a.head_size ?? 34, msg_size: a.msg_size ?? 20,
   };
@@ -441,6 +443,10 @@ function openVar(id, group, quiet = false) {
   f.tts.value = v.tts || '';
   f.head_tpl.value = v.head_tpl || '';
   f.img_anim.value = v.img_anim || '';
+  f.img_x.value = v.img_x ?? 0; f.img_y.value = v.img_y ?? 0;
+  const gl = v.img_glow || '';
+  f.img_glow_mode.value = /^#/.test(gl) ? 'color' : gl;
+  if (/^#[0-9a-f]{6}$/i.test(gl)) f.img_glow_color.value = gl;
   f.classList.toggle('is-def', isDef);
   // у «по умолчанию» нет варианта «как в по умолчанию» и галочек «свой»
   f.querySelectorAll('select option[value=""]').forEach(o => { o.hidden = o.disabled = isDef; });
@@ -492,6 +498,8 @@ function readVar() {
   if (Number(f.volume.value) !== Number(S.alert.volume ?? 75)) v.volume = num(f.volume.value, 0, 100);
   if (f.tts.value) v.tts = f.tts.value;
   if (f.img_anim.value) v.img_anim = f.img_anim.value;
+  v.img_x = num(f.img_x.value, -600, 600); v.img_y = num(f.img_y.value, -600, 600);
+  if (f.img_glow_mode.value) v.img_glow = f.img_glow_mode.value === 'color' ? f.img_glow_color.value : f.img_glow_mode.value;
   const tpl = f.head_tpl.value.trim().slice(0, 120); if (tpl) v.head_tpl = tpl;
   return v;
 }
@@ -510,6 +518,8 @@ function readDef() {
   a.dn_image_url = f.dn_image_url.value.trim();
   a.img_size = num(f.img_size.value, 48, 240, 92);
   a.img_anim = f.img_anim.value || 'bob';
+  a.img_x = num(f.img_x.value, -600, 600, 0); a.img_y = num(f.img_y.value, -600, 600, 0);
+  a.img_glow = f.img_glow_mode.value === 'color' ? f.img_glow_color.value : (f.img_glow_mode.value || 'accent');
   a.sound = !f.snd_off.checked; a.sound_url = f.sound_url.value.trim(); a.sound_preset = f.sound_preset.value;
   a.volume = num(f.volume.value, 0, 100, 75);
   a.tts = f.tts.value !== 'off';
@@ -521,7 +531,7 @@ function readDef() {
 
 /* ---------- превью: показывает именно тот донат, который сейчас настраивается ---------- */
 const PREV_FONTS = FONTS;
-const VAR_KEYS = ['theme', 'anim', 'layout', 'accent', 'text_color', 'bg_color', 'bg_alpha', 'font', 'head_size', 'msg_size', 'img_size', 'img_anim', 'volume', 'head_tpl', 'text_delay', 'text_dur'];
+const VAR_KEYS = ['theme', 'anim', 'layout', 'accent', 'text_color', 'bg_color', 'bg_alpha', 'font', 'head_size', 'msg_size', 'img_size', 'img_anim', 'img_x', 'img_y', 'img_glow', 'volume', 'head_tpl', 'text_delay', 'text_dur'];
 function mergedCfg() {
   const f = vForm();
   if (f.classList.contains('is-def')) return { cfg: readDef(), v: null };
@@ -562,6 +572,10 @@ function drawPreview(play = false) {
     : kind === 'dn' ? (https(c.dn_image_url) ? c.dn_image_url : DN_SVG) : (https(c.image_url) ? c.image_url : DEFAULT_IMG);
   if ($('#prevImg').src !== src) $('#prevImg').src = src;
   $('#prevImg').dataset.ia = c.img_anim || 'bob';
+  r.setProperty('--al-ix', (+c.img_x || 0) + 'px');
+  r.setProperty('--al-iy', (+c.img_y || 0) + 'px');
+  $('#prevImg').classList.toggle('no-glow', c.img_glow === 'off');
+  if (/^#[0-9a-f]{6}$/i.test(c.img_glow || '')) r.setProperty('--al-img-glow', hexToRgba(c.img_glow, 0.7)); else r.removeProperty('--al-img-glow');
   // заголовок по шаблону
   const h = $('#prevH'); h.innerHTML = '';
   const tpl = (c.head_tpl || '').trim() || '{username} — {amount}';
@@ -604,6 +618,29 @@ $('#varEd').addEventListener('input', e => {
 });
 $('#varEd').addEventListener('change', () => { vSyncUi(); drawPreview(); });
 $('#replayBtn').addEventListener('click', () => drawPreview(true));
+$('#vPosReset').addEventListener('click', () => { const f = vForm(); f.img_x.value = 0; f.img_y.value = 0; vSyncUi(); drawPreview(); });
+{
+  const wrap = $('#prevAl .al-img-wrap');
+  let drag = null;
+  wrap.addEventListener('pointerdown', e => {
+    if (vForm().hidden) return;
+    e.preventDefault();
+    const f = vForm();
+    drag = { x: e.clientX, y: e.clientY, ox: +f.img_x.value || 0, oy: +f.img_y.value || 0 };
+    wrap.setPointerCapture(e.pointerId);
+    wrap.classList.add('dragging');
+  });
+  wrap.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const f = vForm(), clamp = n => Math.max(-600, Math.min(600, Math.round(n)));
+    f.img_x.value = clamp(drag.ox + e.clientX - drag.x);
+    f.img_y.value = clamp(drag.oy + e.clientY - drag.y);
+    drawPreview();
+  });
+  const end = () => { if (!drag) return; drag = null; wrap.classList.remove('dragging'); vSyncUi(); };
+  wrap.addEventListener('pointerup', end);
+  wrap.addEventListener('pointercancel', end);
+}
 document.querySelectorAll('.var-tabs [data-vt]').forEach(b => b.addEventListener('click', () => vTab(b.dataset.vt)));
 $('#varClose').addEventListener('click', closeVar);
 $('#varEd').addEventListener('submit', async e => {

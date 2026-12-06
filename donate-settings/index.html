@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@600;700;800;900&family=Russo+One&family=Spectral:wght@600;700;800&family=Unbounded:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="/donate-settings/settings.css?v=20261206vb">
-<script src="/donate-settings/settings.js?v=20261206vb" defer></script>
+<link rel="stylesheet" href="/donate-settings/settings.css?v=20261206vc">
+<script src="/donate-settings/settings.js?v=20261206vc" defer></script>
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -249,6 +249,25 @@
           </div>
           <div class="vrow defonly"><span>Картинка для Donatello</span>
             <div class="row"><input class="in grow" name="dn_image_url" placeholder="https://… (пусто — значок Donatello)"><label class="btn sm">Загрузить<input type="file" data-up="dn_image_url" accept="image/*,.avif,.webp,.gif" hidden></label></div>
+          </div>
+          <div class="vrow"><span>Положение картинки</span>
+            <div class="row">
+              <label class="in-unit sm"><input class="in" name="img_x" type="number" min="-600" max="600" step="1"><b>X</b></label>
+              <label class="in-unit sm"><input class="in" name="img_y" type="number" min="-600" max="600" step="1"><b>Y</b></label>
+              <button type="button" class="btn sm ghost" id="vPosReset">По центру</button>
+            </div>
+          </div>
+          <p class="muted tiny">Или перетащи картинку мышкой прямо в превью справа.</p>
+          <div class="vrow"><span>Свечение картинки</span>
+            <div class="row">
+              <select class="in" name="img_glow_mode" style="max-width:240px">
+                <option value="">Как в «по умолчанию»</option>
+                <option value="accent">Цвета акцента</option>
+                <option value="color">Свой цвет</option>
+                <option value="off">Выключено</option>
+              </select>
+              <input type="color" name="img_glow_color" class="clr" value="#ffb020">
+            </div>
           </div>
           <div class="vrow"><span>Размер картинки</span>
             <div class="rng"><input class="range" type="range" name="img_size" min="0" max="240" step="2"><label class="in-unit sm"><input class="in" type="number" min="0" max="240" data-mirror="img_size"><b>px</b></label></div>
