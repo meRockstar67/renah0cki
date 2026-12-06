@@ -4075,20 +4075,26 @@ async function loadAdvent() {
   drawAdventChip();
   return ADV;
 }
+// адвент по датам: сегодня открывается подарок с номером = число декабря; пропущенные — серые
+const advToday = st => st.today_step ?? (st.claimed + 1);
+const advGot = (r, st) => r.got ?? (r.step <= st.claimed);
+const advLeftGifts = st => (st.rewards || []).some(r => r.step === advToday(st) && !advGot(r, st));
 function drawAdventChip() {
   const c = $('#adventChip'); if (!c) return;
   c.hidden = !ADV;
   if (!ADV) return;
-  c.classList.toggle('ready', !!ADV.active && !ADV.claimed_today && ADV.claimed < 31);
+  c.classList.toggle('ready', !!ADV.active && !ADV.claimed_today && advLeftGifts(ADV));
   $('#adventVal').textContent = ADV.guest ? '' : `${ADV.claimed}/31`;
   $('#topExtra').hidden = false;
 }
 const ADV_SIZE = { 3: 'w', 4: 'w', 6: 't', 7: 'w', 9: 't', 12: 'w', 13: 't', 14: 't', 15: 'b', 18: 't', 20: 't', 23: 'w', 24: 'w', 25: 't', 27: 'w', 30: 'w', 31: 'bn' };
 function advCellHtml(r, st, eq) {
-  const done = r.step <= st.claimed, next = r.step === st.claimed + 1;
+  const T = advToday(st), done = advGot(r, st), next = !done && r.step === T;
   const can = next && st.active && !st.claimed_today;
+  const missed = !done && r.step < T && !st.guest;
   const sz = ADV_SIZE[r.step] ? ' s-' + ADV_SIZE[r.step] : '';
-  const cls = `adv-cell${sz}${done ? ' done' : ''}${next ? ' next' : ''}${can ? ' can' : ''}`;
+  const cls = `adv-cell${sz}${done ? ' done' : ''}${next ? ' next' : ''}${can ? ' can' : ''}${missed ? ' missed' : ''}`;
+  if (missed) return `<div class="${cls} wrap" title="${esc(tl('Подарок №{0} пропущен', {0: r.step}))}"><b>${r.step}</b><span class="adv-bow">🎀</span><small class="adv-miss">${tl('пропущен')}</small></div>`;
   if (!done) return `<div class="${cls} wrap${r.item ? ' special' : ''}" title="${esc(tl('Подарок №{0}', {0: r.step}))}"><b>${r.step}</b><span class="adv-bow">🎀</span></div>`;
   const it = r.item ? SHOP_ITEMS.get(r.item) : null, title = esc(it?.title || '');
   const me = S.me || { id: S.uid };
@@ -4194,7 +4200,8 @@ async function viewAdvent() {
   if (!ADV) { page.innerHTML = `<div class="empty">${tl('Адвент-календарь пока недоступен.')}</div>`; return; }
   const draw = fresh => {
     const st = ADV, rw = st.rewards || [];
-    const earned = rw.filter(r => r.step <= st.claimed).reduce((a, r) => a + r.coins, 0);
+    const earned = rw.filter(r => advGot(r, st)).reduce((a, r) => a + r.coins, 0);
+    const T = advToday(st), todayR = rw.find(r => r.step === T);
     const eq = EQ.get(S.uid) || {};
     const btn = !st.active
       ? `<button type="button" class="btn" disabled>${tl('Календарь откроется 1 декабря')}</button>`
@@ -4202,9 +4209,9 @@ async function viewAdvent() {
         ? `<button type="button" class="btn accent adv-claim" data-login>🎁 ${tl('Войти и забрать подарок')}</button>`
       : st.claimed >= 31
         ? `<button type="button" class="btn eq-on" disabled>${tl('Все подарки собраны ✓')}</button>`
-        : st.claimed_today
-          ? `<button type="button" class="btn" disabled>${tl('Следующий подарок — завтра')}</button>`
-          : rw[st.claimed]?.choice
+        : st.claimed_today || !todayR || advGot(todayR, st)
+          ? `<button type="button" class="btn" disabled>${T >= 31 ? tl('Адвент закончился') : tl('Следующий подарок — завтра')}</button>`
+          : todayR.choice
             ? `<div class="adv-choice"><span>${tl('Подарок дня — выбирай:')}</span><button type="button" class="btn accent adv-claim" data-advch="10">+10 <img src="${COIN}" alt=""></button><button type="button" class="btn adv-claim adv-minus" data-advch="-10">−10 <img src="${COIN}" alt=""></button></div>`
             : `<button type="button" class="btn accent adv-claim" id="advClaim">🎁 ${tl('Забрать подарок дня')}</button>`;
     page.innerHTML = `<div class="adv">
@@ -4219,7 +4226,7 @@ async function viewAdvent() {
       </section>
       ${advRaffleHtml()}
       <div class="adv-grid">${rw.map(r => advCellHtml(r, st, eq)).join('')}</div>
-      <p class="rules-foot">${tl('Один подарок в день, день считается по Киеву. Пропущенный день не сгорает: зайдёте — получите следующий подарок по порядку. Самый большой подарок, №31, достанется тем, кто заходил все 31 день.')}</p>
+      <p class="rules-foot">${tl('Один подарок в день, день считается по Киеву. Каждое число декабря открывается подарок с этим номером: 7 декабря — подарок №7. Не зашли в какой-то день — его подарок сгорает и остаётся серым.')}</p>
     </div>`;
     if (fresh) $(`.adv-cell:nth-child(${fresh})`, page)?.classList.add('pop');
     clearInterval(advTimer);
@@ -4237,7 +4244,9 @@ async function viewAdvent() {
         try {
           const res = await rpc('advent_claim', cb.dataset.advch ? { p_choice: +cb.dataset.advch } : {});
           if (res?.balance != null) setBalance(res.balance);
-          ADV.claimed = res.step; ADV.claimed_today = true;
+          ADV.claimed = (ADV.claimed || 0) + 1; ADV.claimed_today = true;
+          const gr = (ADV.rewards || []).find(x => x.step === res.step);
+          if (gr) { gr.got = true; if (res.coins != null) gr.coins = res.coins; if (res.choice != null) gr.chose = res.choice; }
           drawAdventChip();
           const it = res.item ? SHOP_ITEMS.get(res.item) : null;
           if (res.coupon) ADV.coupons = await rpc('my_coupons').catch(() => []);

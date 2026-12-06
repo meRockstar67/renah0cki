@@ -1979,3 +1979,9 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 .card-stats .clike.pop svg { animation: heartPop .5s var(--spring); }
 .card-stats .clike.busy { opacity: .6; pointer-events: none; }
 .card-stats .clike:focus-visible { outline: 2px solid #ff6b8a; outline-offset: 1px; }
+
+/* адвент по датам: пропущенный день — серый, забрать нельзя */
+.adv-cell.wrap.missed { filter: grayscale(1) brightness(.55); opacity: .75; animation: none; cursor: default; box-shadow: none; }
+.adv-cell.wrap.missed::after { display: none; }
+.adv-miss { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px #000; }
+@media (max-width: 700px) { .adv-miss { font-size: 8px; bottom: 3px; } }
