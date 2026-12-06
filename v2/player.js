@@ -195,7 +195,7 @@ function enhance(v) {
     else return;
     show();
   });
-  // качество: лёгкая версия (720p) или оригинал; выбор запоминается для всех видео
+  // качество: лёгкая версия (720p) или оригинал
   const qB = $('.vp-q'), light = v.getAttribute('src'), orig = v.dataset.orig;
   if (orig && light) {
     qB.hidden = false;
@@ -211,8 +211,9 @@ function enhance(v) {
       v.src = url;
       if (keep && (at || play)) v.addEventListener('loadedmetadata', () => { v.currentTime = at; v.playbackRate = rate; if (play) v.play().catch(() => {}); }, { once: true });
     };
-    qB.addEventListener('click', () => { setQ(!hd, true); store.set('vp_q', hd ? 'hd' : ''); });
-    if (store.get('vp_q', '') === 'hd') setQ(true, false); else setQ(false, false);
+    // каждое видео открывается в лёгкой версии; HD — только по кнопке, для этого видео
+    qB.addEventListener('click', () => setQ(!hd, true));
+    setQ(false, false);
   }
   drawState();
 }
