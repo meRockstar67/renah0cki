@@ -69,7 +69,7 @@ function enhance(v) {
   const toggle = () => { if (v.paused || v.ended) v.play().catch(() => {}); else v.pause(); };
   const drawTime = () => {
     const d = v.duration || 0, p = d ? v.currentTime / d : 0;
-    done.style.width = knob.style.left = p * 100 + '%';
+    if (!raf || w.classList.contains('drag') || v.seeking) done.style.width = knob.style.left = p * 100 + '%';   // во время игры шкалу двигает loop
     $('.vp-cur').textContent = fmt(v.currentTime);
     if (v.buffered.length && d) buf.style.width = v.buffered.end(v.buffered.length - 1) / d * 100 + '%';
   };
@@ -86,6 +86,25 @@ function enhance(v) {
   const show = () => { w.classList.add('ui'); clearTimeout(hideT); if (!v.paused) hideSoon(); };
   const hideSoon = () => { clearTimeout(hideT); hideT = setTimeout(() => { if (!v.paused && !w.classList.contains('drag')) w.classList.remove('ui'); }, 2500); };
 
+  // шкала двигается каждый кадр, а не рывками по timeupdate (~4 раза в секунду)
+  let raf = 0;
+  // currentTime у браузера меняется с частотой кадров видео (~30/с), поэтому между его
+  // обновлениями досчитываем время сами — линия едет ровно на любом экране
+  let baseT = -1, baseAt = 0, shown = 0;
+  const loop = () => {
+    const now = performance.now(), d = v.duration || 0;
+    if (v.currentTime !== baseT) { baseT = v.currentTime; baseAt = now; }
+    if (d && !w.classList.contains('drag') && !v.seeking) {
+      let est = Math.min(d, baseT + (now - baseAt) / 1000 * v.playbackRate);
+      // мелкие поправки назад не показываем (линия не дёргается), большие — это перемотка
+      if (est < shown && shown - est < 0.25) est = shown;
+      shown = est;
+      done.style.width = knob.style.left = est / d * 100 + '%';
+    }
+    raf = v.paused || v.ended ? 0 : requestAnimationFrame(loop);
+  };
+  v.addEventListener('playing', () => { if (!raf) raf = requestAnimationFrame(loop); });
+  v.addEventListener('seeked', () => { shown = v.currentTime; baseT = -1; });
   v.addEventListener('play', drawState);
   v.addEventListener('pause', drawState);
   v.addEventListener('ended', drawState);
