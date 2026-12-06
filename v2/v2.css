@@ -1929,14 +1929,14 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 .vp.ui .vp-bar, .vp.paused .vp-bar { opacity: 1; transform: none; pointer-events: auto; transition-duration: .25s; }
 
 /* шкала: голубая — просмотрено, светлая — загружено */
-.vp-prog { position: relative; height: 16px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
-.vp-track { position: relative; width: 100%; height: 4px; border-radius: 4px; background: rgba(255,255,255,.22); overflow: hidden; transition: height .15s; }
+.vp-prog { position: relative; height: 18px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+.vp-track { position: relative; width: 100%; height: 6px; border-radius: 6px; background: rgba(255,255,255,.22); overflow: hidden; transition: height .15s; }
 .vp-buf, .vp-done { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: inherit; }
 .vp-buf { background: rgba(255,255,255,.32); }
 .vp-done { background: linear-gradient(90deg, #2f8fff, var(--vp)); box-shadow: 0 0 10px rgba(62,166,255,.6); }
 .vp-knob { position: absolute; top: 50%; left: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--vp), 0 2px 6px rgba(0,0,0,.5);
   transform: scale(0); transition: transform .15s; pointer-events: none; }
-.vp-prog:hover .vp-track, .vp.drag .vp-track { height: 6px; }
+.vp-prog:hover .vp-track, .vp.drag .vp-track { height: 8px; }
 .vp-prog:hover .vp-knob, .vp.drag .vp-knob { transform: scale(1); }
 .vp-tip { position: absolute; bottom: 20px; left: 0; transform: translateX(-50%); padding: 3px 7px; border-radius: 6px; background: rgba(10,16,28,.9); color: #fff; font-size: 12px; font-weight: 600;
   font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; transition: opacity .15s; pointer-events: none; }
