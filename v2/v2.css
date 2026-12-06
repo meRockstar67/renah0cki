@@ -1896,3 +1896,75 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 .pe-cover-btns label.btn { cursor: pointer; }
 .fic-cover { margin: 4px 0 14px; }
 .fic-cover img { display: block; max-width: min(100%, 320px); max-height: 420px; border-radius: 12px; border: 1px solid var(--border); object-fit: cover; }
+
+/* ===== свой видеоплеер (player.js) ===== */
+.vp { --vp: #3ea6ff; position: relative; display: block; width: fit-content; max-width: 100%; margin: 0 auto; line-height: 0; background: #000; outline: none; overflow: hidden; border-radius: inherit; -webkit-tap-highlight-color: transparent; }
+.vp > video { display: block; max-width: 100%; cursor: pointer; }
+.vp:not(.ui):not(.paused) { cursor: none; }
+.vp:not(.ui):not(.paused) > video { cursor: none; }
+.vp:focus-visible { box-shadow: inset 0 0 0 2px var(--vp); }
+.vp.fs { width: 100%; height: 100%; display: grid; place-items: center; border-radius: 0; }
+.vp.fs > video { width: 100%; height: 100%; max-height: none; object-fit: contain; }
+.vp button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.vp svg { width: 100%; height: 100%; display: block; }
+
+/* большая кнопка по центру, пока пауза */
+.vp-big { position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; padding: 19px 17px 19px 21px !important; border-radius: 50%; color: #fff !important;
+  background: rgba(10, 16, 28, .55) !important; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 0 0 1.5px rgba(255,255,255,.18), 0 8px 28px rgba(0,0,0,.45);
+  transition: transform .2s, opacity .2s, background .2s; z-index: 2; }
+.vp-big:hover { background: var(--vp) !important; transform: scale(1.08); }
+.vp:not(.paused) .vp-big { opacity: 0; transform: scale(.7); pointer-events: none; }
+
+/* загрузка */
+.vp-spin { position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; border-radius: 50%; border: 3px solid rgba(255,255,255,.2); border-top-color: var(--vp);
+  animation: vp-spin .8s linear infinite; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.vp.wait:not(.paused) .vp-spin { opacity: 1; }
+@keyframes vp-spin { to { transform: rotate(360deg); } }
+
+/* нижняя панель */
+.vp-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 12px 8px; line-height: 1.2; color: #fff; z-index: 3;
+  background: linear-gradient(transparent, rgba(0,0,0,.35) 40%, rgba(0,0,0,.78)); opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; pointer-events: none; }
+.vp.ui .vp-bar, .vp.paused .vp-bar, .vp:focus-within .vp-bar { opacity: 1; transform: none; pointer-events: auto; }
+
+/* шкала: голубая — просмотрено, светлая — загружено */
+.vp-prog { position: relative; height: 16px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+.vp-track { position: relative; width: 100%; height: 4px; border-radius: 4px; background: rgba(255,255,255,.22); overflow: hidden; transition: height .15s; }
+.vp-buf, .vp-done { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: inherit; }
+.vp-buf { background: rgba(255,255,255,.32); }
+.vp-done { background: linear-gradient(90deg, #2f8fff, var(--vp)); box-shadow: 0 0 10px rgba(62,166,255,.6); }
+.vp-knob { position: absolute; top: 50%; left: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--vp), 0 2px 6px rgba(0,0,0,.5);
+  transform: scale(0); transition: transform .15s; pointer-events: none; }
+.vp-prog:hover .vp-track, .vp.drag .vp-track { height: 6px; }
+.vp-prog:hover .vp-knob, .vp.drag .vp-knob { transform: scale(1); }
+.vp-tip { position: absolute; bottom: 20px; left: 0; transform: translateX(-50%); padding: 3px 7px; border-radius: 6px; background: rgba(10,16,28,.9); color: #fff; font-size: 12px; font-weight: 600;
+  font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.vp-prog:hover .vp-tip, .vp.drag .vp-tip { opacity: 1; }
+
+.vp-row { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+.vp-btn { width: 36px; height: 36px; flex: none; padding: 8px !important; border-radius: 8px; color: #fff !important; transition: background .15s, color .15s; }
+.vp-btn:hover { background: rgba(255,255,255,.14) !important; }
+.vp-play { padding: 7px !important; }
+.vp-speed { width: auto; min-width: 42px; padding: 0 8px !important; font-size: 13px !important; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vp-speed.on { color: var(--vp) !important; }
+.vp-time { margin-left: 6px; font-size: 13px; color: rgba(255,255,255,.75); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vp-time b { color: #fff; font-weight: 600; }
+.vp-sp { flex: 1; }
+
+/* громкость: ползунок выезжает при наведении */
+.vp-volw { display: flex; align-items: center; }
+.vp-vol { --p: 100%; -webkit-appearance: none; appearance: none; width: 0; height: 4px; margin: 0; border-radius: 4px; opacity: 0; cursor: pointer; background: linear-gradient(90deg, #fff var(--p), rgba(255,255,255,.25) var(--p));
+  transition: width .2s, opacity .2s, margin .2s; }
+.vp-volw:hover .vp-vol, .vp-vol:focus-visible { width: 74px; opacity: 1; margin: 0 6px 0 2px; }
+.vp-vol::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 0; }
+.vp-vol::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 0; }
+.vp-vol::-moz-range-track { background: transparent; }
+
+@media (hover: none) {
+  .vp-volw .vp-vol { display: none; }
+  .vp-knob { transform: scale(1); width: 12px; height: 12px; margin: -6px 0 0 -6px; }
+}
+@media (max-width: 520px) {
+  .vp-bar { padding: 22px 6px 4px; }
+  .vp-btn { width: 34px; height: 34px; }
+  .vp-big { width: 58px; height: 58px; margin: -29px 0 0 -29px; padding: 16px 14px 16px 18px !important; }
+}
