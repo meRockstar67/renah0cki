@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@600;700;800;900&family=Russo+One&family=Spectral:wght@600;700;800&family=Unbounded:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="/donate-settings/settings.css?v=20261125cl">
-<script src="/donate-settings/settings.js?v=20261201el" defer></script>
+<link rel="stylesheet" href="/donate-settings/settings.css?v=20261206va">
+<script src="/donate-settings/settings.js?v=20261206va" defer></script>
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -150,6 +150,154 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="card var-card" id="varBox" hidden>
+      <div class="sec-head">
+        <div>
+          <h2>Вариации алерта</h2>
+          <p class="muted tiny">Свой вид, картинка, звук и текст для доната по сумме — как в DonationAlerts. Сумма считается в рублях: 1 пузокоин = 1 ₽, гривны и доллары — по курсу аукциона. Если подходит несколько вариаций — берётся точное совпадение, потом с самым большим порогом. Не подошла ни одна — показывается «Вариация по умолчанию» (общие настройки ниже).</p>
+        </div>
+        <button type="button" class="btn sm ghost" id="varAddGroup">+ Группа</button>
+      </div>
+      <div id="varGroups"></div>
+
+      <form class="var-ed" id="varEd" hidden autocomplete="off">
+        <div class="var-tabs" role="tablist">
+          <button type="button" data-vt="main" class="on">⚙ Основные</button>
+          <button type="button" data-vt="look">▣ Вид</button>
+          <button type="button" data-vt="img">🖼 Изображение</button>
+          <button type="button" data-vt="snd">♫ Звук</button>
+          <button type="button" data-vt="txt">T Текст</button>
+          <button type="button" data-vt="more">▦ Дополнительно</button>
+        </div>
+
+        <div class="var-pane" data-vp="main">
+          <label class="vrow"><span>Название вариации</span><input class="in" name="name" maxlength="40" placeholder="Например: 25"></label>
+          <label class="vrow"><span>Группа вариации</span><select class="in" name="group"></select></label>
+          <div class="vrow"><span>Статус</span>
+            <label class="sw"><span class="sw-l">Отключено</span><input type="checkbox" name="on"><i></i><span class="sw-r">Включено</span></label>
+          </div>
+          <label class="vrow"><span>Тип оповещений</span>
+            <select class="in" name="src">
+              <option value="all">Все донаты</option>
+              <option value="coin">Пузокоины (сайт)</option>
+              <option value="da">DonationAlerts</option>
+              <option value="dn">Donatello</option>
+            </select>
+          </label>
+          <div class="vrow"><span>Условие вариации</span>
+            <div class="row grow">
+              <select class="in" name="cond">
+                <option value="gte">Сумма больше или равна чем</option>
+                <option value="eq">Сумма равна</option>
+                <option value="range">Сумма от … до …</option>
+              </select>
+              <label class="in-unit"><input class="in" name="amount" type="number" min="0" step="any" inputmode="decimal"><b>₽</b></label>
+              <label class="in-unit" id="vAmt2"><input class="in" name="amount2" type="number" min="0" step="any" inputmode="decimal" placeholder="до"><b>₽</b></label>
+            </div>
+          </div>
+          <div class="vrow"><span>Длительность оповещения</span>
+            <div class="rng"><input class="range" type="range" name="duration" min="0" max="60" step="1"><label class="in-unit sm"><input class="in" type="number" min="0" max="300" data-mirror="duration"><b>сек.</b></label></div>
+          </div>
+          <div class="vrow"><span>Задержка отображения текста</span>
+            <div class="rng"><input class="range" type="range" name="text_delay" min="0" max="30" step="1"><label class="in-unit sm"><input class="in" type="number" min="0" max="60" data-mirror="text_delay"><b>сек.</b></label></div>
+          </div>
+          <div class="vrow"><span>Длительность отображения текста</span>
+            <div class="rng"><input class="range" type="range" name="text_dur" min="0" max="60" step="1"><label class="in-unit sm"><input class="in" type="number" min="0" max="300" data-mirror="text_dur"><b>сек.</b></label></div>
+          </div>
+          <p class="muted tiny">Длительность 0 — как в общих настройках. Длительность текста 0 — текст виден до конца алерта.</p>
+        </div>
+
+        <div class="var-pane" data-vp="look" hidden>
+          <label class="vrow"><span>Тема оформления</span>
+            <select class="in" name="theme"><option value="">Как в общих настройках</option><option value="glass">Стекло</option><option value="neon">Неон</option><option value="minimal">Минимал</option><option value="slay">Премия</option><option value="clean">Без рамки</option></select>
+          </label>
+          <label class="vrow"><span>Анимация появления</span>
+            <select class="in" name="anim"><option value="">Как в общих настройках</option><option value="pop">Выплывание</option><option value="slide">Снизу вверх</option><option value="zoom">Увеличение</option><option value="bounce">Пружина</option></select>
+          </label>
+          <label class="vrow"><span>Позиция картинки</span>
+            <select class="in" name="layout"><option value="">Как в общих настройках</option><option value="top">Сверху по центру</option><option value="left">Слева от текста</option></select>
+          </label>
+          <div class="vrow"><span>Цвет акцента</span>
+            <div class="row"><label class="check"><input type="checkbox" name="accent_on"><span>Свой</span></label><input type="color" name="accent" class="clr"></div>
+          </div>
+        </div>
+
+        <div class="var-pane" data-vp="img" hidden>
+          <div class="vrow"><span>Изображение</span>
+            <div class="var-media">
+              <div class="var-thumb" id="vThumb"><img id="vImg" alt=""><span id="vImgNone">как в общих</span></div>
+              <div class="var-media-acts">
+                <div class="row">
+                  <label class="btn sm">Загрузить<input type="file" id="vImgFile" accept="image/*,.avif,.webp,.gif" hidden></label>
+                  <button type="button" class="btn sm ghost" id="vImgClear">✕ Убрать</button>
+                </div>
+                <input class="in" name="image_url" placeholder="https://… (GIF, PNG, WebP)">
+                <label class="check"><input type="checkbox" name="img_none"><span>Без картинки</span></label>
+              </div>
+            </div>
+          </div>
+          <div class="vrow"><span>Размер картинки</span>
+            <div class="rng"><input class="range" type="range" name="img_size" min="0" max="240" step="2"><label class="in-unit sm"><input class="in" type="number" min="0" max="240" data-mirror="img_size"><b>px</b></label></div>
+          </div>
+          <p class="muted tiny">Размер 0 — как в общих настройках.</p>
+        </div>
+
+        <div class="var-pane" data-vp="snd" hidden>
+          <div class="vrow"><span>Звук</span>
+            <div class="var-media-acts">
+              <div class="row">
+                <label class="btn sm">Загрузить MP3<input type="file" id="vSndFile" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden></label>
+                <button type="button" class="btn sm" id="vSndPlay">🔊 Проиграть</button>
+                <button type="button" class="btn sm ghost" id="vSndClear">✕ Убрать</button>
+              </div>
+              <input class="in" name="sound_url" placeholder="https://… (.mp3) — пусто: как в общих">
+              <label class="check"><input type="checkbox" name="snd_off"><span>Без звука</span></label>
+            </div>
+          </div>
+          <div class="vrow"><span>Громкость звука</span>
+            <div class="rng"><input class="range" type="range" name="volume" min="0" max="100" step="1"><label class="in-unit sm"><input class="in" type="number" min="0" max="100" data-mirror="volume"><b>%</b></label></div>
+          </div>
+          <label class="vrow"><span>Озвучка сообщения (TTS)</span>
+            <select class="in" name="tts"><option value="">Как в общих настройках</option><option value="on">Включена</option><option value="off">Выключена</option></select>
+          </label>
+        </div>
+
+        <div class="var-pane" data-vp="txt" hidden>
+          <div class="vrow"><span>Шаблон заголовка</span>
+            <div class="field grow"><input class="in" name="head_tpl" maxlength="120" placeholder="{username} — {amount}"><small class="hint">Доступные теги: {username}, {amount}, {message}. Пусто — как обычно.</small></div>
+          </div>
+          <div class="vrow"><span>Размер заголовка</span>
+            <div class="rng"><input class="range" type="range" name="head_size" min="0" max="60" step="1"><label class="in-unit sm"><input class="in" type="number" min="0" max="60" data-mirror="head_size"><b>px</b></label></div>
+          </div>
+          <div class="vrow"><span>Размер сообщения</span>
+            <div class="rng"><input class="range" type="range" name="msg_size" min="0" max="40" step="1"><label class="in-unit sm"><input class="in" type="number" min="0" max="40" data-mirror="msg_size"><b>px</b></label></div>
+          </div>
+          <label class="vrow"><span>Шрифт</span>
+            <select class="in" name="font"><option value="">Как в общих настройках</option><option value="Inter">Inter</option><option value="Montserrat">Montserrat</option><option value="Unbounded">Unbounded</option><option value="Russo One">Russo One</option><option value="Spectral">Spectral</option></select>
+          </label>
+          <div class="vrow"><span>Цвет текста</span>
+            <div class="row"><label class="check"><input type="checkbox" name="text_on"><span>Свой</span></label><input type="color" name="text_color" class="clr"></div>
+          </div>
+          <p class="muted tiny">Размер 0 — как в общих настройках.</p>
+        </div>
+
+        <div class="var-pane" data-vp="more" hidden>
+          <div class="vrow"><span>Фон для сообщения</span>
+            <div class="row"><label class="check"><input type="checkbox" name="bg_on"><span>Свой</span></label><input type="color" name="bg_color" class="clr"></div>
+          </div>
+          <div class="vrow"><span>Непрозрачность фона</span>
+            <div class="rng"><input class="range" type="range" name="bg_alpha" min="0" max="100" step="1"><label class="in-unit sm"><input class="in" type="number" min="0" max="100" data-mirror="bg_alpha"><b>%</b></label></div>
+          </div>
+        </div>
+
+        <div class="var-acts">
+          <button type="submit" class="btn pri">✓ Сохранить</button>
+          <button type="button" class="btn" id="varClose">Закрыть</button>
+          <button type="button" class="btn ghost danger" id="varDel">Удалить вариацию</button>
+        </div>
+      </form>
     </section>
 
     <section class="studio" id="obsStudio" hidden>

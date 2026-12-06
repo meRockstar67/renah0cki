@@ -248,3 +248,83 @@ select.in { cursor: pointer; }
   .seg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .grid2, .grid3 { grid-template-columns: 1fr; }
 }
+
+/* ===== Вариации алерта (как в DonationAlerts) ===== */
+.var-card .sec-head { align-items: flex-start; }
+.var-card .sec-head p { margin: 4px 0 0; max-width: 780px; }
+.vgrp { padding: 16px 0; border-top: 1px solid var(--border); }
+.vgrp:first-child { border-top: 0; padding-top: 4px; }
+.vgrp-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 12px; }
+.vgrp-head h3 { margin: 0; font-size: 16px; font-weight: 800; }
+.vgrp-link { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.vgrp-link code { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
+.vtiles { display: flex; flex-wrap: wrap; gap: 10px; }
+.vtile { display: flex; align-items: stretch; min-width: 190px; min-height: 48px; border-radius: 12px; overflow: hidden;
+  background: rgba(255, 255, 255, .04); border: 1px solid var(--border); transition: border-color .15s, background .15s; }
+.vtile:hover { border-color: rgba(255, 255, 255, .2); }
+.vtile.sel { border-color: var(--accent); background: rgba(139, 92, 246, .1); }
+.vtile.off { opacity: .55; }
+.vt-ic { flex: none; width: 30px; display: grid; place-items: center; font-size: 13px; font-weight: 900; color: #fff; }
+.vt-ic.s-all { background: linear-gradient(180deg, #8b5cf6, #6d28d9); }
+.vt-ic.s-coin { background: linear-gradient(180deg, #a78bfa, #7c3aed); }
+.vt-ic.s-da { background: linear-gradient(180deg, #ff8a24, #f57507); }
+.vt-ic.s-dn { background: linear-gradient(180deg, #ffc21a, #e0a400); color: #1d4fd7; }
+.vt-ic.s-def { background: linear-gradient(180deg, #ff8a24, #f57507); }
+.vt-main { flex: 1; min-width: 0; padding: 7px 10px; display: flex; flex-direction: column; justify-content: center; text-align: left;
+  background: none; border: 0; }
+.vt-main b { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vt-main small { font-size: 11.5px; color: var(--muted); }
+.vt-acts { display: flex; align-items: center; gap: 4px; padding: 0 8px; }
+.vt-gear { width: 30px; height: 30px; border-radius: 8px; border: 0; background: none; color: var(--muted); font-size: 16px; }
+.vt-gear:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.vtile.add { align-items: center; justify-content: center; gap: 8px; padding: 0 16px; border-style: dashed; background: none; color: var(--muted); font-weight: 700; font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; }
+.vtile.add:hover { color: #fff; }
+
+/* переключатель «Отключено / Включено» */
+.sw { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+.sw input { position: absolute; opacity: 0; pointer-events: none; }
+.sw i { position: relative; width: 38px; height: 22px; border-radius: 999px; background: rgba(255, 255, 255, .16); transition: background .18s; }
+.sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .18s var(--ease); }
+.sw input:checked + i { background: var(--accent); }
+.sw input:checked + i::after { transform: translateX(16px); }
+.sw input:focus-visible + i { box-shadow: 0 0 0 3px rgba(139, 92, 246, .35); }
+.sw-l, .sw-r { font-size: 13px; color: var(--muted); }
+.sw input:checked ~ .sw-r, .sw input:not(:checked) ~ .sw-l { color: var(--text); }
+.vtile .sw i { width: 32px; height: 18px; }
+.vtile .sw i::after { width: 12px; height: 12px; }
+.vtile .sw input:checked + i::after { transform: translateX(14px); }
+
+/* редактор вариации */
+.var-ed { margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--border); }
+.var-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+.var-tabs button { height: 44px; padding: 0 14px; border: 0; background: none; color: var(--muted); font-size: 12.5px; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.var-tabs button:hover { color: #fff; }
+.var-tabs button.on { color: #fff; border-bottom-color: var(--accent); }
+.var-pane { display: grid; gap: 14px; max-width: 760px; }
+.vrow { display: grid; grid-template-columns: 210px minmax(0, 1fr); align-items: center; gap: 16px; }
+.vrow > span:first-child { color: var(--muted); font-size: 13.5px; }
+.vrow > .in, .vrow > select.in { max-width: 320px; }
+.vrow .row.grow { flex-wrap: wrap; }
+.vrow .row.grow select.in { max-width: 280px; }
+.in-unit { position: relative; display: inline-flex; align-items: center; width: 160px; }
+.in-unit .in { padding-right: 46px; }
+.in-unit b { position: absolute; right: 12px; font-size: 12px; font-weight: 700; color: var(--muted); pointer-events: none; }
+.in-unit.sm { width: 110px; flex: none; }
+.rng { display: flex; align-items: center; gap: 16px; }
+.rng .range { flex: 1; }
+.clr { width: 46px; height: 34px; padding: 2px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .12); background: var(--input); }
+.var-media { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+.var-thumb { width: 140px; height: 96px; flex: none; border-radius: 12px; overflow: hidden; display: grid; place-items: center;
+  background: repeating-conic-gradient(rgba(255,255,255,.06) 0 25%, transparent 0 50%) 0 0 / 16px 16px; border: 1px solid var(--border); }
+.var-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.var-thumb span { font-size: 12px; color: var(--muted); }
+.var-media-acts { display: grid; gap: 8px; flex: 1; min-width: 220px; max-width: 420px; }
+.var-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.btn.danger { color: #fca5a5; margin-left: auto; }
+.btn.danger:hover { background: rgba(248, 113, 113, .12); color: #fecaca; }
+@media (max-width: 720px) {
+  .vrow { grid-template-columns: 1fr; gap: 6px; }
+  .vtile { min-width: 0; flex: 1 1 100%; }
+  .btn.danger { margin-left: 0; }
+}

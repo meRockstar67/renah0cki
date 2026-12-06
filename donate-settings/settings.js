@@ -304,6 +304,7 @@ function renderLinks() {
 
   $('#obsLinks').hidden = !S.isAdmin;
   $('#obsStudio').hidden = !S.isAdmin;
+  $('#varBox').hidden = !S.isAdmin;
   if (S.isAdmin) {
     $('#feedDockLink').textContent = `${location.origin}/donate-settings/feed.html${S.dockKey ? '?key=' + encodeURIComponent(S.dockKey) : ''}`;
     $('#feedWidgetLink').textContent = `${location.origin}/donate-settings/feed-widget.html`;
@@ -334,6 +335,7 @@ async function init() {
     if (dk?.key) S.dockKey = dk.key;
     fillForm();
     loadElVoices();
+    renderVars();
   }
   renderLinks();
 
@@ -417,7 +419,7 @@ $('#dnImgFile').addEventListener('change', e => handleUploadTo(e.target, 'dn_ima
 $('#soundFile').addEventListener('change', e => handleUploadTo(e.target, 'sound_url', 'звук'));
 
 $('#resetBtn').addEventListener('click', () => {
-  S.alert = { ...DEFAULTS };
+  S.alert = { ...DEFAULTS, variations: S.alert.variations || [] };   // вариации сброс не трогает
   fillForm();
   toast('Сброшено к стандарту — нажми «Сохранить»');
 });
@@ -436,6 +438,221 @@ $('#alertForm').addEventListener('submit', async e => {
   } catch (err) { toast(err.message, true); }
   finally { btn.disabled = false; btn.textContent = 'Сохранить настройки'; }
 });
+
+/* ===================== ВАРИАЦИИ АЛЕРТА (как в DonationAlerts) =====================
+   Хранятся в настройках алерта: S.alert.variations = [{ id, name, group, on, src, cond, amount, amount2, ... }].
+   Виджет /auc/alert.html выбирает подходящую по сумме; группа N — отдельный источник alert.html?group=N. */
+const VAR_NUM = { duration: 0, text_delay: 0, text_dur: 0, img_size: 0, volume: 75, head_size: 0, msg_size: 0, bg_alpha: 82 };
+const SRC_LABEL = { all: 'Все донаты', coin: 'Пузокоины', da: 'DonationAlerts', dn: 'Donatello' };
+const SRC_IC = { all: '★', coin: 'П', da: 'D', dn: '♥' };
+const vars = () => (Array.isArray(S.alert.variations) ? S.alert.variations : (S.alert.variations = []));
+let extraGroups = new Set();
+let vEdit = null;   // id вариации в редакторе
+
+const condText = v => v.cond === 'eq' ? `= ${fmt(v.amount)} ₽` : v.cond === 'range' ? `${fmt(v.amount)}–${fmt(v.amount2)} ₽` : `от ${fmt(v.amount)} ₽`;
+function groupLink(g) { return `${location.origin}/auc/alert.html${g > 1 ? '?group=' + g : ''}`; }
+
+function renderVars() {
+  const list = vars();
+  const groups = [...new Set([1, ...list.map(v => +v.group || 1), ...extraGroups])].sort((a, b) => a - b);
+  $('#varGroups').innerHTML = groups.map(g => {
+    const items = list.filter(v => (+v.group || 1) === g).sort((a, b) => (+a.amount || 0) - (+b.amount || 0));
+    const tiles = items.map(v => `
+      <div class="vtile${v.on === false ? ' off' : ''}${vEdit === v.id ? ' sel' : ''}" data-vid="${esc(v.id)}">
+        <span class="vt-ic s-${esc(v.src || 'all')}" title="${esc(SRC_LABEL[v.src || 'all'])}">${SRC_IC[v.src || 'all'] || '★'}</span>
+        <button type="button" class="vt-main" data-vopen="${esc(v.id)}"><b>${esc(v.name || condText(v))}</b><small>${esc(condText(v))}</small></button>
+        <span class="vt-acts">
+          <label class="sw" title="Включить / выключить"><input type="checkbox" data-vtoggle="${esc(v.id)}"${v.on !== false ? ' checked' : ''}><i></i></label>
+          <button type="button" class="vt-gear" data-vopen="${esc(v.id)}" title="Настроить">⚙</button>
+        </span>
+      </div>`).join('');
+    const def = g === 1 ? `
+      <div class="vtile">
+        <span class="vt-ic s-def">D</span>
+        <button type="button" class="vt-main" data-vdef><b>Вариация по умолчанию</b><small>общие настройки ниже</small></button>
+        <span class="vt-acts"><button type="button" class="vt-gear" data-vdef title="Настроить">⚙</button></span>
+      </div>` : '';
+    return `<div class="vgrp">
+      <div class="vgrp-head">
+        <h3>Группа ${g}</h3>
+        <span class="vgrp-link"><code>${esc(groupLink(g))}</code><button type="button" class="btn sm" data-vcopy="${g}">Копировать ссылку для OBS</button></span>
+      </div>
+      <div class="vtiles">${def}${tiles}
+        <button type="button" class="vtile add" data-vadd="${g}">+ Добавить новую вариацию</button>
+      </div>
+      ${g > 1 ? '<p class="muted tiny">Добавь эту ссылку в OBS отдельным источником «Браузер» — он покажет только вариации этой группы.</p>' : ''}
+    </div>`;
+  }).join('');
+}
+
+function vForm() { return $('#varEd'); }
+function vTab(name) {
+  document.querySelectorAll('.var-tabs [data-vt]').forEach(b => b.classList.toggle('on', b.dataset.vt === name));
+  document.querySelectorAll('.var-pane').forEach(p => { p.hidden = p.dataset.vp !== name; });
+}
+function vSyncUi() {
+  const f = vForm();
+  $('#vAmt2').hidden = f.cond.value !== 'range';
+  for (const k of Object.keys(VAR_NUM)) { const m = f.querySelector(`[data-mirror="${k}"]`); if (m && document.activeElement !== m) m.value = f[k].value; }
+  f.accent.disabled = !f.accent_on.checked;
+  f.text_color.disabled = !f.text_on.checked;
+  f.bg_color.disabled = !f.bg_on.checked;
+  f.image_url.disabled = f.img_none.checked;
+  f.sound_url.disabled = f.snd_off.checked;
+  const url = f.img_none.checked ? '' : f.image_url.value.trim();
+  $('#vImg').hidden = !/^https:\/\//i.test(url);
+  if (/^https:\/\//i.test(url) && $('#vImg').src !== url) $('#vImg').src = url;
+  $('#vImgNone').hidden = /^https:\/\//i.test(url);
+  $('#vImgNone').textContent = f.img_none.checked ? 'без картинки' : 'как в общих';
+}
+function openVar(id, group) {
+  let v = vars().find(x => x.id === id);
+  if (!v) {
+    v = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: '', group: group || 1, on: true, src: 'all', cond: 'gte', amount: 100, _new: true };
+  }
+  vEdit = v.id;
+  const f = vForm();
+  f._v = v;
+  const gs = [...new Set([1, 2, 3, ...vars().map(x => +x.group || 1), ...extraGroups, +v.group || 1])].sort((a, b) => a - b);
+  f.group.innerHTML = gs.map(g => `<option value="${g}">Группа ${g}</option>`).join('');
+  f.name.value = v.name || '';
+  f.group.value = String(+v.group || 1);
+  f.on.checked = v.on !== false;
+  f.src.value = v.src || 'all';
+  f.cond.value = v.cond || 'gte';
+  f.amount.value = v.amount ?? 0;
+  f.amount2.value = v.amount2 ?? '';
+  for (const [k, d] of Object.entries(VAR_NUM)) f[k].value = v[k] ?? d;
+  f.theme.value = v.theme || ''; f.anim.value = v.anim || ''; f.layout.value = v.layout || ''; f.font.value = v.font || '';
+  f.accent_on.checked = !!v.accent; f.accent.value = v.accent || S.alert.accent || '#8b5cf6';
+  f.text_on.checked = !!v.text_color; f.text_color.value = v.text_color || S.alert.text_color || '#f3f4fa';
+  f.bg_on.checked = !!v.bg_color; f.bg_color.value = v.bg_color || S.alert.bg_color || '#0e0e18';
+  if (v.bg_alpha == null) f.bg_alpha.value = S.alert.bg_alpha ?? 82;
+  f.img_none.checked = v.image_url === 'none'; f.image_url.value = v.image_url && v.image_url !== 'none' ? v.image_url : '';
+  f.snd_off.checked = v.sound_url === 'off'; f.sound_url.value = v.sound_url && v.sound_url !== 'off' ? v.sound_url : '';
+  if (v.volume == null) f.volume.value = S.alert.volume ?? 75;
+  f.tts.value = v.tts || '';
+  f.head_tpl.value = v.head_tpl || '';
+  $('#varDel').hidden = !!v._new;
+  vTab('main');
+  vSyncUi();
+  f.hidden = false;
+  renderVars();
+  f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function closeVar() { vEdit = null; vForm().hidden = true; renderVars(); }
+function readVar() {
+  const f = vForm(), num = (x, lo, hi) => Math.max(lo, Math.min(hi, Number(x) || 0));
+  const v = {
+    id: f._v.id,
+    name: f.name.value.trim().slice(0, 40),
+    group: num(f.group.value, 1, 9) || 1,
+    on: f.on.checked,
+    src: f.src.value,
+    cond: f.cond.value,
+    amount: num(f.amount.value, 0, 1e9),
+    duration: num(f.duration.value, 0, 300),
+    text_delay: num(f.text_delay.value, 0, 60),
+    text_dur: num(f.text_dur.value, 0, 300),
+  };
+  if (v.cond === 'range') v.amount2 = num(f.amount2.value, v.amount, 1e9) || v.amount;
+  if (f.theme.value) v.theme = f.theme.value;
+  if (f.anim.value) v.anim = f.anim.value;
+  if (f.layout.value) v.layout = f.layout.value;
+  if (f.font.value) v.font = f.font.value;
+  if (f.accent_on.checked) v.accent = f.accent.value;
+  if (f.text_on.checked) v.text_color = f.text_color.value;
+  if (f.bg_on.checked) { v.bg_color = f.bg_color.value; v.bg_alpha = num(f.bg_alpha.value, 0, 100); }
+  const img = f.image_url.value.trim(), snd = f.sound_url.value.trim();
+  if (f.img_none.checked) v.image_url = 'none'; else if (img) v.image_url = img;
+  if (f.snd_off.checked) v.sound_url = 'off'; else if (snd) v.sound_url = snd;
+  if (+f.img_size.value > 0) v.img_size = num(f.img_size.value, 48, 240);
+  if (+f.head_size.value > 0) v.head_size = num(f.head_size.value, 18, 60);
+  if (+f.msg_size.value > 0) v.msg_size = num(f.msg_size.value, 12, 40);
+  if (Number(f.volume.value) !== Number(S.alert.volume ?? 75)) v.volume = num(f.volume.value, 0, 100);
+  if (f.tts.value) v.tts = f.tts.value;
+  const tpl = f.head_tpl.value.trim().slice(0, 120); if (tpl) v.head_tpl = tpl;
+  return v;
+}
+async function saveVars(msg) {
+  try {
+    await aucApi('/auc/admin/do', { a: 'config', config: { alert: { variations: vars() } } });
+    toast(msg || 'Вариации сохранены — OBS обновится сам');
+    return true;
+  } catch (err) { toast(err.message, true); return false; }
+}
+
+$('#varEd').addEventListener('input', e => {
+  const f = vForm(), k = e.target.dataset.mirror;
+  if (k) f[k].value = e.target.value;
+  vSyncUi();
+});
+$('#varEd').addEventListener('change', vSyncUi);
+document.querySelectorAll('.var-tabs [data-vt]').forEach(b => b.addEventListener('click', () => vTab(b.dataset.vt)));
+$('#varClose').addEventListener('click', closeVar);
+$('#varEd').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = readVar();
+  for (const [u, what] of [[v.image_url, 'картинку'], [v.sound_url, 'звук']]) {
+    if (u && u !== 'none' && u !== 'off' && !/^https:\/\//i.test(u)) return toast(`Ссылка на ${what} должна начинаться с https://`, true);
+  }
+  const list = vars(), i = list.findIndex(x => x.id === v.id);
+  if (i >= 0) list[i] = v; else list.push(v);
+  extraGroups.delete(v.group);
+  if (await saveVars()) { vForm()._v = v; $('#varDel').hidden = false; renderVars(); }
+});
+$('#varDel').addEventListener('click', async () => {
+  const v = vForm()._v; if (!v || !confirm(`Удалить вариацию «${v.name || condText(v)}»?`)) return;
+  S.alert.variations = vars().filter(x => x.id !== v.id);
+  if (await saveVars('Вариация удалена')) closeVar();
+});
+$('#varAddGroup').addEventListener('click', () => {
+  const used = new Set([1, ...vars().map(v => +v.group || 1), ...extraGroups]);
+  let g = 2; while (used.has(g) && g < 9) g++;
+  if (used.has(g)) return toast('Максимум 9 групп', true);
+  extraGroups.add(g); renderVars();
+});
+$('#varGroups').addEventListener('click', async e => {
+  const t = e.target;
+  const open = t.closest('[data-vopen]'); if (open) return openVar(open.dataset.vopen);
+  const add = t.closest('[data-vadd]'); if (add) return openVar(null, +add.dataset.vadd);
+  if (t.closest('[data-vdef]')) { $('#obsStudio').scrollIntoView({ behavior: 'smooth' }); return; }
+  const cp = t.closest('[data-vcopy]');
+  if (cp) navigator.clipboard.writeText(groupLink(+cp.dataset.vcopy)).then(() => toast('Ссылка скопирована'), () => toast('Не удалось скопировать', true));
+});
+$('#varGroups').addEventListener('change', async e => {
+  const id = e.target.dataset?.vtoggle; if (!id) return;
+  const v = vars().find(x => x.id === id); if (!v) return;
+  v.on = e.target.checked;
+  if (vEdit === id) vForm().on.checked = v.on;
+  renderVars();
+  await saveVars(v.on ? 'Вариация включена' : 'Вариация выключена');
+});
+$('#vImgClear').addEventListener('click', () => { const f = vForm(); f.image_url.value = ''; f.img_none.checked = false; vSyncUi(); });
+$('#vSndClear').addEventListener('click', () => { const f = vForm(); f.sound_url.value = ''; f.snd_off.checked = false; vSyncUi(); });
+let vSnd = null;
+$('#vSndPlay').addEventListener('click', () => {
+  const f = vForm(), url = f.sound_url.value.trim() || S.alert.sound_url;
+  try { vSnd?.pause(); } catch {}
+  if (f.snd_off.checked) return toast('У вариации выключен звук');
+  if (!/^https:\/\//i.test(url || '')) return playPreviewSound();
+  vSnd = new Audio(url); vSnd.volume = Math.max(0, Math.min(1, Number(f.volume.value) / 100));
+  vSnd.play().catch(() => toast('Не удалось воспроизвести', true));
+});
+async function vUpload(input, field, label) {
+  const file = input.files?.[0]; input.value = '';
+  if (!file) return;
+  if (file.size > 15 * 1048576) return toast('Файл больше 15 МБ', true);
+  try {
+    toast(`Загружаю ${label}…`);
+    const url = await uploadFile(file);
+    const f = vForm(); f[field].value = url;
+    if (field === 'image_url') f.img_none.checked = false; else f.snd_off.checked = false;
+    vSyncUi(); toast('Загружено — нажми «Сохранить»');
+  } catch (err) { toast(err.message, true); }
+}
+$('#vImgFile').addEventListener('change', e => vUpload(e.target, 'image_url', 'картинку'));
+$('#vSndFile').addEventListener('change', e => vUpload(e.target, 'sound_url', 'звук'));
 
 init();
 })();
