@@ -445,7 +445,9 @@
     clearTimeout(body._t1); clearTimeout(body._t2);
     body.classList.toggle('txt-off', tDelay > 0);
     if (tDelay > 0) body._t1 = setTimeout(() => body.classList.remove('txt-off'), tDelay * 1000);
-    if (tDur > 0) body._t2 = setTimeout(() => body.classList.add('txt-off'), (tDelay + tDur) * 1000);
+    // текст прячем по «длительности текста», только пока его не озвучивают — картинка без текста не висит
+    let speaking = false;
+    if (tDur > 0) body._t2 = setTimeout(() => { if (!speaking) body.classList.add('txt-off'); }, (tDelay + tDur) * 1000);
     al.classList.remove('instant');
     void al.offsetWidth;
     al.classList.add('show');
@@ -457,7 +459,11 @@
     const ttsWait = (async () => {
       if (cfg.tts === false || skipped) return;
       await soundP;
-      if (!skipped) await speakTts(d, () => skipped);
+      if (skipped || !ttsParams(d)) return;
+      speaking = true;
+      clearTimeout(body._t1);
+      body.classList.remove('txt-off');
+      await speakTts(d, () => skipped);
     })();
     await Promise.race([Promise.all([minWait, soundP, ttsWait]), skipP]);
     clearTimeout(minT);

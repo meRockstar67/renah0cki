@@ -15,7 +15,7 @@ const FONTS = {
 };
 const DEFAULTS = {
   duration: 8, min: 1, show_message: true, sound: true, sound_preset: 'chime', sound_url: '', volume: 75,
-  tts: true, tts_voice: 'female', tts_viewer_pick: true, tts_volume: 85, tts_rate: 1, tts_engine: 'eleven', tts_el_female: '', tts_el_male: '',
+  tts: true, tts_voice: 'female', tts_viewer_pick: true, tts_volume: 85, tts_rate: 1, tts_engine: 'eleven', tts_model: 'turbo', tts_el_female: '', tts_el_male: '',
   theme: 'glass', anim: 'pop', layout: 'top',
   accent: '#8b5cf6', text_color: '#f3f4fa', bg_color: '#0e0e18', bg_alpha: 82,
   font: 'Inter', head_size: 34, msg_size: 20, img_size: 92, image_url: '', da_image_url: '', dn_image_url: '',
@@ -142,7 +142,7 @@ async function playPreviewTts() {
   try {
     const t = await getToken();
     const el = S.alert.tts_engine === 'edge' ? 'off' : (S.alert['tts_el_' + voice] || EL_LIST?.def?.[voice] || '');
-    const r = await fetch(`${API}/auc/tts?voice=${encodeURIComponent(voice)}&rate=${encodeURIComponent(rate.toFixed(2))}&text=${encodeURIComponent(text)}${el ? '&el=' + encodeURIComponent(el) : ''}`, t ? { headers: { Authorization: 'Bearer ' + t } } : undefined);
+    const r = await fetch(`${API}/auc/tts?voice=${encodeURIComponent(voice)}&rate=${encodeURIComponent(rate.toFixed(2))}&text=${encodeURIComponent(text)}${el ? '&el=' + encodeURIComponent(el) + '&m=' + encodeURIComponent(S.alert.tts_model || 'turbo') : ''}`, t ? { headers: { Authorization: 'Bearer ' + t } } : undefined);
     if (!r.ok) throw new Error('tts ' + r.status);
     const url = URL.createObjectURL(await r.blob());
     prevAudio = new Audio(url);
@@ -177,6 +177,7 @@ function fillForm() {
   f.tts_viewer_pick.checked = a.tts_viewer_pick !== false;
   f.tts_volume.value = a.tts_volume ?? 85;
   f.tts_rate.value = a.tts_rate ?? 1;
+  f.tts_model.value = a.tts_model || 'turbo';
   fillElVoices();
   applyTtsUi();
 }
@@ -211,6 +212,7 @@ function readForm() {
     tts_rate: Number(f.tts_rate.value) || 1,
     tts_el_female: f.tts_el_female.value || S.alert.tts_el_female || '',
     tts_el_male: f.tts_el_male.value || S.alert.tts_el_male || '',
+    tts_model: f.tts_model.value || 'turbo',
   };
   applyTtsUi();
   if (!$('#varEd').hidden) drawPreview();
