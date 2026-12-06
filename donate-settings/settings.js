@@ -93,23 +93,25 @@ function hexToRgba(hex, a) {
   return `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${a})`;
 }
 
+const DA_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 69 80"><path fill="#f57507" d="M34.86 46.59h-5.42a1.1 1.1 0 0 1-1.11-1.1l.48-4.89a1.1 1.1 0 0 1 1.11-.91h5.42a1.1 1.1 0 0 1 1.11 1.1l-.48 4.88a1.1 1.1 0 0 1-1.11.92zm.87-9.57h-5.52a1.1 1.1 0 0 1-1.11-1.06l1.5-16.51a1.1 1.1 0 0 1 1.11-.94h5.52a1.1 1.1 0 0 1 1.11 1.06l-1.54 16.52a1.1 1.1 0 0 1-1.06.93zm32.46-19.25c.59.68.88 1.57.8 2.46l-2.16 24.53c-.07.8-.43 1.55-1.01 2.11L48.17 63.91a3.3 3.3 0 0 1-2.35.94H27.04L10.5 80l1.28-15.16H3.37A3.37 3.37 0 0 1 .01 61.2L5.15 3.01A3.38 3.38 0 0 1 8.5 0h42.83c.99 0 1.92.43 2.56 1.17l14.3 16.6zM55.11 40.08l1.37-15.14a3.3 3.3 0 0 0-.86-2.45l-8.07-9.25a3.3 3.3 0 0 0-2.54-1.16H19.6a3.38 3.38 0 0 0-3.36 3.01l-3.03 34.07a3.37 3.37 0 0 0 3.36 3.64h24.99c.87 0 1.7-.33 2.33-.92l10.21-9.67c.59-.56.94-1.32 1.01-2.13z"/></svg>');
+const DN_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#ffc21a"/><path fill="#1d4fd7" d="M32 49s-15-9.2-15-20.1C17 23.4 21.2 19 26.3 19c2.6 0 4.6 1.3 5.7 3.2 1.1-1.9 3.1-3.2 5.7-3.2C42.8 19 47 23.4 47 28.9 47 39.8 32 49 32 49z"/></svg>');
+
+/* звук алерта с настройками c (база или база + вариация) */
 let ac = null, prevSnd = null;
-function playPreviewSound() {
-  const volRaw = Math.max(0, Math.min(1, (Number(S.alert.volume ?? 75)) / 100));
-  if (volRaw <= 0.001) return;
+function playPreviewSound(c = S.alert) {
+  const volRaw = Math.max(0, Math.min(1, (Number(c.volume ?? 75)) / 100));
+  if (c.sound === false || volRaw <= 0.001) return;
   try { prevSnd?.pause(); } catch {}
-  if (/^https:\/\//i.test(S.alert.sound_url || '')) {
-    prevSnd = new Audio(S.alert.sound_url);
+  if (/^https:\/\//i.test(c.sound_url || '')) {
+    prevSnd = new Audio(c.sound_url);
     prevSnd.volume = volRaw;
-    prevSnd.play().catch(() => toast('Не удалось воспроизвести MP3', true));
+    prevSnd.play().catch(() => toast('Не удалось воспроизвести звук', true));
     return;
   }
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
     if (ac.state === 'suspended') ac.resume();
-    const t = ac.currentTime;
-    const vol = volRaw * 0.45;
-    const p = S.alert.sound_preset || 'chime';
+    const t = ac.currentTime, vol = volRaw * 0.45, p = c.sound_preset || 'chime';
     const seq = p === 'coin'
       ? [[987.77, 0, .09, 'triangle'], [1318.5, .08, .35, 'triangle']]
       : p === 'crystal'
@@ -157,69 +159,26 @@ async function playPreviewTts() {
   }
 }
 
-function applyPreview() {
+/* общая форма: только озвучка и общее */
+function applyTtsUi() {
   const a = S.alert;
-  const r = document.documentElement.style;
-  const al = $('#prevAl');
-  al.dataset.theme = a.theme;
-  al.dataset.anim = a.anim;
-  al.dataset.layout = a.layout;
-  r.setProperty('--al-accent', a.accent);
-  r.setProperty('--al-text', a.text_color);
-  r.setProperty('--al-bg', hexToRgba(a.bg_color, Math.max(0, Math.min(100, Number(a.bg_alpha))) / 100));
-  r.setProperty('--al-font', FONTS[a.font] || FONTS.Inter);
-  r.setProperty('--al-hsz', a.head_size + 'px');
-  r.setProperty('--al-msz', a.msg_size + 'px');
-  r.setProperty('--al-isz', (a.img_size ?? 92) + 'px');
-  const src = /^https:\/\//i.test(a.image_url || '') ? a.image_url : DEFAULT_IMG;
-  if ($('#prevImg').src !== src) $('#prevImg').src = src;
-  $('#prevM').hidden = !a.show_message;
-
-  $('#bgAlphaVal').textContent = `${a.bg_alpha}%`;
-  $('#headSizeVal').textContent = `${a.head_size}px`;
-  $('#msgSizeVal').textContent = `${a.msg_size}px`;
-  $('#imgSizeVal').textContent = `${a.img_size ?? 92}px`;
-  $('#volVal').textContent = `${a.volume}%`;
   $('#ttsVolVal').textContent = `${a.tts_volume}%`;
   $('#ttsRateVal').textContent = `${Number(a.tts_rate || 1).toFixed(2)}×`;
-
-  document.querySelectorAll('[data-seg="theme"] button').forEach(b => b.classList.toggle('on', b.dataset.val === a.theme));
   document.querySelectorAll('[data-seg="tts_voice"] button').forEach(b => b.classList.toggle('on', b.dataset.val === (a.tts_voice === 'male' ? 'male' : 'female')));
   const eng = a.tts_engine === 'edge' ? 'edge' : 'eleven';
   document.querySelectorAll('[data-seg="tts_engine"] button').forEach(b => b.classList.toggle('on', b.dataset.val === eng));
   const ev = $('#elVoices'); if (ev) ev.hidden = eng !== 'eleven';
-  document.querySelectorAll('#swatches [data-accent]').forEach(b => b.classList.toggle('on', b.dataset.accent.toLowerCase() === a.accent.toLowerCase()));
 }
-
 function fillForm() {
-  const f = $('#alertForm');
-  const a = S.alert;
-  f.anim.value = a.anim;
-  f.layout.value = a.layout;
-  f.image_url.value = a.image_url || '';
-  f.da_image_url.value = a.da_image_url || '';
-  f.dn_image_url.value = a.dn_image_url || '';
-  f.img_size.value = a.img_size ?? 92;
-  f.accent.value = a.accent;
-  f.text_color.value = a.text_color;
-  f.bg_color.value = a.bg_color;
-  f.bg_alpha.value = a.bg_alpha;
-  f.font.value = a.font;
-  f.head_size.value = a.head_size;
-  f.msg_size.value = a.msg_size;
-  f.duration.value = a.duration;
+  const f = $('#alertForm'), a = S.alert;
   f.min.value = a.min;
   f.show_message.checked = !!a.show_message;
-  f.sound.checked = !!a.sound;
-  f.sound_url.value = a.sound_url || '';
-  f.sound_preset.value = a.sound_preset;
-  f.volume.value = a.volume;
   f.tts.checked = a.tts !== false;
   f.tts_viewer_pick.checked = a.tts_viewer_pick !== false;
   f.tts_volume.value = a.tts_volume ?? 85;
   f.tts_rate.value = a.tts_rate ?? 1;
   fillElVoices();
-  applyPreview();
+  applyTtsUi();
 }
 // голоса ElevenLabs (ключ и свои голоса — из meowlay на сервере)
 let EL_LIST = null;
@@ -244,26 +203,8 @@ function readForm() {
   const f = $('#alertForm');
   S.alert = {
     ...S.alert,
-    anim: f.anim.value,
-    layout: f.layout.value,
-    image_url: f.image_url.value.trim(),
-    da_image_url: f.da_image_url.value.trim(),
-    dn_image_url: f.dn_image_url.value.trim(),
-    img_size: Number(f.img_size.value) || 92,
-    accent: f.accent.value,
-    text_color: f.text_color.value,
-    bg_color: f.bg_color.value,
-    bg_alpha: Number(f.bg_alpha.value),
-    font: f.font.value,
-    head_size: Number(f.head_size.value),
-    msg_size: Number(f.msg_size.value),
-    duration: Math.min(60, Math.max(3, Number(f.duration.value) || 8)),
     min: Math.max(1, Number(f.min.value) || 1),
     show_message: f.show_message.checked,
-    sound: f.sound.checked,
-    sound_url: f.sound_url.value.trim(),
-    sound_preset: f.sound_preset.value,
-    volume: Number(f.volume.value),
     tts: f.tts.checked,
     tts_viewer_pick: f.tts_viewer_pick.checked,
     tts_volume: Number(f.tts_volume.value),
@@ -271,18 +212,8 @@ function readForm() {
     tts_el_female: f.tts_el_female.value || S.alert.tts_el_female || '',
     tts_el_male: f.tts_el_male.value || S.alert.tts_el_male || '',
   };
-  applyPreview();
-}
-
-function replayAnim() {
-  const al = $('#prevAl');
-  al.classList.remove('show');
-  void al.offsetWidth;
-  setTimeout(() => {
-    al.classList.add('show');
-    if (S.alert.sound) playPreviewSound();
-    if (S.alert.tts) setTimeout(playPreviewTts, S.alert.sound ? 600 : 80);
-  }, 80);
+  applyTtsUi();
+  if (!$('#varEd').hidden) drawPreview();
 }
 
 function renderLinks() {
@@ -336,6 +267,7 @@ async function init() {
     fillForm();
     loadElVoices();
     renderVars();
+    openVar('__def', 1, true);
   }
   renderLinks();
 
@@ -360,14 +292,10 @@ document.addEventListener('click', async e => {
     navigator.clipboard.writeText($('#' + c.dataset.copy).textContent).then(() => toast('Ссылка скопирована'), () => toast('Не удалось скопировать', true));
     return;
   }
-  const seg = e.target.closest('[data-seg="theme"] button');
-  if (seg) { S.alert.theme = seg.dataset.val; applyPreview(); return; }
   const vseg = e.target.closest('[data-seg="tts_voice"] button');
-  if (vseg) { S.alert.tts_voice = vseg.dataset.val; applyPreview(); return; }
+  if (vseg) { S.alert.tts_voice = vseg.dataset.val; applyTtsUi(); return; }
   const eseg = e.target.closest('[data-seg="tts_engine"] button');
-  if (eseg) { S.alert.tts_engine = eseg.dataset.val; applyPreview(); return; }
-  const sw = e.target.closest('#swatches [data-accent]');
-  if (sw) { S.alert.accent = sw.dataset.accent; $('#alertForm').accent.value = sw.dataset.accent; applyPreview(); return; }
+  if (eseg) { S.alert.tts_engine = eseg.dataset.val; applyTtsUi(); return; }
   const bg = e.target.closest('#bgPick [data-bg]');
   if (bg) {
     $('#stage').dataset.bg = bg.dataset.bg;
@@ -375,7 +303,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (e.target.closest('[data-test-obs]')) {
-    try { await aucApi('/auc/admin/do', { a: 'test_alert', voice: S.alert.tts_voice }); toast('Тестовый донат отправлен в OBS'); }
+    try { await aucApi('/auc/admin/do', { a: 'test_alert', voice: S.alert.tts_voice }); toast('Тестовый донат на 100 отправлен в OBS'); }
     catch (err) { toast(err.message, true); }
   }
 });
@@ -392,57 +320,23 @@ $('#myToggle').addEventListener('click', async () => {
 
 $('#alertForm').addEventListener('input', readForm);
 $('#alertForm').addEventListener('change', readForm);
-$('#playSoundBtn').addEventListener('click', playPreviewSound);
 $('#playTtsBtn').addEventListener('click', playPreviewTts);
-$('#replayBtn').addEventListener('click', replayAnim);
-$('#clearImg').addEventListener('click', () => { $('#alertForm').image_url.value = ''; readForm(); });
-$('#clearDaImg').addEventListener('click', () => { $('#alertForm').da_image_url.value = ''; readForm(); });
-$('#clearDnImg').addEventListener('click', () => { $('#alertForm').dn_image_url.value = ''; readForm(); });
-$('#clearSound').addEventListener('click', () => { $('#alertForm').sound_url.value = ''; readForm(); });
-
-async function handleUploadTo(inputEl, targetName, kindLabel = 'файл') {
-  const file = inputEl.files?.[0];
-  inputEl.value = '';
-  if (!file) return;
-  if (file.size > 15 * 1048576) return toast('Файл больше 15 МБ', true);
-  try {
-    toast(`Загружаю ${kindLabel}…`);
-    const url = await uploadFile(file);
-    $('#alertForm')[targetName].value = url;
-    readForm();
-    toast('Загружено — нажми «Сохранить настройки»');
-  } catch (err) { toast(err.message, true); }
-}
-$('#imgFile').addEventListener('change', e => handleUploadTo(e.target, 'image_url', 'картинку'));
-$('#daImgFile').addEventListener('change', e => handleUploadTo(e.target, 'da_image_url', 'картинку'));
-$('#dnImgFile').addEventListener('change', e => handleUploadTo(e.target, 'dn_image_url', 'картинку'));
-$('#soundFile').addEventListener('change', e => handleUploadTo(e.target, 'sound_url', 'звук'));
-
-$('#resetBtn').addEventListener('click', () => {
-  S.alert = { ...DEFAULTS, variations: S.alert.variations || [] };   // вариации сброс не трогает
-  fillForm();
-  toast('Сброшено к стандарту — нажми «Сохранить»');
-});
-
 $('#alertForm').addEventListener('submit', async e => {
   e.preventDefault();
   readForm();
-  if (S.alert.image_url && !/^https:\/\//i.test(S.alert.image_url)) return toast('Ссылка на картинку должна начинаться с https://', true);
-  if (S.alert.da_image_url && !/^https:\/\//i.test(S.alert.da_image_url)) return toast('Ссылка на картинку DA должна начинаться с https://', true);
-  if (S.alert.dn_image_url && !/^https:\/\//i.test(S.alert.dn_image_url)) return toast('Ссылка на картинку Donatello должна начинаться с https://', true);
-  if (S.alert.sound_url && !/^https:\/\//i.test(S.alert.sound_url)) return toast('Ссылка на звук должна начинаться с https://', true);
   const btn = $('#saveBtn'); btn.disabled = true; btn.textContent = 'Сохраняю…';
   try {
     await aucApi('/auc/admin/do', { a: 'config', config: { alert: S.alert } });
-    toast('Настройки OBS сохранены и применены');
+    toast('Сохранено — OBS обновится сам');
   } catch (err) { toast(err.message, true); }
-  finally { btn.disabled = false; btn.textContent = 'Сохранить настройки'; }
+  finally { btn.disabled = false; btn.textContent = 'Сохранить'; }
 });
 
 /* ===================== ВАРИАЦИИ АЛЕРТА (как в DonationAlerts) =====================
    Хранятся в настройках алерта: S.alert.variations = [{ id, name, group, on, src, cond, amount, amount2, ... }].
    Виджет /auc/alert.html выбирает подходящую по сумме; группа N — отдельный источник alert.html?group=N. */
 const VAR_NUM = { duration: 0, text_delay: 0, text_dur: 0, img_size: 0, volume: 75, head_size: 0, msg_size: 0, bg_alpha: 82 };
+const DEF_ID = '__def';   // «Вариация по умолчанию» = общие настройки алерта (S.alert)
 const SRC_LABEL = { all: 'Все донаты', coin: 'Пузокоины', da: 'DonationAlerts', dn: 'Donatello' };
 const SRC_IC = { all: '★', coin: 'П', da: 'D', dn: '♥' };
 const vars = () => (Array.isArray(S.alert.variations) ? S.alert.variations : (S.alert.variations = []));
@@ -467,9 +361,9 @@ function renderVars() {
         </span>
       </div>`).join('');
     const def = g === 1 ? `
-      <div class="vtile">
+      <div class="vtile${vEdit === DEF_ID ? ' sel' : ''}">
         <span class="vt-ic s-def">D</span>
-        <button type="button" class="vt-main" data-vdef><b>Вариация по умолчанию</b><small>общие настройки ниже</small></button>
+        <button type="button" class="vt-main" data-vdef><b>Вариация по умолчанию</b><small>когда не подошла ни одна</small></button>
         <span class="vt-acts"><button type="button" class="vt-gear" data-vdef title="Настроить">⚙</button></span>
       </div>` : '';
     return `<div class="vgrp">
@@ -503,10 +397,23 @@ function vSyncUi() {
   $('#vImg').hidden = !/^https:\/\//i.test(url);
   if (/^https:\/\//i.test(url) && $('#vImg').src !== url) $('#vImg').src = url;
   $('#vImgNone').hidden = /^https:\/\//i.test(url);
-  $('#vImgNone').textContent = f.img_none.checked ? 'без картинки' : 'как в общих';
+  $('#vImgNone').textContent = f.img_none.checked ? 'без картинки' : f.classList.contains('is-def') ? 'стандартная' : 'как в «по умолчанию»';
 }
-function openVar(id, group) {
-  let v = vars().find(x => x.id === id);
+function defAsVar() {
+  const a = S.alert;
+  return {
+    id: DEF_ID, name: 'Вариация по умолчанию', group: 1, on: true, src: 'all', cond: 'gte', amount: 100,
+    duration: a.duration ?? 8, text_delay: a.text_delay ?? 0, text_dur: a.text_dur ?? 0,
+    theme: a.theme, anim: a.anim, layout: a.layout === 'none' ? 'top' : a.layout, font: a.font,
+    accent: a.accent, text_color: a.text_color, bg_color: a.bg_color, bg_alpha: a.bg_alpha,
+    image_url: a.layout === 'none' ? 'none' : (a.image_url || ''), img_size: a.img_size ?? 92, img_anim: a.img_anim || 'bob',
+    sound_url: a.sound === false ? 'off' : (a.sound_url || ''), volume: a.volume ?? 75,
+    tts: a.tts === false ? 'off' : 'on', head_tpl: a.head_tpl || '', head_size: a.head_size ?? 34, msg_size: a.msg_size ?? 20,
+  };
+}
+function openVar(id, group, quiet = false) {
+  const isDef = id === DEF_ID;
+  let v = isDef ? defAsVar() : vars().find(x => x.id === id);
   if (!v) {
     v = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: '', group: group || 1, on: true, src: 'all', cond: 'gte', amount: 100, _new: true };
   }
@@ -533,14 +440,27 @@ function openVar(id, group) {
   if (v.volume == null) f.volume.value = S.alert.volume ?? 75;
   f.tts.value = v.tts || '';
   f.head_tpl.value = v.head_tpl || '';
-  $('#varDel').hidden = !!v._new;
+  f.img_anim.value = v.img_anim || '';
+  f.classList.toggle('is-def', isDef);
+  // у «по умолчанию» нет варианта «как в по умолчанию» и галочек «свой»
+  f.querySelectorAll('select option[value=""]').forEach(o => { o.hidden = o.disabled = isDef; });
+  if (isDef) {
+    f.accent_on.checked = f.text_on.checked = f.bg_on.checked = true;
+    f.da_image_url.value = S.alert.da_image_url || '';
+    f.dn_image_url.value = S.alert.dn_image_url || '';
+    f.sound_preset.value = S.alert.sound_preset || 'chime';
+  }
+  $('#varTitle').textContent = isDef ? 'Вариация по умолчанию' : v._new ? 'Новая вариация' : `Вариация «${v.name || condText(v)}»`;
+  $('#varDel').hidden = !!v._new || isDef;
+  $('#varClose').hidden = isDef;
   vTab('main');
   vSyncUi();
   f.hidden = false;
   renderVars();
-  f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  drawPreview();
+  if (!quiet) f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
-function closeVar() { vEdit = null; vForm().hidden = true; renderVars(); }
+function closeVar() { openVar(DEF_ID, 1, true); }
 function readVar() {
   const f = vForm(), num = (x, lo, hi) => Math.max(lo, Math.min(hi, Number(x) || 0));
   const v = {
@@ -571,8 +491,102 @@ function readVar() {
   if (+f.msg_size.value > 0) v.msg_size = num(f.msg_size.value, 12, 40);
   if (Number(f.volume.value) !== Number(S.alert.volume ?? 75)) v.volume = num(f.volume.value, 0, 100);
   if (f.tts.value) v.tts = f.tts.value;
+  if (f.img_anim.value) v.img_anim = f.img_anim.value;
   const tpl = f.head_tpl.value.trim().slice(0, 120); if (tpl) v.head_tpl = tpl;
   return v;
+}
+// «по умолчанию»: поля редактора -> общие настройки алерта
+function readDef() {
+  const f = vForm(), num = (x, lo, hi, d) => { const n = Number(x); return Number.isFinite(n) && x !== '' ? Math.max(lo, Math.min(hi, n)) : d; };
+  const a = { ...S.alert };
+  a.duration = num(f.duration.value, 3, 60, 8);
+  a.text_delay = num(f.text_delay.value, 0, 60, 0);
+  a.text_dur = num(f.text_dur.value, 0, 300, 0);
+  a.theme = f.theme.value || a.theme; a.anim = f.anim.value || a.anim; a.font = f.font.value || a.font;
+  a.layout = f.img_none.checked ? 'none' : (f.layout.value || (a.layout === 'none' ? 'top' : a.layout));
+  a.accent = f.accent.value; a.text_color = f.text_color.value; a.bg_color = f.bg_color.value; a.bg_alpha = num(f.bg_alpha.value, 0, 100, 82);
+  a.image_url = f.image_url.value.trim();
+  a.da_image_url = f.da_image_url.value.trim();
+  a.dn_image_url = f.dn_image_url.value.trim();
+  a.img_size = num(f.img_size.value, 48, 240, 92);
+  a.img_anim = f.img_anim.value || 'bob';
+  a.sound = !f.snd_off.checked; a.sound_url = f.sound_url.value.trim(); a.sound_preset = f.sound_preset.value;
+  a.volume = num(f.volume.value, 0, 100, 75);
+  a.tts = f.tts.value !== 'off';
+  a.head_tpl = f.head_tpl.value.trim().slice(0, 120);
+  a.head_size = num(f.head_size.value, 18, 60, 34);
+  a.msg_size = num(f.msg_size.value, 12, 40, 20);
+  return a;
+}
+
+/* ---------- превью: показывает именно тот донат, который сейчас настраивается ---------- */
+const PREV_FONTS = FONTS;
+const VAR_KEYS = ['theme', 'anim', 'layout', 'accent', 'text_color', 'bg_color', 'bg_alpha', 'font', 'head_size', 'msg_size', 'img_size', 'img_anim', 'volume', 'head_tpl', 'text_delay', 'text_dur'];
+function mergedCfg() {
+  const f = vForm();
+  if (f.classList.contains('is-def')) return { cfg: readDef(), v: null };
+  const v = readVar(), c = { ...S.alert, _v: v };
+  for (const k of VAR_KEYS) if (v[k] !== undefined && v[k] !== null && v[k] !== '') c[k] = v[k];
+  if (+v.duration > 0) c.duration = +v.duration;
+  if (v.image_url) c._img = v.image_url;
+  if (v.sound_url === 'off') c.sound = false; else if (v.sound_url) { c.sound = true; c.sound_url = v.sound_url; }
+  if (v.tts === 'off') c.tts = false; else if (v.tts === 'on') c.tts = true;
+  return { cfg: c, v };
+}
+function sampleOf(v) {
+  const src = v?.src || 'coin';
+  const amount = v ? (+v.amount || 0) : 100;
+  const unit = src === 'da' ? 'RUB' : src === 'dn' ? 'UAH' : ruCoin(amount);
+  return { src, amount, amountText: `${fmt(amount)} ${unit}`, name: 'Зритель', msg: 'Топ стрим, удачи сегодня!' };
+}
+let prevTimers = [];
+function drawPreview(play = false) {
+  if (vForm().hidden) return;
+  const { cfg: c, v } = mergedCfg(), d = sampleOf(v);
+  const r = document.documentElement.style, al = $('#prevAl');
+  const kind = d.src === 'da' || d.src === 'dn' ? d.src : 'coin';
+  const hex = x => /^#[0-9a-f]{6}$/i.test(x || '');
+  const acc = v && hex(v.accent) ? v.accent : kind === 'da' ? '#ff8a24' : kind === 'dn' ? '#ffc21a' : (hex(c.accent) ? c.accent : '#8b5cf6');
+  al.dataset.theme = c.theme || 'glass';
+  al.dataset.anim = c.anim || 'pop';
+  al.dataset.layout = c._img === 'none' || c.layout === 'none' ? 'none' : (c.layout || 'top');
+  r.setProperty('--al-accent', acc);
+  r.setProperty('--al-text', hex(c.text_color) ? c.text_color : '#f3f4fa');
+  r.setProperty('--al-bg', hexToRgba(c.bg_color || '#0e0e18', Math.max(0, Math.min(100, Number(c.bg_alpha ?? 82))) / 100));
+  r.setProperty('--al-font', PREV_FONTS[c.font] || PREV_FONTS.Inter);
+  r.setProperty('--al-hsz', (c.head_size || 34) + 'px');
+  r.setProperty('--al-msz', (c.msg_size || 20) + 'px');
+  r.setProperty('--al-isz', (c.img_size || 92) + 'px');
+  const https = x => /^https:\/\//i.test(x || '');
+  const src = https(c._img) ? c._img : kind === 'da' ? (https(c.da_image_url) ? c.da_image_url : DA_SVG)
+    : kind === 'dn' ? (https(c.dn_image_url) ? c.dn_image_url : DN_SVG) : (https(c.image_url) ? c.image_url : DEFAULT_IMG);
+  if ($('#prevImg').src !== src) $('#prevImg').src = src;
+  $('#prevImg').dataset.ia = c.img_anim || 'bob';
+  // заголовок по шаблону
+  const h = $('#prevH'); h.innerHTML = '';
+  const tpl = (c.head_tpl || '').trim() || '{username} — {amount}';
+  for (const part of tpl.split(/(\{username\}|\{amount\}|\{message\})/)) {
+    if (part === '{username}') h.append(d.name);
+    else if (part === '{amount}') { const b = document.createElement('b'); b.textContent = d.amountText; h.append(b); }
+    else if (part === '{message}') h.append(d.msg);
+    else if (part) h.append(part);
+  }
+  $('#prevM').hidden = c.show_message === false;
+  const when = v ? (v.cond === 'eq' ? `ровно ${fmt(v.amount)} ₽` : v.cond === 'range' ? `от ${fmt(v.amount)} до ${fmt(v.amount2 || v.amount)} ₽` : `от ${fmt(v.amount)} ₽`) : 'не подошла ни одна вариация';
+  $('#prevNote').textContent = `Так будет выглядеть донат ${when}${v && v.src && v.src !== 'all' ? ' · ' + SRC_LABEL[v.src] : ''}. Длительность ${c.duration || 8} с.`;
+  if (!play) return;
+  // проиграть: появление, звук, задержка и длительность текста
+  prevTimers.forEach(clearTimeout); prevTimers = [];
+  const body = $('#prevBody'), tD = +c.text_delay || 0, tT = +c.text_dur || 0;
+  al.classList.remove('show'); void al.offsetWidth;
+  body.classList.toggle('txt-off', tD > 0);
+  prevTimers.push(setTimeout(() => {
+    al.classList.add('show');
+    playPreviewSound(c);
+    if (tD > 0) prevTimers.push(setTimeout(() => body.classList.remove('txt-off'), tD * 1000));
+    if (tT > 0) prevTimers.push(setTimeout(() => body.classList.add('txt-off'), (tD + tT) * 1000));
+    prevTimers.push(setTimeout(() => { al.classList.remove('show'); prevTimers.push(setTimeout(() => { body.classList.remove('txt-off'); al.classList.add('show'); }, 900)); }, (c.duration || 8) * 1000));
+  }, 120));
 }
 async function saveVars(msg) {
   try {
@@ -586,12 +600,24 @@ $('#varEd').addEventListener('input', e => {
   const f = vForm(), k = e.target.dataset.mirror;
   if (k) f[k].value = e.target.value;
   vSyncUi();
+  drawPreview();
 });
-$('#varEd').addEventListener('change', vSyncUi);
+$('#varEd').addEventListener('change', () => { vSyncUi(); drawPreview(); });
+$('#replayBtn').addEventListener('click', () => drawPreview(true));
 document.querySelectorAll('.var-tabs [data-vt]').forEach(b => b.addEventListener('click', () => vTab(b.dataset.vt)));
 $('#varClose').addEventListener('click', closeVar);
 $('#varEd').addEventListener('submit', async e => {
   e.preventDefault();
+  if (vForm().classList.contains('is-def')) {
+    const a = readDef();
+    for (const [u, what] of [[a.image_url, 'картинку'], [a.da_image_url, 'картинку DA'], [a.dn_image_url, 'картинку Donatello'], [a.sound_url, 'звук']]) {
+      if (u && !/^https:\/\//i.test(u)) return toast(`Ссылка на ${what} должна начинаться с https://`, true);
+    }
+    S.alert = a;
+    try { await aucApi('/auc/admin/do', { a: 'config', config: { alert: S.alert } }); toast('Вариация по умолчанию сохранена — OBS обновится сам'); }
+    catch (err) { toast(err.message, true); }
+    return;
+  }
   const v = readVar();
   for (const [u, what] of [[v.image_url, 'картинку'], [v.sound_url, 'звук']]) {
     if (u && u !== 'none' && u !== 'off' && !/^https:\/\//i.test(u)) return toast(`Ссылка на ${what} должна начинаться с https://`, true);
@@ -599,7 +625,7 @@ $('#varEd').addEventListener('submit', async e => {
   const list = vars(), i = list.findIndex(x => x.id === v.id);
   if (i >= 0) list[i] = v; else list.push(v);
   extraGroups.delete(v.group);
-  if (await saveVars()) { vForm()._v = v; $('#varDel').hidden = false; renderVars(); }
+  if (await saveVars()) { vForm()._v = v; $('#varDel').hidden = false; $('#varTitle').textContent = `Вариация «${v.name || condText(v)}»`; renderVars(); }
 });
 $('#varDel').addEventListener('click', async () => {
   const v = vForm()._v; if (!v || !confirm(`Удалить вариацию «${v.name || condText(v)}»?`)) return;
@@ -616,7 +642,7 @@ $('#varGroups').addEventListener('click', async e => {
   const t = e.target;
   const open = t.closest('[data-vopen]'); if (open) return openVar(open.dataset.vopen);
   const add = t.closest('[data-vadd]'); if (add) return openVar(null, +add.dataset.vadd);
-  if (t.closest('[data-vdef]')) { $('#obsStudio').scrollIntoView({ behavior: 'smooth' }); return; }
+  if (t.closest('[data-vdef]')) return openVar(DEF_ID);
   const cp = t.closest('[data-vcopy]');
   if (cp) navigator.clipboard.writeText(groupLink(+cp.dataset.vcopy)).then(() => toast('Ссылка скопирована'), () => toast('Не удалось скопировать', true));
 });
@@ -632,12 +658,8 @@ $('#vImgClear').addEventListener('click', () => { const f = vForm(); f.image_url
 $('#vSndClear').addEventListener('click', () => { const f = vForm(); f.sound_url.value = ''; f.snd_off.checked = false; vSyncUi(); });
 let vSnd = null;
 $('#vSndPlay').addEventListener('click', () => {
-  const f = vForm(), url = f.sound_url.value.trim() || S.alert.sound_url;
-  try { vSnd?.pause(); } catch {}
-  if (f.snd_off.checked) return toast('У вариации выключен звук');
-  if (!/^https:\/\//i.test(url || '')) return playPreviewSound();
-  vSnd = new Audio(url); vSnd.volume = Math.max(0, Math.min(1, Number(f.volume.value) / 100));
-  vSnd.play().catch(() => toast('Не удалось воспроизвести', true));
+  if (vForm().snd_off.checked) return toast('Звук выключен');
+  playPreviewSound(mergedCfg().cfg);
 });
 async function vUpload(input, field, label) {
   const file = input.files?.[0]; input.value = '';
@@ -647,11 +669,12 @@ async function vUpload(input, field, label) {
     toast(`Загружаю ${label}…`);
     const url = await uploadFile(file);
     const f = vForm(); f[field].value = url;
-    if (field === 'image_url') f.img_none.checked = false; else f.snd_off.checked = false;
-    vSyncUi(); toast('Загружено — нажми «Сохранить»');
+    if (field === 'image_url') f.img_none.checked = false; else if (field === 'sound_url') f.snd_off.checked = false;
+    vSyncUi(); drawPreview(); toast('Загружено — нажми «Сохранить»');
   } catch (err) { toast(err.message, true); }
 }
 $('#vImgFile').addEventListener('change', e => vUpload(e.target, 'image_url', 'картинку'));
+document.querySelectorAll('#varEd [data-up]').forEach(inp => inp.addEventListener('change', e => vUpload(e.target, e.target.dataset.up, 'картинку')));
 $('#vSndFile').addEventListener('change', e => vUpload(e.target, 'sound_url', 'звук'));
 
 init();

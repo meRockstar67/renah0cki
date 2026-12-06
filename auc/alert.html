@@ -47,6 +47,20 @@
     filter: drop-shadow(0 8px 20px var(--al-glow-hi));
     animation: bob 1.9s ease-in-out infinite; }
   @keyframes bob { 50% { transform: translateY(-6px) rotate(-3deg); } }
+  /* анимация картинки — своя у каждой вариации */
+  .coin[data-ia="none"]  { animation: none; }
+  .coin[data-ia="pulse"] { animation: iaPulse 1.2s ease-in-out infinite; }
+  .coin[data-ia="spin"]  { animation: iaSpin 3s linear infinite; }
+  .coin[data-ia="shake"] { animation: iaShake .7s ease-in-out infinite; }
+  .coin[data-ia="float"] { animation: iaFloat 2.6s ease-in-out infinite; }
+  .coin[data-ia="swing"] { animation: iaSwing 1.6s ease-in-out infinite; transform-origin: 50% 0; }
+  .coin[data-ia="jump"]  { animation: iaJump 1s cubic-bezier(.3, 0, .4, 1) infinite; }
+  @keyframes iaPulse { 50% { transform: scale(1.1); } }
+  @keyframes iaSpin  { to { transform: rotate(360deg); } }
+  @keyframes iaShake { 20% { transform: rotate(-8deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } 80% { transform: rotate(5deg); } }
+  @keyframes iaFloat { 50% { transform: translateY(-14px); } }
+  @keyframes iaSwing { 25% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } }
+  @keyframes iaJump  { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.08, .9); } 45% { transform: translateY(-22px) scale(.96, 1.05); } 75% { transform: translateY(0) scale(1.04, .95); } }
 
   .al-body { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
   .head { font-size: var(--al-hsz); font-weight: 900; line-height: 1.15; letter-spacing: -.01em;
@@ -150,7 +164,7 @@
     const top = ok.filter(v => score(v) === best);
     return top[Math.floor(Math.random() * top.length)];
   }
-  const VAR_KEYS = ['theme', 'anim', 'layout', 'accent', 'text_color', 'bg_color', 'bg_alpha', 'font', 'head_size', 'msg_size', 'img_size', 'volume'];
+  const VAR_KEYS = ['theme', 'anim', 'layout', 'accent', 'text_color', 'bg_color', 'bg_alpha', 'font', 'head_size', 'msg_size', 'img_size', 'img_anim', 'volume', 'head_tpl', 'text_delay', 'text_dur'];
   function withVariation(v) {
     if (!v) return base;
     const c = { ...base, _v: v };
@@ -198,6 +212,7 @@
         ? TW_SVG
         : (/^https:\/\//i.test(cfg.image_url || '') ? cfg.image_url : DEFAULT_IMG);
     if (img.src !== src) img.src = src;
+    img.dataset.ia = ['bob', 'none', 'pulse', 'spin', 'shake', 'float', 'swing', 'jump'].includes(cfg.img_anim) ? cfg.img_anim : 'bob';
   }
 
   let ac = null, chimeGain = null, curSound = null;
@@ -356,7 +371,7 @@
     h.innerHTML = '';
     const name = d.user || d.name || 'Аноним';
     const b = document.createElement('b');
-    const tpl = cfg._v && typeof cfg._v.head_tpl === 'string' ? cfg._v.head_tpl.trim() : '';
+    const tpl = typeof cfg.head_tpl === 'string' ? cfg.head_tpl.trim() : '';
     if (tpl && !/^tw_/.test(d.type || '')) {
       const amt = `${fmt(d.amount)} ${d.unit || (d.type === 'da' ? 'RUB' : d.type === 'dn' ? 'UAH' : 'coin')}`;
       for (const part of tpl.split(/(\{username\}|\{amount\}|\{message\})/)) {
@@ -419,7 +434,7 @@
     const hasSound = cfg.sound !== false;
     const al = document.getElementById('al');
     const body = al.querySelector('.al-body');
-    const tDelay = Math.max(0, +(cfg._v && cfg._v.text_delay) || 0), tDur = Math.max(0, +(cfg._v && cfg._v.text_dur) || 0);
+    const tDelay = Math.max(0, +cfg.text_delay || 0), tDur = Math.max(0, +cfg.text_dur || 0);
     clearTimeout(body._t1); clearTimeout(body._t2);
     body.classList.toggle('txt-off', tDelay > 0);
     if (tDelay > 0) body._t1 = setTimeout(() => body.classList.remove('txt-off'), tDelay * 1000);

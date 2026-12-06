@@ -328,3 +328,29 @@ select.in { cursor: pointer; }
   .vtile { min-width: 0; flex: 1 1 100%; }
   .btn.danger { margin-left: 0; }
 }
+
+/* редактор + превью рядом; «по умолчанию» прячет условия */
+.var-ed-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 440px); gap: 22px; align-items: start; }
+.var-prev { position: sticky; top: 76px; }
+.var-prev .stage { min-height: 260px; }
+.var-ed-title { margin: 6px 0 10px; font-size: 16px; font-weight: 800; }
+.var-ed.is-def .nodef, .var-ed.is-def .own, .var-ed:not(.is-def) .defonly { display: none !important; }
+.tts-card .grp:first-of-type { padding-top: 12px; border-top: 0; }
+@media (max-width: 1100px) { .var-ed-grid { grid-template-columns: 1fr; } .var-prev { position: static; order: -1; } }
+/* анимация картинки (как в виджете OBS) */
+.coin[data-ia="none"]  { animation: none; }
+.coin[data-ia="pulse"] { animation: iaPulse 1.2s ease-in-out infinite; }
+.coin[data-ia="spin"]  { animation: iaSpin 3s linear infinite; }
+.coin[data-ia="shake"] { animation: iaShake .7s ease-in-out infinite; }
+.coin[data-ia="float"] { animation: iaFloat 2.6s ease-in-out infinite; }
+.coin[data-ia="swing"] { animation: iaSwing 1.6s ease-in-out infinite; transform-origin: 50% 0; }
+.coin[data-ia="jump"]  { animation: iaJump 1s cubic-bezier(.3, 0, .4, 1) infinite; }
+@keyframes iaPulse { 50% { transform: scale(1.1); } }
+@keyframes iaSpin  { to { transform: rotate(360deg); } }
+@keyframes iaShake { 20% { transform: rotate(-8deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } 80% { transform: rotate(5deg); } }
+@keyframes iaFloat { 50% { transform: translateY(-14px); } }
+@keyframes iaSwing { 25% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } }
+@keyframes iaJump  { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.08, .9); } 45% { transform: translateY(-22px) scale(.96, 1.05); } 75% { transform: translateY(0) scale(1.04, .95); } }
+#prevBody { transition: opacity .3s ease; }
+#prevBody.txt-off { opacity: 0; }
+.var-ed-main .var-tabs button { padding: 0 10px; font-size: 11.5px; letter-spacing: .02em; }
