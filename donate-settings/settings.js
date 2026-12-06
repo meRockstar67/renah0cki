@@ -197,6 +197,7 @@ function fillElVoices() {
     if (cur && !opts.some(v => v.id === cur)) opts.unshift({ id: cur, name: 'Голос ' + cur.slice(0, 6) + '…' });
     sel.innerHTML = opts.length ? opts.map(v => `<option value="${esc(v.id)}"${v.id === cur ? ' selected' : ''}>${esc(v.name)}${v.gender ? ' · ' + esc(v.gender) : ''}</option>`).join('') : '<option value="">Нет голосов</option>';
   }
+  vpRender();
   if (EL_LIST.error) $('#elHint').textContent = 'ElevenLabs недоступен: ' + EL_LIST.error + '. Донаты озвучит голос Microsoft.';
 }
 
@@ -215,6 +216,7 @@ function readForm() {
     tts_model: f.tts_model.value || 'turbo',
   };
   applyTtsUi();
+  vpRender();
   if (!$('#varEd').hidden) drawPreview();
 }
 
@@ -715,6 +717,102 @@ async function vUpload(input, field, label) {
 $('#vImgFile').addEventListener('change', e => vUpload(e.target, 'image_url', 'картинку'));
 document.querySelectorAll('#varEd [data-up]').forEach(inp => inp.addEventListener('change', e => vUpload(e.target, e.target.dataset.up, 'картинку')));
 $('#vSndFile').addEventListener('change', e => vUpload(e.target, 'sound_url', 'звук'));
+
+/* ===================== ПОДБОР ГОЛОСА ELEVENLABS ===================== */
+let VP = { src: 'mine', lib: [], page: 0, more: false, busy: false, audio: null, playing: '', t: 0 };
+function vpCur(slot) { return S.alert['tts_el_' + slot] || EL_LIST?.def?.[slot] || ''; }
+function vpItems() {
+  const q = ($('#vpSearch')?.value || '').trim().toLowerCase(), g = $('#vpGender')?.value || '';
+  if (VP.src === 'lib') return VP.lib;
+  return (EL_LIST?.voices || []).filter(v => (!q || (v.name + ' ' + (v.gender || '')).toLowerCase().includes(q)) && (!g || !v.gender || v.gender === g));
+}
+function vpRender() {
+  const box = $('#vpList'); if (!box) return;
+  const list = vpItems(), cf = vpCur('female'), cm = vpCur('male');
+  const meta = v => [v.gender === 'female' ? '♀' : v.gender === 'male' ? '♂' : '', v.age, v.accent, v.use, v.desc].filter(Boolean).map(esc).join(' · ');
+  box.innerHTML = list.length ? list.map((v, i) => `<div class="vp-row${v.id === cf || v.id === cm ? ' cur' : ''}">
+      <button type="button" class="vp-play${VP.playing === v.id ? ' on' : ''}" data-vplay="${i}" title="Послушать">${VP.playing === v.id ? '■' : '▶'}</button>
+      <div><div class="vp-name">${esc(v.name)}</div><div class="vp-meta">${meta(v) || (VP.src === 'mine' ? 'твой голос' : '')}</div></div>
+      <div class="vp-acts">
+        <button type="button" class="btn sm${v.id === cf ? ' on' : ''}" data-vset="female" data-vi="${i}">${v.id === cf ? '♀ стоит' : '♀ Женский'}</button>
+        <button type="button" class="btn sm${v.id === cm ? ' on' : ''}" data-vset="male" data-vi="${i}">${v.id === cm ? '♂ стоит' : '♂ Мужской'}</button>
+      </div></div>`).join('')
+    : `<div class="vp-empty">${VP.busy ? 'Загрузка…' : EL_LIST?.error ? esc(EL_LIST.error) : 'Ничего не нашлось'}</div>`;
+  $('#vpMore').hidden = !(VP.src === 'lib' && VP.more);
+  $('#vpLang').hidden = VP.src !== 'lib';
+}
+async function vpLoadLib(more) {
+  VP.busy = true;
+  if (!more) { VP.lib = []; VP.page = 0; vpRender(); }
+  try {
+    const r = await aucApi('/auc/admin/do', { a: 'eleven_library', search: $('#vpSearch').value, gender: $('#vpGender').value, lang: $('#vpLang').value, page: VP.page });
+    VP.lib = more ? VP.lib.concat(r.voices || []) : (r.voices || []);
+    VP.more = !!r.has_more;
+  } catch (e) { toast(e.message, true); }
+  VP.busy = false;
+  vpRender();
+}
+function vpStop() { try { VP.audio?.pause(); } catch {} VP.audio = null; VP.playing = ''; }
+async function vpPlay(v) {
+  if (VP.playing === v.id) { vpStop(); vpRender(); return; }
+  vpStop();
+  VP.playing = v.id; vpRender();
+  try {
+    let src = v.preview;
+    if (!src) {
+      const t = await getToken();
+      const r = await fetch(`${API}/auc/tts?voice=female&rate=1.00&text=${encodeURIComponent('Привет! Спасибо за донат, топ стрим!')}&el=${encodeURIComponent(v.id)}&m=${encodeURIComponent(S.alert.tts_model || 'turbo')}`, t ? { headers: { Authorization: 'Bearer ' + t } } : undefined);
+      if (!r.ok) throw new Error('Не удалось озвучить');
+      src = URL.createObjectURL(await r.blob());
+    }
+    if (VP.playing !== v.id) return;
+    const a = new Audio(src);
+    VP.audio = a;
+    a.volume = Math.max(0.05, Math.min(1, (Number(S.alert.tts_volume ?? 85)) / 100));
+    a.onended = a.onerror = () => { if (VP.audio === a) { VP.playing = ''; VP.audio = null; vpRender(); } };
+    await a.play();
+  } catch (e) { if (VP.playing === v.id) { VP.playing = ''; vpRender(); } toast(e.message || 'Не удалось проиграть', true); }
+}
+async function vpSet(slot, v) {
+  let id = v.id;
+  if (VP.src === 'lib' && v.owner && !(EL_LIST?.voices || []).some(x => x.id === id)) {
+    try { id = (await aucApi('/auc/admin/do', { a: 'eleven_add', id: v.id, owner: v.owner, name: v.name })).id || id; }
+    catch (e) { toast(e.message, true); return; }
+  }
+  EL_LIST = EL_LIST || { voices: [], def: {} };
+  EL_LIST.voices = EL_LIST.voices || [];
+  if (!EL_LIST.voices.some(x => x.id === id)) EL_LIST.voices.push({ id, name: v.name, gender: v.gender || '', preview: v.preview || '' });
+  S.alert['tts_el_' + slot] = id;
+  if (S.alert.tts_engine === 'edge') { S.alert.tts_engine = 'eleven'; applyTtsUi(); }
+  fillElVoices();
+  toast(`${slot === 'male' ? '♂ Мужской' : '♀ Женский'} голос: ${v.name}. Нажми «Сохранить»`);
+}
+document.addEventListener('click', e => {
+  const src = e.target.closest('[data-vsrc]');
+  if (src) {
+    VP.src = src.dataset.vsrc;
+    document.querySelectorAll('[data-vsrc]').forEach(b => b.classList.toggle('on', b === src));
+    if (VP.src === 'lib' && !VP.lib.length) vpLoadLib(false); else vpRender();
+    return;
+  }
+  const pl = e.target.closest('[data-vplay]');
+  if (pl) { const v = vpItems()[+pl.dataset.vplay]; if (v) vpPlay(v); return; }
+  const st = e.target.closest('[data-vset]');
+  if (st) { const v = vpItems()[+st.dataset.vi]; if (v) vpSet(st.dataset.vset, v); return; }
+  const vid = e.target.closest('[data-vid]');
+  if (vid) {
+    const id = $('#vpId').value.trim();
+    if (!/^[A-Za-z0-9]{8,40}$/.test(id)) return toast('Это не похоже на ID голоса ElevenLabs', true);
+    vpSet(vid.dataset.vid, { id, name: 'Голос ' + id.slice(0, 6) + '…' });
+    return;
+  }
+  if (e.target.closest('#vpMore')) { VP.page++; vpLoadLib(true); }
+});
+['vpSearch', 'vpGender', 'vpLang'].forEach(id => $('#' + id)?.addEventListener('input', () => {
+  if (VP.src !== 'lib') return vpRender();
+  clearTimeout(VP.t); VP.t = setTimeout(() => vpLoadLib(false), 400);
+}));
+$('#vpSearch')?.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
 
 init();
 })();

@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@600;700;800;900&family=Russo+One&family=Spectral:wght@600;700;800&family=Unbounded:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="/donate-settings/settings.css?v=20261206vd">
-<script src="/donate-settings/settings.js?v=20261206vd" defer></script>
+<link rel="stylesheet" href="/donate-settings/settings.css?v=20261206ve">
+<script src="/donate-settings/settings.js?v=20261206ve" defer></script>
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -396,6 +396,25 @@
               <option value="fast">🚀 Мгновенно (Flash v2.5) — чуть проще звучит</option>
               <option value="best">🎙 Максимальное качество (Multilingual v2) — медленно</option>
             </select></label>
+            <div class="vpick" style="grid-column:1/-1">
+              <div class="vp-head">
+                <span class="lbl">Подобрать голос</span>
+                <div class="seg seg2 vp-src"><button type="button" data-vsrc="mine" class="on">Мои голоса</button><button type="button" data-vsrc="lib">Библиотека ElevenLabs</button></div>
+              </div>
+              <div class="vp-bar">
+                <input class="in" id="vpSearch" type="search" placeholder="Поиск: имя, стиль, «низкий», «аниме»…" autocomplete="off">
+                <select class="in" id="vpGender"><option value="">Любой пол</option><option value="female">♀ Женские</option><option value="male">♂ Мужские</option></select>
+                <select class="in vp-libonly" id="vpLang" hidden><option value="ru">Русский</option><option value="uk">Українська</option><option value="any">Все языки</option></select>
+              </div>
+              <div class="vp-list" id="vpList"></div>
+              <button type="button" class="btn sm ghost vp-more" id="vpMore" hidden>Ещё голоса</button>
+              <div class="vp-id">
+                <input class="in" id="vpId" placeholder="…или вставь ID голоса ElevenLabs" autocomplete="off" spellcheck="false">
+                <button type="button" class="btn sm" data-vid="female">♀ Поставить</button>
+                <button type="button" class="btn sm" data-vid="male">♂ Поставить</button>
+              </div>
+              <small class="hint">▶ — послушать образец. Голос из библиотеки сам добавится в твой аккаунт ElevenLabs.</small>
+            </div>
           </div>
           <div class="field">
             <span class="lbl">Голос по умолчанию</span>
