@@ -638,17 +638,7 @@ async function viewPost(key, root = page) {
     }
     openViewer($$('[data-zoom]', pmEl).map(a => a.getAttribute('href')), +z.dataset.zoom);
   });
-  $('#likeBtn').onclick = async ev => {
-    const b = ev.currentTarget; b.disabled = true;
-    try {
-      const on = await rpc('toggle_content_like', { p_content_id: it.id });
-      it.likes = Math.max(0, (it.likes || 0) + (on ? 1 : -1));
-      if (on) S.liked.add(it.id); else S.liked.delete(it.id);
-      b.classList.toggle('liked', !!on); $('span', b).textContent = fmt(it.likes);
-      if (on) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
-    } catch (er) { toast(er.message, true); }
-    b.disabled = false;
-  };
+  $('#likeBtn').onclick = () => likeNow(it);
   $('#copyBtn').onclick = async () => { try { await navigator.clipboard.writeText(`${location.origin}/${it.short_code || '?post=' + it.id}`); toast(tl('Ссылка скопирована')); } catch { toast(tl('Не удалось скопировать'), true); } };
   S.curPost = { it, root };
   wirePostMenu(root, it);
@@ -841,24 +831,49 @@ function countView(it) {
   return true;
 }
 // лайк прямо с карточки, не открывая работу
-async function cardLike(el) {
-  if (!S.uid) return login();
-  const key = el.dataset.clike, it = S.items.get(key);
-  if (!it || el.classList.contains('busy')) return;
-  el.classList.add('busy');
-  try {
-    const on = await rpc('toggle_content_like', { p_content_id: it.id });
-    it.likes = Math.max(0, (it.likes || 0) + (on ? 1 : -1));
-    if (on) S.liked.add(it.id); else S.liked.delete(it.id);
-    if (on && it.submitted_by !== S.uid && countView(it)) it.views = (it.views || 0) + 1;
-    $$(`[data-open="${CSS.escape(key)}"]`, page).forEach(c => {
-      const h = $('[data-clike]', c);
-      if (h) { h.classList.toggle('liked', !!on); h.lastChild.textContent = fmt(it.likes); if (on) { h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop'); } }
-      const vw = $('.card-stats > span:not([data-clike])', c);
-      if (vw && it.content_type !== 'fanfic') vw.lastChild.textContent = fmt(it.views);
-    });
-  } catch (er) { toast(er.message, true); }
-  el.classList.remove('busy');
+// лайк сразу виден на экране, запрос к серверу идёт следом; если сервер не согласен — откатываем
+const likeQ = new Map();   // id работы -> идущий запрос (быстрые повторные клики идут по очереди)
+function setLiked(it, on, pop) {
+  const was = S.liked.has(it.id);
+  if (was !== on) it.likes = Math.max(0, (it.likes || 0) + (on ? 1 : -1));
+  if (on) S.liked.add(it.id); else S.liked.delete(it.id);
+  const key = it.short_code || it.id;
+  $$(`[data-open="${CSS.escape(key)}"] [data-clike]`, page).forEach(h => {
+    h.classList.toggle('liked', on); h.lastChild.textContent = fmt(it.likes);
+    if (on && pop) { h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop'); }
+  });
+  const pb = S.curPost?.it === it && $('#likeBtn', S.curPost.root);
+  if (pb) {
+    pb.classList.toggle('liked', on); $('span', pb).textContent = fmt(it.likes);
+    if (on && pop) { pb.classList.remove('pop'); void pb.offsetWidth; pb.classList.add('pop'); }
+  }
+}
+function likeNow(it) {
+  if (!S.uid) { login(); return; }
+  const want = !S.liked.has(it.id);
+  setLiked(it, want, true);
+  if (want && it.submitted_by !== S.uid && countView(it)) {
+    it.views = (it.views || 0) + 1;
+    const vw = $(`[data-open="${CSS.escape(it.short_code || it.id)}"] .card-stats > span:not([data-clike])`, page);
+    if (vw && it.content_type !== 'fanfic') vw.lastChild.textContent = fmt(it.views);
+  }
+  const prev = likeQ.get(it.id) || Promise.resolve();
+  const job = prev.then(async () => {
+    if (S.liked.has(it.id) !== want) return;   // уже передумали — следующий клик сам отправит
+    try {
+      const on = !!(await rpc('toggle_content_like', { p_content_id: it.id }));
+      if (on !== want) {   // на сервере было иначе (например, лайк из другой вкладки) — приводим к желаемому
+        const again = !!(await rpc('toggle_content_like', { p_content_id: it.id }));
+        if (again !== want) setLiked(it, again, false);
+      }
+    } catch (er) { setLiked(it, !want, false); toast(er.message, true); }
+  });
+  likeQ.set(it.id, job);
+  job.finally(() => { if (likeQ.get(it.id) === job) likeQ.delete(it.id); });
+}
+function cardLike(el) {
+  const it = S.items.get(el.dataset.clike);
+  if (it) likeNow(it); else if (!S.uid) login();
 }
 page.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-clike]')) { e.preventDefault(); e.stopPropagation(); cardLike(e.target); } });
 function postImg(u, i, key) {
