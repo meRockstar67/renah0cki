@@ -1979,3 +1979,10 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 .card-stats .clike.pop svg { animation: heartPop .5s var(--spring); }
 .card-stats .clike.busy { opacity: .6; pointer-events: none; }
 .card-stats .clike:focus-visible { outline: 2px solid #ff6b8a; outline-offset: 1px; }
+
+/* большие мониторы (и сильно уменьшенный масштаб): лента не растягивается в 15+ мелких колонок —
+   максимум 6 карточек в ряд, вся страница не шире 2400px и по центру */
+@media (min-width: 1900px) {
+  .page { max-width: 2400px; margin-inline: auto; }
+  .grid, .grid.grid-art, .grid.grid-big, .grid.sg-grid { grid-template-columns: repeat(auto-fill, minmax(max(300px, calc((100% - 5 * 18px) / 6)), 1fr)); }
+}
