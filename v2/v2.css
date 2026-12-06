@@ -1909,10 +1909,11 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 .vp svg { width: 100%; height: 100%; display: block; }
 
 /* большая кнопка по центру, пока пауза */
-.vp-big { position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; padding: 19px 17px 19px 21px !important; border-radius: 50%; color: #fff !important;
+.vp-big { position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; padding: 18px !important; border-radius: 50%; color: #fff !important;
   background: rgba(10, 16, 28, .55) !important; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 0 0 1.5px rgba(255,255,255,.18), 0 8px 28px rgba(0,0,0,.45);
   transition: transform .2s, opacity .2s, background .2s; z-index: 2; }
 .vp-big:hover { background: var(--vp) !important; transform: scale(1.08); }
+.vp-big svg { transform: translateX(-1.5px); }   /* треугольник визуально ровно по центру круга */
 .vp:not(.paused) .vp-big { opacity: 0; transform: scale(.7); pointer-events: none; }
 
 /* загрузка */
@@ -1966,5 +1967,5 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 @media (max-width: 520px) {
   .vp-bar { padding: 22px 6px 4px; }
   .vp-btn { width: 34px; height: 34px; }
-  .vp-big { width: 58px; height: 58px; margin: -29px 0 0 -29px; padding: 16px 14px 16px 18px !important; }
+  .vp-big { width: 58px; height: 58px; margin: -29px 0 0 -29px; padding: 15px !important; }
 }
