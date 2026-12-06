@@ -1903,8 +1903,9 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 .vp:not(.ui):not(.paused) { cursor: none; }
 .vp:not(.ui):not(.paused) > video { cursor: none; }
 .vp:focus-visible { box-shadow: inset 0 0 0 2px var(--vp); }
-.vp.fs { width: 100%; height: 100%; display: grid; place-items: center; border-radius: 0; }
-.vp.fs > video { width: 100%; height: 100%; max-height: none; object-fit: contain; }
+.vp.fs { width: 100%; height: 100%; border-radius: 0; }
+/* в полном экране видео занимает весь экран и вписывается целиком (квадратные и вертикальные — с полосами по бокам) */
+.vp.fs > video { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; }
 .vp button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .vp svg { width: 100%; height: 100%; display: block; }
 
@@ -1924,8 +1925,8 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 
 /* нижняя панель */
 .vp-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 12px 8px; line-height: 1.2; color: #fff; z-index: 3;
-  background: linear-gradient(transparent, rgba(0,0,0,.35) 40%, rgba(0,0,0,.78)); opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; pointer-events: none; }
-.vp.ui .vp-bar, .vp.paused .vp-bar, .vp:focus-within .vp-bar { opacity: 1; transform: none; pointer-events: auto; }
+  background: linear-gradient(transparent, rgba(0,0,0,.35) 40%, rgba(0,0,0,.78)); opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; pointer-events: none; }
+.vp.ui .vp-bar, .vp.paused .vp-bar { opacity: 1; transform: none; pointer-events: auto; transition-duration: .25s; }
 
 /* шкала: голубая — просмотрено, светлая — загружено */
 .vp-prog { position: relative; height: 16px; display: flex; align-items: center; cursor: pointer; touch-action: none; }

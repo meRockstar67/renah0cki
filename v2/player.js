@@ -81,10 +81,10 @@ function enhance(v) {
     if (p) show(); else hideSoon();
   };
 
-  // панель прячется через 2.5 с, пока видео идёт
+  // панель плавно прячется через 3 с, пока видео идёт
   let hideT;
   const show = () => { w.classList.add('ui'); clearTimeout(hideT); if (!v.paused) hideSoon(); };
-  const hideSoon = () => { clearTimeout(hideT); hideT = setTimeout(() => { if (!v.paused && !w.classList.contains('drag')) w.classList.remove('ui'); }, 2500); };
+  const hideSoon = () => { clearTimeout(hideT); hideT = setTimeout(() => { if (!v.paused && !w.classList.contains('drag')) w.classList.remove('ui'); }, 3000); };
 
   // шкала двигается каждый кадр, а не рывками по timeupdate (~4 раза в секунду)
   let raf = 0;
