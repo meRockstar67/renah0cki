@@ -597,10 +597,10 @@ async function viewPost(key, root = page) {
   let media = '';
   if (it.content_type === 'video') {
     const y = ytId(src);
-    media = y ? `<iframe src="https://www.youtube.com/embed/${y}" allowfullscreen loading="lazy"></iframe>` : isOwnFile(src) || isVideoFile(src) ? `<video src="${esc(src)}" controls playsinline preload="metadata"></video>` : `<a class="btn" href="${esc(src)}" target="_blank" rel="noopener">${tl('Открыть видео')}</a>`;
+    media = y ? `<iframe src="https://www.youtube.com/embed/${y}" allowfullscreen loading="lazy"></iframe>` : isOwnFile(src) || isVideoFile(src) ? (() => { const pst = videoPoster(it, key); return `<video src="${esc(src)}" controls playsinline preload="auto"${pst ? ` poster="${esc(pst)}"` : ''}></video>`; })() : `<a class="btn" href="${esc(src)}" target="_blank" rel="noopener">${tl('Открыть видео')}</a>`;
   } else if (it.content_type === 'art') {
     const imgs = Array.isArray(it.media_items) && it.media_items.length ? it.media_items.map(m => m.url).filter(Boolean) : [src];
-    media = imgs.map((u, i) => `<a class="pm-item" href="${esc(u)}" data-zoom="${i}" title="${tl('Открыть на весь экран')}"><span class="pm-bg" style="background-image:url('${esc(thumbUrl(u, 360))}')"></span>${imgTag(u, 1080).replace(' loading="lazy"', '')}</a>`).join('');
+    media = imgs.map((u, i) => `<a class="pm-item" href="${esc(u)}" data-zoom="${i}" title="${tl('Открыть на весь экран')}"><span class="pm-bg" style="background-image:url('${esc(thumbUrl(u, 360))}')"></span>${postImg(u, i, key)}</a>`).join('');
   }
   const liked = S.liked.has(it.id);
   if (inLb && LB.key !== key) return;
@@ -620,6 +620,7 @@ async function viewPost(key, root = page) {
     loadProfiles([it.submitted_by], true).then(refreshInlineRoles);
   }
   const pmEl = root.querySelector('#postMedia');
+  if (pmEl) postMediaReady(pmEl, src);
   if (pmEl) pmEl.addEventListener('click', ev => {
     const z = ev.target.closest('[data-zoom]'); if (!z) return;
     ev.preventDefault();
@@ -790,6 +791,84 @@ function closeLightboxUi() {
   LB.el.classList.remove('show'); LB.key = null;
   document.documentElement.classList.remove('lb-lock');
 }
+// ===== мгновенное открытие поста =====
+// При наведении (или касании) на карточку заранее начинаем грузить: у видео — сам файл
+// в скрытом <video>, который потом просто переносим в пост; у артов — большую картинку.
+// В открытом посте сразу видно то, что уже было на карточке (кадр / превью), без пустоты.
+const WARM = new Map();   // ссылка на видео -> <video>, который уже грузится
+const cardOf = key => $(`[data-open="${CSS.escape(key)}"]`, page);
+function cardFrame(key) {
+  const cv = cardOf(key)?.querySelector('.card-media video');
+  if (!cv || cv.readyState < 2 || !cv.videoWidth) return '';
+  try {
+    const c = document.createElement('canvas'), k = Math.min(1, 720 / cv.videoWidth);
+    c.width = Math.round(cv.videoWidth * k); c.height = Math.round(cv.videoHeight * k);
+    c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.8);
+  } catch { return ''; }   // кадр с чужого сервера браузер не даёт скопировать — тогда без него
+}
+function videoPoster(it, key) { return it.cover_image_url ? thumbUrl(it.cover_image_url, 1080) : cardFrame(key); }
+function warmPost(key) {
+  const it = S.items.get(key); if (!it) return;
+  if (it.content_type === 'art') {
+    const imgs = Array.isArray(it.media_items) && it.media_items.length ? it.media_items.map(m => m.url).filter(Boolean) : [it.source_url];
+    imgs.slice(0, 2).forEach(u => { if (!u || preloaded.has(u)) return; preloaded.add(u); const im = new Image(); im.decoding = 'async'; im.src = thumbUrl(u, 1080); });
+    return;
+  }
+  if (it.content_type !== 'video') return;
+  const src = it.source_url || '';
+  if (!src || ytId(src) || !(isOwnFile(src) || isVideoFile(src)) || WARM.has(src)) return;
+  const v = document.createElement('video');
+  v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', '');
+  const pst = videoPoster(it, key); if (pst) v.poster = pst;
+  v.src = src;
+  WARM.set(src, v);
+  if (WARM.size > 3) { const [s0, v0] = WARM.entries().next().value; WARM.delete(s0); v0.removeAttribute('src'); v0.load(); }
+}
+function postImg(u, i, key) {
+  const im = i === 0 && cardOf(key)?.querySelector('.card-media img');
+  const low = im && im.complete && im.naturalWidth ? im.currentSrc : '';
+  if (!low || /^https:\/\/img\.youtube/.test(low)) return imgTag(u, 1080).replace(' loading="lazy"', '');
+  const hi = thumbUrl(u, 1080);
+  return `<img src="${esc(low)}"${hi !== low ? ` data-hi="${esc(hi)}"` : ''} data-full="${esc(u)}" alt="" decoding="async">`;
+}
+function postMediaReady(pmEl, src) {
+  const wv = WARM.get(src), pv = $('video', pmEl);
+  if (wv && pv) {
+    WARM.delete(src);
+    if (!wv.poster && pv.poster) wv.poster = pv.poster;
+    wv.controls = true;
+    pv.replaceWith(wv);
+  }
+  $$('img[data-hi]', pmEl).forEach(im => {
+    // пока грузится большая — маленькая стоит в том же размере, чтобы ничего не прыгало
+    const fit = () => {
+      const m = /\/thumb\/(\d+)\//.exec(im.currentSrc), want = m ? +m[1] : 0, nw = im.naturalWidth, nh = im.naturalHeight;
+      if (!nw || !nh) return;
+      const hiW = want && nw >= want ? 1080 : nw;
+      const maxH = parseFloat(getComputedStyle(im).maxHeight) || Infinity;
+      const boxW = im.parentElement.clientWidth || hiW;
+      im.style.width = Math.round(Math.min(hiW, boxW, maxH * nw / nh)) + 'px';
+    };
+    if (im.complete) fit(); else im.addEventListener('load', fit, { once: true });
+    const hi = new Image();
+    hi.decoding = 'async';
+    hi.onload = () => { im.src = hi.src; im.style.width = ''; im.removeAttribute('data-hi'); };
+    hi.src = im.dataset.hi;
+  });
+}
+{
+  let warmT;
+  document.addEventListener('pointerover', e => {
+    const c = e.target.closest?.('[data-open]');
+    if (!c || c.contains(e.relatedTarget)) return;
+    clearTimeout(warmT);
+    warmT = setTimeout(() => warmPost(c.dataset.open), 60);
+  });
+  document.addEventListener('pointerout', e => { const c = e.target.closest?.('[data-open]'); if (c && !c.contains(e.relatedTarget)) clearTimeout(warmT); });
+  document.addEventListener('touchstart', e => { const c = e.target.closest?.('[data-open]'); if (c) warmPost(c.dataset.open); }, { passive: true });
+}
+
 const LB = { el: null, key: null, open: false, skip: false };
 function lbKeys() { return $$('[data-open]', page).map(c => c.dataset.open); }
 function lbEnsure() {
@@ -839,6 +918,7 @@ function lbPrefetch(keys, i) {
       imgs.slice(0, 3).forEach(u => { if (!u) return; const im = new Image(); im.decoding = 'async'; im.src = thumbUrl(u, 1080); const bg = new Image(); bg.src = thumbUrl(u, 360); });
     } else if (it.content_type === 'video' && it.cover_image_url) { const im = new Image(); im.src = thumbUrl(it.cover_image_url, 480); }
     if (!CMT.has(it.id)) fetchComments(it.id).catch(() => {});
+    if (j === i + 1) warmPost(k);
   });
 }
 function openLightbox(key) {

@@ -22,7 +22,7 @@ const fmt = s => {
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 
 function enhance(v) {
-  if (v.dataset.vp || v.closest('.vp')) return;
+  if (v.dataset.vp || v.closest('.vp') || !v.isConnected) return;
   v.dataset.vp = '1';
   v.controls = false;
   v.removeAttribute('controls');
