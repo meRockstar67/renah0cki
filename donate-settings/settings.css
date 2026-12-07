@@ -360,6 +360,10 @@ select.in { cursor: pointer; }
 #prevAl .al-img-wrap.dragging .coin { animation-play-state: paused; outline: 2px dashed rgba(255, 255, 255, .55); outline-offset: 4px; }
 #prevImg { filter: drop-shadow(0 8px 20px var(--al-img-glow, var(--al-accent))); }
 #prevImg.no-glow { filter: none; }
+/* углы картинки: round — рамка по пропорциям картинки и скругление (видно и у фото/гифок), square — прямые */
+.coin.round { width: calc(var(--al-isz) * min(1, var(--al-ar, 1))); height: calc(var(--al-isz) * min(1, calc(1 / var(--al-ar, 1))));
+    object-fit: cover; border-radius: calc(var(--al-isz) * .16); }
+.coin.square { border-radius: 0; }
 .stage { overflow: hidden; }
 
 /* подбор голоса ElevenLabs */

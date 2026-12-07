@@ -49,6 +49,10 @@
   @keyframes bob { 50% { transform: translateY(-6px) rotate(-3deg); } }
   /* анимация картинки — своя у каждой вариации */
   .coin.no-glow { filter: none; }
+  /* углы картинки: round — рамка по пропорциям картинки и скругление (видно и у фото/гифок), square — прямые */
+  .coin.round { width: calc(var(--al-isz) * min(1, var(--al-ar, 1))); height: calc(var(--al-isz) * min(1, calc(1 / var(--al-ar, 1))));
+    object-fit: cover; border-radius: calc(var(--al-isz) * .16); }
+  .coin.square { border-radius: 0; }
   .coin[data-ia="none"]  { animation: none; }
   .coin[data-ia="pulse"] { animation: iaPulse 1.2s ease-in-out infinite; }
   .coin[data-ia="spin"]  { animation: iaSpin 3s linear infinite; }
@@ -165,7 +169,7 @@
     const top = ok.filter(v => score(v) === best);
     return top[Math.floor(Math.random() * top.length)];
   }
-  const VAR_KEYS = ['theme', 'anim', 'layout', 'accent', 'text_color', 'bg_color', 'bg_alpha', 'font', 'head_size', 'msg_size', 'img_size', 'img_anim', 'img_x', 'img_y', 'img_glow', 'volume', 'head_tpl', 'text_delay', 'text_dur'];
+  const VAR_KEYS = ['theme', 'anim', 'layout', 'accent', 'text_color', 'bg_color', 'bg_alpha', 'font', 'head_size', 'msg_size', 'img_size', 'img_anim', 'img_x', 'img_y', 'img_glow', 'img_round', 'volume', 'head_tpl', 'text_delay', 'text_dur'];
   function withVariation(v) {
     if (!v) return base;
     const c = { ...base, _v: v };
@@ -217,10 +221,18 @@
     r.setProperty('--al-ix', Math.max(-600, Math.min(600, +cfg.img_x || 0)) + 'px');
     r.setProperty('--al-iy', Math.max(-600, Math.min(600, +cfg.img_y || 0)) + 'px');
     img.classList.toggle('no-glow', cfg.img_glow === 'off');
+    img.classList.toggle('round', cfg.img_round !== 'off');
+    img.classList.toggle('square', cfg.img_round === 'off');
     if (/^#[0-9a-f]{6}$/i.test(cfg.img_glow || '')) r.setProperty('--al-img-glow', hexToRgba(cfg.img_glow, 0.7));
     else r.removeProperty('--al-img-glow');
     img.dataset.ia = ['bob', 'none', 'pulse', 'spin', 'shake', 'float', 'swing', 'jump'].includes(cfg.img_anim) ? cfg.img_anim : 'bob';
   }
+
+  // пропорции картинки — для скруглённой рамки по её форме
+  document.getElementById('img').addEventListener('load', e => {
+    const i = e.target, ar = i.naturalWidth && i.naturalHeight ? i.naturalWidth / i.naturalHeight : 1;
+    i.style.setProperty('--al-ar', Math.max(.2, Math.min(5, ar)).toFixed(4));
+  });
 
   let ac = null, chimeGain = null, curSound = null;
   function playChime() {

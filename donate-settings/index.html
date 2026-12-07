@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@600;700;800;900&family=Russo+One&family=Spectral:wght@600;700;800&family=Unbounded:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="/donate-settings/settings.css?v=20261206ve">
-<script src="/donate-settings/settings.js?v=20261206ve" defer></script>
+<link rel="stylesheet" href="/donate-settings/settings.css?v=20261207rd">
+<script src="/donate-settings/settings.js?v=20261207rd" defer></script>
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -268,6 +268,13 @@
               </select>
               <input type="color" name="img_glow_color" class="clr" value="#ffb020">
             </div>
+          </div>
+          <div class="vrow"><span>Углы картинки</span>
+            <select class="in" name="img_round" style="max-width:240px">
+              <option value="">Как в «по умолчанию»</option>
+              <option value="on">Скруглённые</option>
+              <option value="off">Прямые</option>
+            </select>
           </div>
           <div class="vrow"><span>Размер картинки</span>
             <div class="rng"><input class="range" type="range" name="img_size" min="0" max="240" step="2"><label class="in-unit sm"><input class="in" type="number" min="0" max="240" data-mirror="img_size"><b>px</b></label></div>

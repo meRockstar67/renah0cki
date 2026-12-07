@@ -412,7 +412,7 @@ function defAsVar() {
     theme: a.theme, anim: a.anim, layout: a.layout === 'none' ? 'top' : a.layout, font: a.font,
     accent: a.accent, text_color: a.text_color, bg_color: a.bg_color, bg_alpha: a.bg_alpha,
     image_url: a.layout === 'none' ? 'none' : (a.image_url || ''), img_size: a.img_size ?? 92, img_anim: a.img_anim || 'bob',
-    img_x: a.img_x || 0, img_y: a.img_y || 0, img_glow: a.img_glow || 'accent',
+    img_x: a.img_x || 0, img_y: a.img_y || 0, img_glow: a.img_glow || 'accent', img_round: a.img_round || 'on',
     sound_url: a.sound === false ? 'off' : (a.sound_url || ''), volume: a.volume ?? 75,
     tts: a.tts === false ? 'off' : 'on', head_tpl: a.head_tpl || '', head_size: a.head_size ?? 34, msg_size: a.msg_size ?? 20,
   };
@@ -451,6 +451,7 @@ function openVar(id, group, quiet = false) {
   const gl = v.img_glow || '';
   f.img_glow_mode.value = /^#/.test(gl) ? 'color' : gl;
   if (/^#[0-9a-f]{6}$/i.test(gl)) f.img_glow_color.value = gl;
+  f.img_round.value = v.img_round || '';
   f.classList.toggle('is-def', isDef);
   // у «по умолчанию» нет варианта «как в по умолчанию» и галочек «свой»
   f.querySelectorAll('select option[value=""]').forEach(o => { o.hidden = o.disabled = isDef; });
@@ -503,6 +504,7 @@ function readVar() {
   if (f.tts.value) v.tts = f.tts.value;
   if (f.img_anim.value) v.img_anim = f.img_anim.value;
   v.img_x = num(f.img_x.value, -600, 600); v.img_y = num(f.img_y.value, -600, 600);
+  if (f.img_round.value) v.img_round = f.img_round.value;
   if (f.img_glow_mode.value) v.img_glow = f.img_glow_mode.value === 'color' ? f.img_glow_color.value : f.img_glow_mode.value;
   const tpl = f.head_tpl.value.trim().slice(0, 120); if (tpl) v.head_tpl = tpl;
   return v;
@@ -523,6 +525,7 @@ function readDef() {
   a.img_size = num(f.img_size.value, 48, 240, 92);
   a.img_anim = f.img_anim.value || 'bob';
   a.img_x = num(f.img_x.value, -600, 600, 0); a.img_y = num(f.img_y.value, -600, 600, 0);
+  a.img_round = f.img_round.value || 'on';
   a.img_glow = f.img_glow_mode.value === 'color' ? f.img_glow_color.value : (f.img_glow_mode.value || 'accent');
   a.sound = !f.snd_off.checked; a.sound_url = f.sound_url.value.trim(); a.sound_preset = f.sound_preset.value;
   a.volume = num(f.volume.value, 0, 100, 75);
@@ -535,7 +538,7 @@ function readDef() {
 
 /* ---------- превью: показывает именно тот донат, который сейчас настраивается ---------- */
 const PREV_FONTS = FONTS;
-const VAR_KEYS = ['theme', 'anim', 'layout', 'accent', 'text_color', 'bg_color', 'bg_alpha', 'font', 'head_size', 'msg_size', 'img_size', 'img_anim', 'img_x', 'img_y', 'img_glow', 'volume', 'head_tpl', 'text_delay', 'text_dur'];
+const VAR_KEYS = ['theme', 'anim', 'layout', 'accent', 'text_color', 'bg_color', 'bg_alpha', 'font', 'head_size', 'msg_size', 'img_size', 'img_anim', 'img_x', 'img_y', 'img_glow', 'img_round', 'volume', 'head_tpl', 'text_delay', 'text_dur'];
 function mergedCfg() {
   const f = vForm();
   if (f.classList.contains('is-def')) return { cfg: readDef(), v: null };
@@ -579,6 +582,8 @@ function drawPreview(play = false) {
   r.setProperty('--al-ix', (+c.img_x || 0) + 'px');
   r.setProperty('--al-iy', (+c.img_y || 0) + 'px');
   $('#prevImg').classList.toggle('no-glow', c.img_glow === 'off');
+  $('#prevImg').classList.toggle('round', c.img_round !== 'off');
+  $('#prevImg').classList.toggle('square', c.img_round === 'off');
   if (/^#[0-9a-f]{6}$/i.test(c.img_glow || '')) r.setProperty('--al-img-glow', hexToRgba(c.img_glow, 0.7)); else r.removeProperty('--al-img-glow');
   // заголовок по шаблону
   const h = $('#prevH'); h.innerHTML = '';
@@ -814,5 +819,10 @@ document.addEventListener('click', e => {
 }));
 $('#vpSearch')?.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
 
+// пропорции картинки в превью — для скруглённой рамки по её форме
+$('#prevImg').addEventListener('load', e => {
+  const i = e.target, ar = i.naturalWidth && i.naturalHeight ? i.naturalWidth / i.naturalHeight : 1;
+  i.style.setProperty('--al-ar', Math.max(.2, Math.min(5, ar)).toFixed(4));
+});
 init();
 })();
