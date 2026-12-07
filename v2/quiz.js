@@ -244,19 +244,27 @@ bToday.onclick = () => { menu.hidden = true; runQuiz(pending()); };
 bAgain.onclick = () => { menu.hidden = true; runQuiz(QUESTIONS.map((_, i) => i), { test: true }); };
 
 /* ---------- 6. СТАРТ: ждём аккаунт → спрашиваем сервер, открыт ли опрос и что сегодня ---------- */
-async function boot() {
-  let n = 0;
-  while (!window.v2api?.uid() && n++ < 40) await wait(500);
-  if (!window.v2api?.uid()) return;
-  try { ST = await window.v2api.rpc('quiz_state', {}); } catch { ST = null; }
-  if (!ST?.open) return;
-  ST.answers = ST.answers || {};
+let lastCheck = 0;
+// спросить сервер, что сегодня, и показать неотвеченные открытые вопросы
+async function check() {
+  if (busy || !window.v2api?.uid()) return;
+  lastCheck = Date.now();
+  let st; try { st = await window.v2api.rpc('quiz_state', {}); } catch { return; }
+  if (!st?.open) { ST = null; fx.remove(); return; }
+  ST = st; ST.answers = ST.answers || {};
   if (!ST.start) ST.start = addDays(ST.end, -(N - 1));   // старый SQL без start
-  document.body.append(fx);
+  if (!fx.isConnected) document.body.append(fx);
   syncMenu();
   if (ST.done) return;
   const list = pending();
   if (list.length && store.get(LS_SKIP) !== ST.today) setTimeout(() => runQuiz(list), TIMING.showAfter);
+}
+/* ---------- 6. СТАРТ: ждём вход в аккаунт (сколько угодно), потом спрашиваем сервер.
+   Вкладка снова на экране и прошло больше 10 минут (например, наступил новый день) — проверяем ещё раз. */
+async function boot() {
+  while (!window.v2api?.uid()) await wait(1000);
+  await check();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastCheck > 10 * 60e3) check(); });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
