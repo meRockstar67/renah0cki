@@ -1052,11 +1052,7 @@ body.no-total .lf-total, body.no-total #aTotal { display: none !important; }
 [data-theme="pointauc"] body.show-names .lrow { height: auto; min-height: 50px; padding-top: 4px; padding-bottom: 4px; }
 
 /* фон аукциона */
-body.auc-bg-geo { background-image:
-  radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .09) 1px, transparent 1.6px),
-  linear-gradient(30deg, transparent 49.4%, rgba(255, 255, 255, .035) 50%, transparent 50.6%),
-  linear-gradient(150deg, transparent 49.4%, rgba(255, 255, 255, .035) 50%, transparent 50.6%);
-  background-size: 34px 34px, 120px 70px, 120px 70px; background-attachment: fixed; }
+body.auc-bg-geo { background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='70'><path d='M0 35L60 0L120 35L60 70Z' fill='none' stroke='%23ffffff' stroke-opacity='.045' stroke-width='1'/><g fill='%23ffffff' fill-opacity='.12'><circle cx='0' cy='35' r='1.3'/><circle cx='120' cy='35' r='1.3'/><circle cx='60' cy='0' r='1.3'/><circle cx='60' cy='70' r='1.3'/></g><circle cx='60' cy='35' r='.9' fill='%23ffffff' fill-opacity='.07'/></svg>"); background-size: 120px 70px; background-repeat: repeat; background-attachment: fixed; }
 body.auc-bg-img { background-image: linear-gradient(rgba(10, 10, 14, .62), rgba(10, 10, 14, .62)), var(--auc-bg); background-size: cover; background-position: center; background-attachment: fixed; }
 
 /* страницы настроек/истории/ставок — на всю ширину, без правил и ставок по бокам */
