@@ -128,7 +128,7 @@ function render() {
   const rh = rulesHtml(d.config?.rules);
   if ($('#rules').dataset.h !== rh) { $('#rules').innerHTML = rh; $('#rules').dataset.h = rh; }
   $('#lotCount').textContent = `${d.lots.length} ${plural(d.lots.length, 'лот', 'лота', 'лотов')}`;
-  $('#eyeBtn').classList.toggle('off', S.view.hide);
+  { const pa = curTheme() === 'pointauc', eb = $('#eyeBtn'); eb.classList.toggle('off', pa ? !S.view.total : S.view.hide); eb.title = pa ? (S.view.total ? 'Скрыть общую сумму' : 'Показать общую сумму') : 'Скрыть суммы'; }
   document.body.classList.toggle('hide-sums', S.view.hide);
   document.body.classList.toggle('no-pct', !S.view.pct);
   document.body.classList.toggle('no-bars', !S.view.bars);
@@ -271,10 +271,29 @@ function renderLots(v) {
       $('.n', el).textContent = all.indexOf(l) + 1; $('.hash', el).textContent = l.num; if (!el._editing) { const dn = S.view.names && S.isAdmin ? lotDonors(l.id) : []; const h = lotNameHtml(l.name) + (dn.length ? `<small class="donors">${esc(dn.slice(0, 6).join(', '))}${dn.length > 6 ? ` и ещё ${dn.length - 6}` : ''}</small>` : ''); if (el._nmh !== h) { $('.nm', el).innerHTML = h; el._nmh = h; } }
       $('.nm', el).classList.toggle('nm-can', S.isAdmin); $('.nm', el).title = S.isAdmin ? 'Нажми, чтобы переименовать' : '';
       if (el._adm !== S.isAdmin) { $('.acts', el).innerHTML = S.isAdmin ? LOT_ACTS(l.id) : ''; el._adm = S.isAdmin; }
-      tween($('.sum b', el), +l.total);
+      $('.sum', el).classList.toggle('sum-can', S.isAdmin); $('.sum', el).title = S.isAdmin ? 'Нажми, чтобы изменить сумму' : '';
+      if (!el._sumEdit) tween($('.sum b', el), +l.total);
       $('.sum small', el).textContent = (+l.total / sum * 100).toFixed(1) + '%';
     },
     `<div class="empty">${q ? 'Ничего не нашлось' : 'Лотов пока нет — добавьте первый'}</div>`);
+}
+
+function startSumEdit(sumEl) {
+  const row = sumEl.closest('.lrow'), id = Number(row?.dataset.lot), l = lotsMap().get(id);
+  if (!l || row._sumEdit) return;
+  row._sumEdit = true;
+  const b = $('b', sumEl); b.hidden = true;
+  sumEl.insertAdjacentHTML('afterbegin', '<input class="sum-edit" type="number" min="0" step="any" inputmode="decimal" aria-label="Сумма лота">');
+  const inp = $('.sum-edit', sumEl); inp.value = +l.total; inp.focus(); inp.select();
+  let done = false;
+  const finish = async save => {
+    if (done) return; done = true;
+    const v = inp.value.trim().replace(',', '.'); inp.remove(); b.hidden = false; row._sumEdit = false;
+    if (!save || v === '' || !(Number(v) >= 0) || Number(v) === +l.total) return;
+    try { await admDo({ a: 'lot', op: 'total', id, name: String(Math.round(Number(v) * 100) / 100) }); } catch (err) { toast(err.message, true); }
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); } });
+  inp.addEventListener('blur', () => finish(true));
 }
 
 function startLotEdit(nm) {
@@ -1522,6 +1541,7 @@ document.addEventListener('click', async e => {
   }
   const fl = e.target.closest('.flt'); if (fl) { S.flt[fl.dataset.flt] = !S.flt[fl.dataset.flt]; return renderRight(); }
   if (!e.target.closest('.pa-rnd-w')) document.querySelectorAll('.pa-rnd-menu').forEach(m => m.remove());
+  const smc = e.target.closest('.lrow .sum.sum-can'); if (smc && S.isAdmin && !e.target.closest('.sum-edit')) return startSumEdit(smc);
   const nmc = e.target.closest('.lrow .nm.nm-can'); if (nmc && S.isAdmin && !e.target.closest('.nm-edit') && !e.target.closest('a')) return startLotEdit(nmc);
   const sg = e.target.closest('.st-seg button'); if (sg) {
     const box = sg.parentElement, k = box.dataset.seg, v = sg.dataset.v;
@@ -1725,7 +1745,7 @@ document.addEventListener('click', async e => {
       }
       case 'openAuc': closePop(); if (nid === A().auction.id) return setTab('lots'); S.histAuction = nid; $('#view').dataset.tab = ''; return setTab('history');
       case 'view': return pop(el, `<label><input type="checkbox" data-view="pct" ${S.view.pct ? 'checked' : ''}>Проценты</label><label><input type="checkbox" data-view="bars" ${S.view.bars ? 'checked' : ''}>Полоски</label><label><input type="checkbox" data-view="hide" ${S.view.hide ? 'checked' : ''}>Скрыть суммы</label>`);
-      case 'eye': S.view.hide = !S.view.hide; ls.set('auc_hide', S.view.hide ? '1' : '0'); return render();
+      case 'eye': if (curTheme() === 'pointauc') { S.view.total = !S.view.total; ls.set('auc_total', S.view.total ? '1' : '0'); } else { S.view.hide = !S.view.hide; ls.set('auc_hide', S.view.hide ? '1' : '0'); } return render();
       case 'title': return sheet('Название аукциона', `<label class="field"><span>Название</span><input class="in" name="t" maxlength="80" value="${esc(a.title)}"></label>${acts('Сохранить')}`,
         f => admDo({ a: 'control', op: 'title', title: f.get('t') }));
       case 'rules': return sheet('Правила', `<p class="hint"><b># Заголовок</b>, <b>## Подзаголовок</b>, <b>**жирный**</b>. Пустое поле — правил нет.</p>

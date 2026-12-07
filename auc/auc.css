@@ -1229,3 +1229,9 @@ body.tab-page .mid { background: transparent; border: 0; }
 .hs-log[open] > summary { margin-bottom: 12px; }
 [data-theme="pointauc"] .hs-card, [data-theme="pointauc"] .hs-auc { background: #212121; border-color: #323232; }
 [data-theme="pointauc"] .hs-auc:hover { border-color: var(--pa-acc, #228be6); }
+
+/* правка суммы лота кликом */
+.lrow .sum.sum-can { cursor: text; }
+.lrow .sum.sum-can:hover b { text-decoration: underline dotted; text-underline-offset: 4px; }
+.lrow .sum-edit { width: 110px; font: inherit; color: inherit; text-align: right; background: rgba(0, 0, 0, .35); border: 1px solid var(--pa-acc, var(--accent)); border-radius: 6px; padding: 2px 6px; outline: none; }
+.lrow .sum-edit::-webkit-inner-spin-button { display: none; }
