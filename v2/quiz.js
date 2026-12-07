@@ -108,9 +108,19 @@ const LS_SKIP = 'rq_skip_day';   // день, когда опрос отложи
 const LS_TESTER = 'rq_tester';   // '1' — видит приколы
 let ST = null;                   // с сервера: { open, today, end, answers, done }
 const dayDiff = (a, b) => Math.round((Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / 864e5);
-const openCount = () => Math.max(0, Math.min(N, N - dayDiff(ST.end, ST.today)));
+const H = Math.ceil(N / 2);      // первая половина — от start, вторая — к end (как quiz_opens в SQL 123)
+const addDays = (iso, d) => new Date(Date.parse(iso + 'T00:00:00Z') + d * 864e5).toISOString().slice(0, 10);
+const opensOn = i => i < H ? addDays(ST.start, i) : addDays(ST.end, -(N - 1 - i));
+const isOpen = i => opensOn(i) <= ST.today;
+// когда следующий ещё закрытый вопрос: «завтра» или дата
+const nextText = () => {
+  const i = QUESTIONS.findIndex((_, j) => !isOpen(j));
+  if (i < 0) return 'Ответ сохранён';
+  const d = opensOn(i);
+  return d === addDays(ST.today, 1) ? 'Следующий вопрос — завтра' : `Следующий вопрос — ${fmtDay(d)}`;
+};
 const fmtDay = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-const pending = () => QUESTIONS.map((_, i) => i).filter(i => i < openCount() && ST.answers[QUESTIONS[i].id] == null);
+const pending = () => QUESTIONS.map((_, i) => i).filter(i => isOpen(i) && ST.answers[QUESTIONS[i].id] == null);
 
 let busy = false;
 // list — номера вопросов для показа; test — пробный прогон без сохранения
@@ -186,7 +196,7 @@ async function runQuiz(list, { test = false } = {}) {
   const all = QUESTIONS.every(it => answers[it.id] != null);
   if (skipped) { if (!test) store.set(LS_SKIP, ST.today); }
   else if (test) await say('пробный прогон', 'Ответы не сохранены', 1600);
-  else if (!all) await say('спасибо за ответ', ST.today < ST.end ? 'Следующий вопрос — завтра' : 'Ответ сохранён', 1800);
+  else if (!all) await say('спасибо за ответ', nextText(), 1800);
   else {   // ответил на все — награда; что из этого выйдет, узнаешь позже
     const got = await sendAnswers(answers);
     await say('это был последний вопрос', 'Спасибо! Что из этого выйдет — скоро узнаешь', 2400);
@@ -241,6 +251,7 @@ async function boot() {
   try { ST = await window.v2api.rpc('quiz_state', {}); } catch { ST = null; }
   if (!ST?.open) return;
   ST.answers = ST.answers || {};
+  if (!ST.start) ST.start = addDays(ST.end, -(N - 1));   // старый SQL без start
   document.body.append(fx);
   syncMenu();
   if (ST.done) return;
