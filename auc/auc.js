@@ -234,7 +234,8 @@ function tween(el, to, f = fmt) {
   cancelAnimationFrame(el._raf);
   if (from === to || !S.ready) { el.textContent = f(to); return; }
   const t0 = performance.now(), d = 650;
-  const step = now => { const p = Math.min(1, (now - t0) / d); el.textContent = f(from + (to - from) * (1 - Math.pow(1 - p, 3))); if (p < 1) el._raf = requestAnimationFrame(step); };
+  const whole = Number.isInteger(from) && Number.isInteger(to);
+  const step = now => { const p = Math.min(1, (now - t0) / d); const x = from + (to - from) * (1 - Math.pow(1 - p, 3)); el.textContent = f(whole && p < 1 ? Math.round(x) : x); if (p < 1) el._raf = requestAnimationFrame(step); };
   el._raf = requestAnimationFrame(step);
   const row = el.closest('.lrow');
   if (row && to > from) { row.classList.add('bump'); clearTimeout(row._bt); row._bt = setTimeout(() => row.classList.remove('bump'), 800); }
@@ -274,7 +275,8 @@ function renderLots(v) {
       $('.nm', el).classList.toggle('nm-can', S.isAdmin); $('.nm', el).title = S.isAdmin ? 'Нажми, чтобы переименовать' : '';
       if (el._adm !== S.isAdmin) { $('.acts', el).innerHTML = S.isAdmin ? LOT_ACTS(l.id) : ''; el._adm = S.isAdmin; }
       $('.sum', el).classList.toggle('sum-can', S.isAdmin); $('.sum', el).title = S.isAdmin ? 'Нажми, чтобы изменить сумму' : '';
-      if (!el._sumEdit) tween($('.sum b', el), +l.total);
+      if (el._sumHold != null && Math.abs(+l.total - el._sumHold) > .001 && Date.now() < el._sumHoldT) { /* ждём подтверждения сервера */ }
+      else if (!el._sumEdit) { el._sumHold = null; tween($('.sum b', el), +l.total); }
       $('.sum small', el).textContent = (+l.total / sum * 100).toFixed(1) + '%';
     },
     `<div class="empty">${q ? 'Ничего не нашлось' : 'Лотов пока нет — добавьте первый'}</div>`);
@@ -284,15 +286,22 @@ function startSumEdit(sumEl) {
   const row = sumEl.closest('.lrow'), id = Number(row?.dataset.lot), l = lotsMap().get(id);
   if (!l || row._sumEdit) return;
   row._sumEdit = true;
-  const b = $('b', sumEl); b.hidden = true;
-  sumEl.insertAdjacentHTML('afterbegin', '<input class="sum-edit" type="number" min="0" step="any" inputmode="decimal" aria-label="Сумма лота">');
-  const inp = $('.sum-edit', sumEl); inp.value = +l.total; inp.focus(); inp.select();
+  const b = $('b', sumEl), was = +l.total; b.hidden = true;
+  sumEl.insertAdjacentHTML('afterbegin', '<input class="sum-edit" type="text" inputmode="decimal" autocomplete="off" aria-label="Сумма лота">');
+  const inp = $('.sum-edit', sumEl); inp.value = String(was);
+  inp.focus(); const n = inp.value.length; inp.setSelectionRange(n, n);   // курсор в конец, как в pointauc
+  const val = () => { const v = Number(inp.value.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : null; };
+  const showTotal = v => { const lft = $('#lfTotal'); if (lft) lft.innerHTML = `<span class="dim">Всего:</span> <b>${fmt(+A().total - was + v)}</b> <span class="dim">₽</span>`; };
+  inp.addEventListener('input', () => { inp.value = inp.value.replace(/[^\d.,]/g, ''); const v = val(); if (v != null) showTotal(v); });
   let done = false;
   const finish = async save => {
     if (done) return; done = true;
-    const v = inp.value.trim().replace(',', '.'); inp.remove(); b.hidden = false; row._sumEdit = false;
-    if (!save || v === '' || !(Number(v) >= 0) || Number(v) === +l.total) return;
-    try { await admDo({ a: 'lot', op: 'total', id, name: String(Math.round(Number(v) * 100) / 100) }); } catch (err) { toast(err.message, true); }
+    const v = val(); inp.remove(); b.hidden = false; row._sumEdit = false;
+    if (!save || v == null || v === was) { showTotal(was); return; }
+    cancelAnimationFrame(b._raf); b._v = v; b.textContent = fmt(v);   // сразу новое число, без прокрутки
+    row._sumHold = v; row._sumHoldT = Date.now() + 4000;
+    try { await admDo({ a: 'lot', op: 'total', id, name: String(v) }); }
+    catch (err) { row._sumHold = null; b._v = was; b.textContent = fmt(was); showTotal(was); toast(err.message, true); }
   };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); } });
   inp.addEventListener('blur', () => finish(true));

@@ -1231,7 +1231,7 @@ body.tab-page .mid { background: transparent; border: 0; }
 /* правка суммы лота кликом */
 .lrow .sum.sum-can { cursor: text; }
 .lrow .sum.sum-can:hover b { text-decoration: underline dotted; text-underline-offset: 4px; }
-.lrow .sum-edit { width: 110px; font: inherit; color: inherit; text-align: right; background: rgba(0, 0, 0, .35); border: 1px solid var(--pa-acc, var(--accent)); border-radius: 6px; padding: 2px 6px; outline: none; }
+.lrow .sum-edit { width: 96px; height: 30px; box-sizing: border-box; font: inherit; color: inherit; text-align: left; background: rgba(0, 0, 0, .25); border: 1px solid var(--pa-acc, var(--accent)); border-radius: 4px; padding: 0 8px; outline: none; }
 .lrow .sum-edit::-webkit-inner-spin-button { display: none; }
 
 /* случайная длительность колеса: поля «от/до» вместо одного */
