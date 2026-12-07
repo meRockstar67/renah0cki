@@ -198,6 +198,7 @@ function leave(el) {
   if (el.classList.contains('leaving')) return;
   el.style.height = el.offsetHeight + 'px'; el.classList.add('leaving');
   requestAnimationFrame(() => { el.style.height = '0px'; el.style.opacity = '0'; el.style.paddingTop = el.style.paddingBottom = '0px'; el.style.marginTop = '-4px'; });
+  el.style.minHeight = '0px';
   setTimeout(() => el.remove(), 330);
 }
 function keyed(box, items, keyOf, build, update, emptyHtml) {
@@ -205,8 +206,13 @@ function keyed(box, items, keyOf, build, update, emptyHtml) {
   const old = new Map([...box.children].filter(c => c.dataset.k && !c.classList.contains('leaving')).map(c => [c.dataset.k, c]));
   if (!items.length) {
     old.forEach(leave);
-    let e = box.querySelector(':scope > .empty');
-    if (!e) { box.insertAdjacentHTML('beforeend', emptyHtml); } else if (e.outerHTML !== emptyHtml) e.outerHTML = emptyHtml;
+    // надпись «пусто» — только когда уходящие строки исчезнут, иначе она прыгает вверх
+    const put = () => {
+      if ([...box.children].some(c => c.dataset.k && !c.classList.contains('leaving'))) return;
+      const e = box.querySelector(':scope > .empty');
+      if (!e) box.insertAdjacentHTML('beforeend', emptyHtml); else if (e.outerHTML !== emptyHtml) e.outerHTML = emptyHtml;
+    };
+    if (box.querySelector(':scope > .leaving')) { clearTimeout(box._emptyT); box._emptyT = setTimeout(put, 340); } else put();
     return;
   }
   const first = new Map(); old.forEach((el, k) => first.set(k, el.getBoundingClientRect().top));
@@ -1489,6 +1495,10 @@ function applyLocal(b) {
   return key;
 }
 function rekey(tmp, id) {
+  // временный id лота → настоящий и в данных, иначе следующая отрисовка пересоздаст строку (дёргается)
+  const d = S.adm;
+  if (d) { (d.lots || []).forEach(l => { if (l.id === tmp) l.id = id; }); (d.bids || []).forEach(b => { if (b.lot_id === tmp) b.lot_id = id; }); }
+  if (WH.out?.has?.(tmp)) { WH.out.delete(tmp); WH.out.add(id); }
   document.querySelectorAll(`[data-k="${tmp}"]`).forEach(el => { el.dataset.k = String(id); if (el.dataset.lot) el.dataset.lot = id; el._adm = null; });
 }
 function applyState(d) { S.adm = d; S.isAdmin = true; S.off = Date.parse(d.now) - Date.now(); render(); }
