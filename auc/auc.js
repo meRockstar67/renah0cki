@@ -74,7 +74,9 @@ const setStartSec = sec => {
   ls.set('auc_startsec', String(S.startSec));
   ls.set('auc_startmin', String(S.startMin));
 };
-const WH = { rot: 0, spinning: false, lastSpin: null, result: null, stop: null, auto: ls.get('auc_autospin') === '1', hoverId: null, hideOut: false, custom: null, elimQueue: null, elimKey: '', dropInfoHidden: ls.get('auc_drop_info_off') === '1' };
+const WH = { rot: 0, spinning: false, lastSpin: null, result: null, stop: null, auto: ls.get('auc_autospin') === '1', hoverId: null, hideOut: false, custom: null, elimQueue: null, elimKey: '', dropInfoHidden: ls.get('auc_drop_info_off') === '1', rnd: ls.get('auc_spin_rnd') === '1' };
+const spinRange = () => { const c = v => Math.min(120, Math.max(3, Math.round(Number(v) || 0))); let a = c(ls.get('auc_spin_min') || 15), b = c(ls.get('auc_spin_max') || 40); if (a > b) [a, b] = [b, a]; return [a, b]; };
+function syncDice() { document.body.classList.toggle('spin-rnd', WH.rnd); const d = $('#paDice'); if (d) { d.classList.toggle('on', WH.rnd); d.setAttribute('aria-pressed', String(WH.rnd)); } const [a, b] = spinRange(); if ($('#paSpinMin') && document.activeElement !== $('#paSpinMin')) $('#paSpinMin').value = a; if ($('#paSpinMax') && document.activeElement !== $('#paSpinMax')) $('#paSpinMax').value = b; }
 const A = () => S.adm || S.pub;
 const lotsMap = () => new Map((A()?.lots || []).map(l => [l.id, l]));
 const lotLabel = id => { const l = lotsMap().get(id); return l ? `#${l.num} ${l.name}` : '—'; };
@@ -737,8 +739,9 @@ async function doSpin() {
   if (elim && lots.length === 1) { WH.result = { ...lots[0] }; WH.msg = ''; toast(`Победитель: ${lots[0].name}`); return renderWheelTab(); }
   const segs = W_.segs(lots, wheelPal(c), wheelSplit(c));
   const rawSec = curTheme() === 'pointauc' ? $('#paSpinSec')?.value : $('#spinSec')?.value;
-  const sec = Math.min(120, Math.max(3, Number(rawSec) || A().config?.wheel_sec || 10));
-  WH.sec = sec;
+  let sec;
+  if (WH.rnd && curTheme() === 'pointauc') { const [a, b] = spinRange(); sec = a + Math.floor(Math.random() * (b - a + 1)); }   // тайно: нигде не показываем
+  else { sec = Math.min(120, Math.max(3, Number(rawSec) || A().config?.wheel_sec || 10)); WH.sec = sec; }
   let winSeg;
   if (c.mode === 'elim' && c.elim_kind !== 'classic') {
     const q = ensureNewDropoutQueue(lots);
@@ -1652,6 +1655,7 @@ document.addEventListener('click', async e => {
       }
       case 'spin': return doSpin();
       case 'dice': {
+        if (curTheme() === 'pointauc') { WH.rnd = !WH.rnd; ls.set('auc_spin_rnd', WH.rnd ? '1' : '0'); return syncDice(); }
         const v = 10 + Math.floor(Math.random() * 41);
         if ($('#spinSec')) $('#spinSec').value = v;
         if ($('#paSpinSec')) $('#paSpinSec').value = v;
@@ -1862,6 +1866,7 @@ document.addEventListener('change', async e => {
     if (t.id === 'wRrPrice') { WH.rerollCount = 0; return setW({ reroll_price: Math.max(0, Number(t.value) || 0) }); }
     if (t.id === 'wRrSec') return setW({ reroll_sec: Math.max(5, Math.min(3600, Math.round(Number(t.value) || 60))) });
     if (t.id === 'wImgFile' || t.id === 'paImgFile') { await uploadImage(t.files[0]); t.value = ''; const ip = $('#paImgPop'); if (ip) ip.hidden = true; return; }
+    if (t.id === 'paSpinMin' || t.id === 'paSpinMax') { ls.set(t.id === 'paSpinMin' ? 'auc_spin_min' : 'auc_spin_max', String(Math.min(120, Math.max(3, Math.round(Number(t.value) || 3))))); const [a, b] = spinRange(); ls.set('auc_spin_min', String(a)); ls.set('auc_spin_max', String(b)); $('#paSpinMin').value = a; $('#paSpinMax').value = b; return; }
     if (t.id === 'spinSec' || t.id === 'paSpinSec') { WH.sec = Math.max(3, Math.min(120, Number(t.value) || 10)); if ($('#spinSec')) $('#spinSec').value = WH.sec; if ($('#paSpinSec')) $('#paSpinSec').value = WH.sec; return; }
   } catch (err) { toast(err.message, true); render(); }
 });
@@ -1942,6 +1947,7 @@ document.addEventListener('keydown', e => {
 });
 
 applyLook();
+syncDice();
 if ($('#paRng')) $('#paRng').value = ls.get('auc_rng') || 'crypto';
 connect();
 if (S.uid) loadAdmin();

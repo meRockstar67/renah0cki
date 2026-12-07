@@ -14,9 +14,9 @@ try{var t=localStorage.getItem('auc_theme');if(t&&t!=='violet')document.document
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="/auc/auc.css?v=20261207pb">
+<link rel="stylesheet" href="/auc/auc.css?v=20261207pc">
 <script src="/auc/wheel.js?v=20261207pa" defer></script>
-<script src="/auc/auc.js?v=20261207pb" defer></script>
+<script src="/auc/auc.js?v=20261207pc" defer></script>
 </head>
 <body>
 <header class="bar">
@@ -180,10 +180,12 @@ try{var t=localStorage.getItem('auc_theme');if(t&&t!=='violet')document.document
       <div class="pa-wrow1">
         <button type="button" class="pa-spin" id="paSpinBtn" data-act="spin"><span>Крутить</span><kbd>↵</kbd></button>
         <div class="pa-dur-wrap">
-          <fieldset class="pa-dur"><legend>Длительность</legend><input id="paSpinSec" type="number" inputmode="numeric" min="3" max="120" value="10" aria-label="Длительность, секунд"></fieldset>
+          <fieldset class="pa-dur pa-dur-one"><legend>Длительность</legend><input id="paSpinSec" type="number" inputmode="numeric" min="3" max="120" value="10" aria-label="Длительность, секунд"></fieldset>
+          <fieldset class="pa-dur pa-dur-rnd"><legend>От</legend><input id="paSpinMin" type="number" inputmode="numeric" min="3" max="120" aria-label="Минимальная длительность, секунд"></fieldset>
+          <fieldset class="pa-dur pa-dur-rnd"><legend>До</legend><input id="paSpinMax" type="number" inputmode="numeric" min="3" max="120" aria-label="Максимальная длительность, секунд"></fieldset>
           <span class="pa-du">с.</span>
         </div>
-        <button type="button" class="pa-sqbtn" data-act="dice" title="Случайная длительность" aria-label="Случайная длительность"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/></svg></button>
+        <button type="button" class="pa-sqbtn" data-act="dice" id="paDice" title="Случайная длительность: от и до" aria-label="Случайная длительность" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/></svg></button>
         <button type="button" class="pa-sqbtn" data-act="wSoundPop" id="paSoundBtn" title="Звук и доп. настройки" aria-label="Звук и доп. настройки"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
       </div>
       <div class="pa-wfield">
