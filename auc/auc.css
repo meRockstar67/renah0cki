@@ -1239,3 +1239,8 @@ body.tab-page .mid { background: transparent; border: 0; }
 body.spin-rnd .pa-dur-rnd { display: flex !important; }
 body.spin-rnd .pa-dur-one { display: none !important; }
 [data-theme="pointauc"] .pa-sqbtn.on { background: var(--pa-acc-soft, rgba(77, 160, 233, .18)); border-color: var(--pa-acc, #4da0e9); color: var(--pa-acc, #4da0e9); }
+
+/* без системных стрелочек у числовых полей */
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.st-unit input[type="number"] { text-align: right; }
