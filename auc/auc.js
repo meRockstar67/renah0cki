@@ -312,7 +312,7 @@ function startLotEdit(nm) {
   if (!l || row._editing) return;
   row._editing = true;
   nm.innerHTML = `<input class="nm-edit" maxlength="80" aria-label="Название лота" autocomplete="off">`;
-  const inp = nm.firstChild; inp.value = l.name; inp.focus(); inp.select();
+  const inp = nm.firstChild; inp.value = l.name; inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
   let done = false;
   const finish = async save => {
     if (done) return; done = true;
