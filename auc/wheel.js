@@ -117,7 +117,7 @@ function draw(cv, S, rot, o = {}) {
   ctx.beginPath(); ctx.arc(r, r, cr, 0, TAU); ctx.strokeStyle = pa ? '#eeeeee' : 'rgba(255,240,230,.9)'; ctx.lineWidth = 3; ctx.stroke();
 }
 
-function pick(S) { let x = rnd() * S.reduce((t, s) => t + s.weight, 0); for (const s of S) if ((x -= s.weight) < 0) return s; return S[S.length - 1]; }
+function pick(S, r) { let x = (Number.isFinite(r) && r >= 0 && r < 1 ? r : rnd()) * S.reduce((t, s) => t + s.weight, 0); for (const s of S) if ((x -= s.weight) < 0) return s; return S[S.length - 1]; }
 function target(s, from, turns) {
   const t = s.start + (s.end - s.start) * (0.15 + 0.7 * rnd());
   let R = ((-Math.PI / 2 - t) % TAU + TAU) % TAU;

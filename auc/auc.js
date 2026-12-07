@@ -65,7 +65,8 @@ const S = {
   fltSvc: { da: true, donatello: true, twitch: true, site: true, donatepay: true, donatex: true },
   startMin: Math.floor(_initSec / 60), startSec: _initSec,
   search: '', hist: { items: [], end: false }, busy: 0, ver: 0, tmp: 0, shown: null,
-  view: { pct: ls.get('auc_pct') !== '0', bars: ls.get('auc_bars') !== '0', hide: ls.get('auc_hide') === '1', rules: ls.get('auc_rules') !== '0', compact: ls.get('auc_compact') === '1' },
+  view: { pct: ls.get('auc_pct') !== '0', bars: ls.get('auc_bars') !== '0', hide: ls.get('auc_hide') === '1', rules: ls.get('auc_rules') !== '0', compact: ls.get('auc_compact') === '1',
+    total: ls.get('auc_total') !== '0', names: ls.get('auc_names') === '1', links: ls.get('auc_links') !== '0', elapsed: ls.get('auc_elapsed') === '1' },
 };
 const setStartSec = sec => {
   S.startSec = Math.max(0, Math.min(36000, Math.round(Number(sec) || 0)));
@@ -133,6 +134,10 @@ function render() {
   document.body.classList.toggle('no-bars', !S.view.bars);
   document.body.classList.toggle('pa-no-rules', !S.view.rules);
   document.body.classList.toggle('pa-compact', !!S.view.compact);
+  document.body.classList.toggle('no-total', !S.view.total);
+  document.body.classList.toggle('show-elapsed', !!S.view.elapsed);
+  document.body.classList.toggle('show-names', !!S.view.names);
+  document.body.classList.toggle('tab-page', ['settings', 'history', 'bids', 'wallets'].includes(S.tab));
   document.querySelectorAll('[data-pa]').forEach(b => b.classList.toggle('on', !!S.view[b.dataset.pa]));
   const wheel = S.tab === 'wheel';
   document.body.classList.toggle('tab-wheel', wheel); $('#wapp').hidden = !wheel;
@@ -179,8 +184,12 @@ function renderView() {
   if (v.dataset.tab !== t) { v.dataset.tab = t; v.className = 'pane'; v.style.cssText = ''; v.innerHTML = ''; }
   if (t === 'bids') return v.innerHTML = bidsHtml();
   if (t === 'wallets') return v.innerHTML = walletsHtml();
-  if (t === 'history') { if (!$('#histList')) { v.innerHTML = historyShell(); loadHistory(); } return; }
-  if (t === 'settings') { if (!$('#setForm') || !v.contains(document.activeElement)) v.innerHTML = settingsHtml(); }
+  if (t === 'history') { if (!v.querySelector('.hs-top')) { v.classList.add('hs-pane'); loadStats(); } return; }
+  if (t === 'settings') {
+    v.classList.add('st-pane');
+    const key = JSON.stringify([S.adm?.config, S.adm?.integrations, S.adm?.streamer, S.view, S.qSort, curTheme()]);
+    if (!$('#setForm') || (v._stKey !== key && !v.contains(document.activeElement))) { v.innerHTML = settingsHtml(); v._stKey = key; }
+  }
 }
 
 function leave(el) {
@@ -259,7 +268,7 @@ function renderLots(v) {
     (el, l) => {
       el.classList.toggle('win', win === l.id);
       $('.bar', el).style.width = (+l.total / max * 100).toFixed(1) + '%';
-      $('.n', el).textContent = all.indexOf(l) + 1; $('.hash', el).textContent = l.num; if (!el._editing) $('.nm', el).textContent = l.name;
+      $('.n', el).textContent = all.indexOf(l) + 1; $('.hash', el).textContent = l.num; if (!el._editing) { const dn = S.view.names && S.isAdmin ? lotDonors(l.id) : []; const h = lotNameHtml(l.name) + (dn.length ? `<small class="donors">${esc(dn.slice(0, 6).join(', '))}${dn.length > 6 ? ` и ещё ${dn.length - 6}` : ''}</small>` : ''); if (el._nmh !== h) { $('.nm', el).innerHTML = h; el._nmh = h; } }
       $('.nm', el).classList.toggle('nm-can', S.isAdmin); $('.nm', el).title = S.isAdmin ? 'Нажми, чтобы переименовать' : '';
       if (el._adm !== S.isAdmin) { $('.acts', el).innerHTML = S.isAdmin ? LOT_ACTS(l.id) : ''; el._adm = S.isAdmin; }
       tween($('.sum b', el), +l.total);
@@ -278,8 +287,8 @@ function startLotEdit(nm) {
   const finish = async save => {
     if (done) return; done = true;
     const v = inp.value.trim();
-    row._editing = false;
-    nm.textContent = save && v ? v : l.name;
+    row._editing = false; row._nmh = null;
+    nm.innerHTML = lotNameHtml(save && v ? v : l.name);
     if (save && v && v !== l.name) {
       try { await admDo({ a: 'lot', op: 'rename', id, name: v }); } catch (err) { nm.textContent = l.name; toast(err.message, true); }
     }
@@ -688,6 +697,18 @@ function ensureNewDropoutQueue(lots) {
   WH.elimKey = key;
   return WH.elimQueue;
 }
+// случайное число 0..1: стандартный генератор браузера или Random.org (если недоступен — стандартный)
+async function rngValue() {
+  if ((ls.get('auc_rng') || 'crypto') !== 'randomorg') return undefined;
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch('https://www.random.org/decimal-fractions/?num=1&dec=10&col=1&format=plain&rnd=new', { signal: ctl.signal, cache: 'no-store' });
+    clearTimeout(tm);
+    const v = parseFloat(await r.text());
+    if (r.ok && v >= 0 && v < 1) return v;
+    throw new Error('bad');
+  } catch { toast('Random.org недоступен — использован стандартный генератор', true); return undefined; }
+}
 async function doSpin() {
   if (WH.spinning) return;
   const c = wcfg();
@@ -706,7 +727,7 @@ async function doSpin() {
     const matches = segs.filter(s => s.id === nextId);
     winSeg = matches.length ? matches[Math.floor(Math.random() * matches.length)] : W_.pick(segs);
   } else {
-    winSeg = W_.pick(segs);
+    winSeg = W_.pick(segs, await rngValue());
   }
   const from = WH.rot % (Math.PI * 2);
   const to = W_.target(winSeg, from, Math.max(5, Math.round(sec / 1.3)));
@@ -915,9 +936,9 @@ function walletsHtml() {
 }
 
 const KIND = { bid: 'ставка', assign: 'перенос', refund: 'возврат', won: 'победа', kept: 'без возврата', wallet: 'кошелёк', lot: 'лот', auction: 'аукцион', error: 'ошибка', info: 'инфо', donation: 'донат' };
-function historyShell() {
+function historyShell(inner = false) {
   const opts = (S.adm?.auctions || []).map(x => `<option value="${x.id}" ${S.histAuction === x.id ? 'selected' : ''}>${esc(x.title)} · ${new Date(x.created_at).toLocaleDateString('ru-RU')}</option>`).join('');
-  return `<div class="box"><h2 class="h2">История: что, откуда и куда</h2>
+  return `<div class="${inner ? 'hs-logb' : 'box'}">${inner ? '' : '<h2 class="h2">История: что, откуда и куда</h2>'}
     <div class="filters"><input class="in" id="hq" type="search" placeholder="Поиск по нику или тексту" aria-label="Поиск по истории">
       <select class="in" id="hsc" aria-label="Какой аукцион"><option value="cur">Текущий аукцион</option><option value="all" ${S.histAuction === 'all' ? 'selected' : ''}>Все аукционы</option>${opts}</select>
       <button class="btn sm" data-act="csv">CSV</button></div>
@@ -956,34 +977,76 @@ document.addEventListener('input', e => {
   const c = document.getElementById('convCoin'); if (c) c.textContent = (Math.round(rub * 100) / 100).toLocaleString('ru-RU');
   const ex = document.getElementById('convEx'); if (ex) ex.innerHTML = convExample(rub, uah);
 });
+/* ---------- настройки (как в pointauc: разделы + навигация справа, всё сохраняется само) ---------- */
+const ACC_SWATCHES = ['#228be6', '#4f9a59', '#38a89d', '#e3a52b', '#d67676', '#a481de'];
+const BG_GEO = 'geo';
+function tmCfg() {
+  const t = S.adm?.config?.timer || {};
+  const g = (k, on, sec) => ({ on: t[k]?.on ?? on, sec: Number(t[k]?.sec ?? sec) });
+  return { leader: g('leader', false, 30), lot: g('lot', false, 60), bid: g('bid', false, 30), above: g('above', false, 120) };
+}
+const stSw = (name, on, attrs = '') => `<label class="st-sw"><input type="checkbox" ${name ? `name="${name}"` : ''} ${attrs} ${on ? 'checked' : ''}><i></i></label>`;
+const stRow = (label, ctrl, help = '') => `<div class="st-row"><span class="st-l">${label}${help ? ` <span class="tip" title="${esc(help)}">?</span>` : ''}</span><span class="st-c">${ctrl}</span></div>`;
+const stUnit = (name, val, unit, attrs = '') => `<label class="st-unit"><input class="in" name="${name}" type="number" inputmode="decimal" value="${esc(val)}" ${attrs}><b>${unit}</b></label>`;
+const stSeg = (name, cur, opts) => `<div class="st-seg" data-seg="${name}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${cur === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+function intCard(key, title, I, body, btns) {
+  return `<div class="int"><div class="int-h"><span class="dot ${I?.state || ''}"></span><b>${title}</b><span class="muted">${esc(I?.login || I?.name || '')}</span></div>${body ? `<p>${body}</p>` : ''}<div class="row">${btns}</div></div>`;
+}
 function settingsHtml() {
   const d = S.adm; const c = d.config; const I = d.integrations || {};
-  const st = s => `<span class="dot ${s?.state || ''}"></span>`;
   const r = c.rates || {};
   const rate = (k, label) => `<label>${label}<input class="in" name="rate_${k}" type="number" step="any" min="0" inputmode="decimal" value="${esc(r[k] ?? '')}"></label>`;
   const siteOn = c.site_enabled !== false;
   const sNick = d.streamer?.name || '';
   const donate = sNick ? `${location.origin}/donate/${encodeURIComponent(sNick)}` : `${location.origin}/donate/`;
-  return `<div class="box"><h2 class="h2">Подключения</h2><div class="ints">
-    <div class="int"><div class="int-h">${st(I.twitch)}<b>Twitch — баллы канала</b><span class="muted">${esc(I.twitch?.login || '')}</span></div>
-      <p>${esc(I.twitch?.text || '')}${I.twitch?.rewards?.length ? ` · награды: ${I.twitch.rewards.join(', ')}` : ''}</p>
-      <div class="row">${I.twitch?.login ? `<button class="btn sm" data-act="twRewards">Обновить награды</button><button class="btn sm ghost" data-act="disc" data-id="twitch">Отключить</button>` : ''}
-        <button class="btn sm ${I.twitch?.login ? 'ghost' : 'pri'}" data-act="conn" data-id="twitch" ${I.twitch?.configured ? '' : 'disabled'}>${I.twitch?.login ? 'Переподключить' : 'Подключить Twitch'}</button></div></div>
-    <div class="int"><div class="int-h">${st(I.da)}<b>DonationAlerts</b><span class="muted">${esc(I.da?.name || '')}</span></div><p>${esc(I.da?.text || '')}</p>
-      <div class="row"><button class="btn sm ${I.da?.name ? 'ghost' : 'pri'}" data-act="conn" data-id="da" ${I.da?.configured ? '' : 'disabled'}>${I.da?.name ? 'Переподключить' : 'Подключить DonationAlerts'}</button>${I.da?.name ? '<button class="btn sm ghost" data-act="disc" data-id="da">Отключить</button>' : ''}</div></div>
-    <div class="int"><div class="int-h">${st(I.donatello)}<b>Donatello</b></div><p>${esc(I.donatello?.text || '')} · ссылка виджета: donatello.to → Віджети → Алерти (отдельный виджет, не тот, что для пузокоїнів сайта)</p>
-      <div class="row"><button class="btn sm ${I.donatello?.connected ? 'ghost' : 'pri'}" data-act="tok" data-id="donatello">${I.donatello?.connected ? 'Сменить ссылку' : 'Вставить ссылку'}</button>${I.donatello?.connected ? '<button class="btn sm ghost" data-act="disc" data-id="donatello">Отключить</button>' : ''}</div></div>
-    <div class="int"><div class="int-h">${st(I.donatepay)}<b>DonatePay</b></div><p>${esc(I.donatepay?.text || '')} · API-ключ: donatepay.ru → Настройки → API</p>
-      <div class="row"><button class="btn sm ${I.donatepay?.connected ? 'ghost' : 'pri'}" data-act="tok" data-id="donatepay">${I.donatepay?.connected ? 'Сменить ключ' : 'Ввести ключ'}</button>${I.donatepay?.connected ? '<button class="btn sm ghost" data-act="disc" data-id="donatepay">Отключить</button>' : ''}</div></div>
-    <div class="int"><div class="int-h">${st(I.donatex)}<b>DonateX</b></div><p>${esc(I.donatex?.text || '')} · токен: donatex.gg → Настройки → API и доступ</p>
-      <div class="row"><button class="btn sm ${I.donatex?.connected ? 'ghost' : 'pri'}" data-act="tok" data-id="donatex">${I.donatex?.connected ? 'Сменить токен' : 'Ввести токен'}</button>${I.donatex?.connected ? '<button class="btn sm ghost" data-act="disc" data-id="donatex">Отключить</button>' : ''}</div></div>
-    <div class="int"><div class="int-h"><span class="dot ${siteOn ? 'ok' : ''}"></span><b>Пузокоины</b><span class="muted">${esc(sNick)}</span></div><p>${siteOn ? 'Подключён · зрители донатят пузокоины по личной ссылке и могут выбрать лот.' : 'Отключён · приём донатов пузокоинами по личной ссылке остановлен.'}</p>
-      <div class="row"><code class="code">${esc(donate)}</code><button class="btn sm" data-act="copy" data-id="${esc(donate)}">Копировать</button><a class="btn sm ghost" href="${esc(donate)}">Открыть</a><button class="btn sm ${siteOn ? 'ghost' : 'pri'}" data-act="siteToggle" data-id="${siteOn ? '0' : '1'}">${siteOn ? 'Отключить' : 'Подключить'}</button></div></div>
-  </div></div>
-  <div class="box"><h2 class="h2">Ставки</h2>
-    <label class="check"><input type="checkbox" id="autoCreate" ${c.auto_add === 'create' ? 'checked' : ''}><span><b>Автоматически раскладывать ставки по лотам</b><br><small class="muted">Текст ставки совпал с названием лота на 100% (регистр и пробелы не важны) или это «#номер» — ставка идёт в этот лот, иначе создаётся новый лот. Пустое сообщение — в «Ожидающие». Без галочки все ставки ждут в «Ожидающих», раскидываешь вручную.</small></span></label>
-  </div>
-  <form class="box" id="setForm" data-form="settings"><h2 class="h2">Конвертация в баллы</h2>
+  const t = tmCfg(); const w = wcfg();
+  const acc = ls.get('auc_acc') || ''; const bg = ls.get('auc_bg') || '';
+  const autoMode = c.auto_add === 'create' ? 'create' : c.auto_add === 'match' ? 'match' : 'none';
+  const evRow = (k, ico, label, unit = 'с.') => `<div class="st-ev"><label class="st-chk"><input type="checkbox" name="tm_${k}_on" ${t[k].on ? 'checked' : ''}><span>${ico}${label}</span></label>${stUnit(`tm_${k}_sec`, k === 'above' ? Math.round(t[k].sec / 6) / 10 : t[k].sec, unit, 'min="0" step="any"')}</div>`;
+  const ICO = {
+    leader: '<svg viewBox="0 0 24 24"><path d="M7 4v14M4 7l3-3 3 3M17 20V6M14 17l3 3 3-3"/></svg>',
+    lot: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>',
+    bid: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-6 7-6s6.2 2.4 7 6"/></svg>',
+    above: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>',
+  };
+  const sec = (id, ico, title, body) => `<section class="st-sec" id="${id}"><h2 class="st-h">${ico}${title}</h2>${body}</section>`;
+  return `<div class="st-wrap"><form class="st-main" id="setForm" data-form="settings" autocomplete="off">
+  ${sec('st-timer', '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/></svg>', 'Таймер', `<div class="st-card">
+    ${stRow('Начальное время', `<label class="st-unit"><input class="in" data-loc="startMin" type="number" min="0" max="600" step="any" inputmode="decimal" value="${esc(Math.round(S.startSec / 6) / 10)}"><b>мин.</b></label>`, 'С какого времени стартует таймер нового аукциона')}
+    ${stRow('Показывать общее время аукциона', stSw('', S.view.elapsed, 'data-view="elapsed"'), 'Под таймером — сколько аукцион уже идёт')}
+    <div class="st-sub"><div class="st-subh">Добавлять время при событии</div>
+      ${evRow('leader', ICO.leader, 'Смена лидера')}
+      ${evRow('lot', ICO.lot, 'Новый лот')}
+      ${evRow('bid', ICO.bid, 'Новый донат')}
+      <div class="st-subh">Исключения</div>
+      ${evRow('above', ICO.above, 'Время таймера больше чем', 'мин.')}
+      <p class="hint">Если на таймере больше этого — время не добавляется. Несколько событий сразу (новый лот + донат + смена лидера) — добавляется наибольшее.</p>
+    </div></div>`)}
+
+  ${sec('st-look', '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a2 2 0 0 1 0-4h4.5A4.5 4.5 0 0 0 12 3z"/></svg>', 'Внешний вид', `<div class="st-card">
+    <div class="st-subh">Фон аукциона</div>
+    <div class="st-bgs">
+      <label class="st-bg st-bg-add ${bg && bg !== BG_GEO ? 'on' : ''}" title="Своя картинка"${bg && bg !== BG_GEO ? ` style="background-image:url('${esc(bg)}')"` : ''}><input type="file" accept="image/*" id="bgFile" hidden><span>+</span></label>
+      <button type="button" class="st-bg ${!bg ? 'on' : ''}" data-act="setBg" data-id="" title="Без фона"></button>
+      <button type="button" class="st-bg st-bg-geo ${bg === BG_GEO ? 'on' : ''}" data-act="setBg" data-id="${BG_GEO}" title="Геометрия"><span>Геометрия</span></button>
+    </div>
+    ${stRow('Основной цвет', `<span class="st-accs">${ACC_SWATCHES.map(h => `<button type="button" class="st-acc ${(acc || ACC_SWATCHES[0]).toLowerCase() === h ? 'on' : ''}" data-act="setAcc" data-id="${h}" style="--c:${h}" title="${h}"></button>`).join('')}<label class="st-hex"><i style="background:${esc(acc || ACC_SWATCHES[0])}"></i><input class="in" id="accHex" maxlength="7" value="${esc(acc || ACC_SWATCHES[0])}" aria-label="Свой цвет"></label></span>`)}
+    ${stRow('Показать сумму аукциона', stSw('', S.view.total, 'data-view="total"'))}
+    ${stRow('Показать шансы на победу', stSw('', S.view.pct, 'data-view="pct"'))}
+    ${stRow('Полоски у лотов', stSw('', S.view.bars, 'data-view="bars"'))}
+    ${stRow('Имена зрителей в таблице', stSw('', S.view.names, 'data-view="names"'), 'Под названием лота — кто на него донатил')}
+    ${stRow('Заменять ссылки в названии лота на текст', stSw('', S.view.links, 'data-view="links"'), 'Длинная ссылка показывается коротко: сайт и путь, по клику открывается')}
+    ${stRow('Скрыть стоимости лотов и ставок', stSw('', S.view.hide, 'data-view="hide"'))}
+    ${stRow('Цветовая гамма', `<select class="in st-sel" id="themeSel">${THEMES.map(([k, n]) => `<option value="${k}" ${curTheme() === k ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}
+  </div>`)}
+
+  ${sec('st-bids', '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>', 'Ставки общее', `<div class="st-card">
+    ${stRow('Автоматическая обработка ставок', stSeg('auto_add', autoMode, [['none', 'Никогда'], ['match', 'При совпадении'], ['create', 'Всегда']]),
+      'Никогда — все ставки ждут в «Ставках», раскидываешь вручную. При совпадении — если текст совпал с лотом (или «#номер»), ставка идёт в него, иначе ждёт. Всегда — совпало с лотом → в него, нет → создаётся новый лот.')}
+    ${stRow('Текст ставок', stSeg('bid_text', c.bid_text === 'name' ? 'name' : 'message', [['message', 'Сообщение'], ['name', 'Имя зрителя']]), 'По чему искать и называть лот: по сообщению доната или по нику зрителя')}
+    ${stRow('Сортировка', `<select class="in st-sel" id="qSortSet"><option value="old" ${S.qSort === 'old' ? 'selected' : ''}>Сначала старые</option><option value="new" ${S.qSort !== 'old' ? 'selected' : ''}>Сначала новые</option></select>`)}
+    ${stRow('Мин. донат пузокоинами', stUnit('min_site_bid', c.min_site_bid, 'шт.', 'min="1" step="1"'))}
+    <div class="st-subh">Конвертация денег в баллы</div>
     <p class="hint">Сколько баллов аукциона даёт донат. Пузокоин считается как рубль. Донат с кодом RN-… — пополнение пузокоинов, аукцион его не трогает.</p>
     <div class="conv">
       <label class="conv-row"><span class="conv-cur">1 ₽</span><span class="conv-eq">=</span><input class="in" name="rate_RUB" type="number" step="any" min="0" inputmode="decimal" required value="${esc(r.RUB ?? 1)}"><span class="conv-u">баллов</span></label>
@@ -994,24 +1057,289 @@ function settingsHtml() {
     <details class="conv-more"><summary>Другие валюты</summary>
       <div class="rates">${rate('USD', '1 $')}${rate('EUR', '1 €')}${rate('KZT', '1 ₸')}${rate('BYN', '1 BYN')}</div><p class="hint">Баллы канала Twitch идут как есть: 777 баллов = 777 баллов аукциона.</p>
     </details>
-    <h2 class="h2" style="margin-top:16px">Таймер и прочее</h2>
-    <div class="rates" style="margin-top:10px">
-      <label>+сек к таймеру при ставке<input class="in" name="add_sec" type="number" min="0" max="600" inputmode="numeric" value="${c.add_sec}"></label>
-      <label>…если осталось меньше (сек)<input class="in" name="add_below_sec" type="number" min="0" max="3600" inputmode="numeric" value="${c.add_below_sec}"></label>
-      <label>Мин. донат пузокоинами<input class="in" name="min_site_bid" type="number" min="1" inputmode="numeric" value="${c.min_site_bid}"></label>
-      <label>Колесо крутится (сек)<input class="in" name="wheel_sec" type="number" min="3" max="120" inputmode="numeric" value="${c.wheel_sec || 20}"></label>
-      <label style="grid-column:1/-1">Награды Twitch (цены)<input class="in" name="twitch_costs" value="${esc((c.twitch_costs || []).join(', '))}"></label>
+  </div>`)}
+
+  ${sec('st-points', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8"/></svg>', 'Баллы канала', `<div class="ints">
+    ${intCard('twitch', 'Twitch', I.twitch, `${esc(I.twitch?.text || '')}${I.twitch?.rewards?.length ? ` · награды: ${I.twitch.rewards.join(', ')}` : ''}`,
+      `${I.twitch?.login ? `<button type="button" class="btn sm" data-act="twRewards">Обновить награды</button><button type="button" class="btn sm ghost" data-act="disc" data-id="twitch">Отключить</button>` : ''}
+       <button type="button" class="btn sm ${I.twitch?.login ? 'ghost' : 'pri'}" data-act="conn" data-id="twitch" ${I.twitch?.configured ? '' : 'disabled'}>${I.twitch?.login ? 'Переподключить' : 'Подключить Twitch'}</button>`)}
+    <label class="st-field">Награды Twitch (цены через запятую)<input class="in" name="twitch_costs" value="${esc((c.twitch_costs || []).join(', '))}"></label>
+  </div>`)}
+
+  ${sec('st-don', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.4-.9-1.3-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.2 0-2.1-.6-2.5-1.5M12 6.5v1.5M12 16v1.5"/></svg>', 'Донаты', `<div class="ints">
+    ${intCard('da', 'DonationAlerts', I.da, esc(I.da?.text || ''),
+      `<button type="button" class="btn sm ${I.da?.name ? 'ghost' : 'pri'}" data-act="conn" data-id="da" ${I.da?.configured ? '' : 'disabled'}>${I.da?.name ? 'Переподключить' : 'Подключить DonationAlerts'}</button>${I.da?.name ? '<button type="button" class="btn sm ghost" data-act="disc" data-id="da">Отключить</button>' : ''}`)}
+    ${intCard('donatello', 'Donatello', I.donatello, `${esc(I.donatello?.text || '')} · ссылка виджета: donatello.to → Віджети → Алерти (отдельный виджет, не тот, что для пузокоїнів сайта)`,
+      `<button type="button" class="btn sm ${I.donatello?.connected ? 'ghost' : 'pri'}" data-act="tok" data-id="donatello">${I.donatello?.connected ? 'Сменить ссылку' : 'Вставить ссылку'}</button>${I.donatello?.connected ? '<button type="button" class="btn sm ghost" data-act="disc" data-id="donatello">Отключить</button>' : ''}`)}
+    ${intCard('donatepay', 'DonatePay', I.donatepay, `${esc(I.donatepay?.text || '')} · API-ключ: donatepay.ru → Настройки → API`,
+      `<button type="button" class="btn sm ${I.donatepay?.connected ? 'ghost' : 'pri'}" data-act="tok" data-id="donatepay">${I.donatepay?.connected ? 'Сменить ключ' : 'Ввести ключ'}</button>${I.donatepay?.connected ? '<button type="button" class="btn sm ghost" data-act="disc" data-id="donatepay">Отключить</button>' : ''}`)}
+    ${intCard('donatex', 'DonateX', I.donatex, `${esc(I.donatex?.text || '')} · токен: donatex.gg → Настройки → API и доступ`,
+      `<button type="button" class="btn sm ${I.donatex?.connected ? 'ghost' : 'pri'}" data-act="tok" data-id="donatex">${I.donatex?.connected ? 'Сменить токен' : 'Ввести токен'}</button>${I.donatex?.connected ? '<button type="button" class="btn sm ghost" data-act="disc" data-id="donatex">Отключить</button>' : ''}`)}
+    ${intCard('site', 'Пузокоины', { state: siteOn ? 'ok' : '', name: sNick }, siteOn ? 'Подключён · зрители донатят пузокоины по личной ссылке и могут выбрать лот.' : 'Отключён · приём донатов пузокоинами по личной ссылке остановлен.',
+      `<code class="code">${esc(donate)}</code><button type="button" class="btn sm" data-act="copy" data-id="${esc(donate)}">Копировать</button><a class="btn sm ghost" href="${esc(donate)}">Открыть</a><button type="button" class="btn sm ${siteOn ? 'ghost' : 'pri'}" data-act="siteToggle" data-id="${siteOn ? '0' : '1'}">${siteOn ? 'Отключить' : 'Подключить'}</button>`)}
+  </div>`)}
+
+  ${sec('st-wheel', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l5.6 5.6"/></svg>', 'Колесо', `<div class="st-card">
+    ${stRow('Колесо крутится', stUnit('wheel_sec', c.wheel_sec || 20, 'с.', 'min="3" max="120" step="1"'))}
+    ${stRow('Реролл победителя', stSw('reroll_on', w.reroll_on), 'Показывать «Реролл — сумма + таймер» над выпавшим лотом')}
+    ${stRow('Сумма реролла', stUnit('reroll_price', w.reroll_price ?? 1000, '₽', 'min="0" step="any"'))}
+    ${stRow('Таймер реролла', stUnit('reroll_sec', w.reroll_sec ?? 60, 'с.', 'min="5" max="3600" step="1"'))}
+    ${stRow('Умножать сумму ×2 при каждом «Реролле»', stSw('reroll_x2', w.reroll_x2))}
+  </div>`)}
+
+  ${sec('st-other', '<svg viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg>', 'Прочее', `<div class="st-card">
+    <div class="st-subh">Оверлей для OBS</div>
+    <p class="hint">Источник «Браузер», 600×800: таймер, топ лотов, колесо.</p>
+    <div class="row"><code class="code">${esc(d.overlay)}</code><button type="button" class="btn sm" data-act="copy" data-id="${esc(d.overlay)}">Копировать</button></div>
+    <div class="st-subh">Пресеты настроек</div>
+    <p class="hint">Сохрани все настройки аукциона и вида в файл — и загрузи их обратно (или на другом компьютере).</p>
+    <div class="row"><button type="button" class="btn sm" data-act="cfgExport">Экспорт</button><label class="btn sm pri">Импорт<input type="file" accept="application/json,.json" id="cfgImport" hidden></label></div>
+  </div>`)}
+  </form>
+  <nav class="st-nav" aria-label="Разделы настроек">
+    <div class="st-navh">Сайт</div>
+    <a href="#st-timer" data-act="stGo" data-id="st-timer">Таймер</a><a href="#st-look" data-act="stGo" data-id="st-look">Внешний вид</a>
+    <div class="st-navh">Интеграции</div>
+    <a href="#st-bids" data-act="stGo" data-id="st-bids">Ставки общее</a><a href="#st-points" data-act="stGo" data-id="st-points">Баллы канала</a><a href="#st-don" data-act="stGo" data-id="st-don">Донаты</a>
+    <div class="st-navh">Прочее</div>
+    <a href="#st-wheel" data-act="stGo" data-id="st-wheel">Колесо</a><a href="#st-other" data-act="stGo" data-id="st-other">Оверлей и пресеты</a>
+  </nav></div><div class="st-saved" id="stSaved">Сохранено ✓</div>`;
+}
+
+// все поля сервера из формы настроек → config
+function readSettingsForm(f) {
+  const fd = new FormData(f);
+  const num = (k, lo, hi, d) => { const v = Number(fd.get(k)); return Number.isFinite(v) && fd.get(k) !== '' ? Math.max(lo, Math.min(hi, v)) : d; };
+  const rates = { ...S.adm.config.rates };
+  for (const [k, v] of fd) if (k.startsWith('rate_') && v !== '') rates[k.slice(5)] = Number(v);
+  if (!(rates.RUB > 0) || !(rates.UAH > 0)) throw new Error('Курс ₽ и ₴ должен быть больше 0');
+  rates.site = rates.RUB;
+  const ev = k => ({ on: fd.get(`tm_${k}_on`) === 'on', sec: Math.round(num(`tm_${k}_sec`, 0, 3600, 30)) });
+  const above = { on: fd.get('tm_above_on') === 'on', sec: Math.round(num('tm_above_sec', 0, 600, 2) * 60) };
+  const cfg = {
+    rates, min_site_bid: Math.round(num('min_site_bid', 1, 1e7, 10)), wheel_sec: Math.round(num('wheel_sec', 3, 120, 20)),
+    twitch_costs: String(fd.get('twitch_costs') || '').split(/[,\s]+/).filter(Boolean),
+    timer: { leader: ev('leader'), lot: ev('lot'), bid: ev('bid'), above },
+    wheel: { reroll_on: fd.get('reroll_on') === 'on', reroll_price: num('reroll_price', 0, 1e9, 0), reroll_sec: Math.round(num('reroll_sec', 5, 3600, 60)), reroll_x2: fd.get('reroll_x2') === 'on' },
+  };
+  // старые поля держим в согласии с «Новым донатом» — на случай, если SQL 125 ещё не применён
+  cfg.add_sec = cfg.timer.bid.on ? cfg.timer.bid.sec : 0;
+  cfg.add_below_sec = above.on ? Math.min(3600, above.sec) : 3600;
+  return cfg;
+}
+let setSaveT = null;
+function saveSettingsSoon(f, now = false) {
+  clearTimeout(setSaveT);
+  setSaveT = setTimeout(async () => {
+    try { const cfg = readSettingsForm(f); WH.rerollCount = 0; await admDo({ a: 'config', config: cfg }); stSaved(); }
+    catch (e) { toast(e.message, true); }
+  }, now ? 0 : 700);
+}
+function stSaved() { const n = $('#stSaved'); if (n) { n.classList.add('show'); clearTimeout(n._t); n._t = setTimeout(() => n.classList.remove('show'), 1600); } else toast('Сохранено'); }
+
+/* ---------- внешний вид: цвет и фон (хранятся в браузере) ---------- */
+function applyLook() {
+  const root = document.documentElement;
+  const acc = ls.get('auc_acc');
+  if (acc && /^#[0-9a-f]{6}$/i.test(acc)) {
+    const n = parseInt(acc.slice(1), 16), rr = n >> 16, gg = (n >> 8) & 255, bb = n & 255;
+    root.style.setProperty('--pa-acc', acc);
+    root.style.setProperty('--pa-acc-soft', `rgba(${rr}, ${gg}, ${bb}, .2)`);
+    root.style.setProperty('--pa-acc-dark', `rgb(${Math.round(rr * .6)}, ${Math.round(gg * .6)}, ${Math.round(bb * .6)})`);
+  } else ['--pa-acc', '--pa-acc-soft', '--pa-acc-dark'].forEach(k => root.style.removeProperty(k));
+  const bg = ls.get('auc_bg') || '';
+  document.body.classList.toggle('auc-bg-geo', bg === BG_GEO);
+  document.body.classList.toggle('auc-bg-img', !!bg && bg !== BG_GEO);
+  if (bg && bg !== BG_GEO) document.body.style.setProperty('--auc-bg', `url("${bg.replace(/"/g, '%22')}")`); else document.body.style.removeProperty('--auc-bg');
+}
+async function uploadBg(file) {
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) return toast('Картинка больше 5 МБ', true);
+  const t = await getToken();
+  const r = await fetch(API + '/upload', { method: 'POST', headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name).slice(0, 100), ...(t ? { Authorization: 'Bearer ' + t } : {}) }, body: file });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.url) return toast(d.error || 'Не удалось загрузить', true);
+  ls.set('auc_bg', d.url); applyLook(); if (S.tab === 'settings') $('#view').innerHTML = settingsHtml(); toast('Фон обновлён');
+}
+
+/* ---------- экспорт / импорт настроек ---------- */
+const LOOK_KEYS = ['auc_theme', 'auc_acc', 'auc_bg', 'auc_pct', 'auc_bars', 'auc_hide', 'auc_rules', 'auc_compact', 'auc_total', 'auc_names', 'auc_links', 'auc_elapsed', 'auc_qsort', 'auc_startsec', 'auc_startmin', 'auc_rng', 'auc_presets'];
+function exportCfg() {
+  const c = S.adm.config;
+  const out = { app: 'renah0cki-auc', v: 1, at: new Date().toISOString(),
+    server: { rates: c.rates, min_site_bid: c.min_site_bid, wheel_sec: c.wheel_sec, twitch_costs: c.twitch_costs, timer: c.timer, wheel: c.wheel, auto_add: c.auto_add, bid_text: c.bid_text, rules: c.rules, no_refund: c.no_refund, add_sec: c.add_sec, add_below_sec: c.add_below_sec },
+    local: Object.fromEntries(LOOK_KEYS.map(k => [k, ls.get(k)]).filter(([, v]) => v != null)) };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
+  a.download = `auc-settings-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+async function importCfg(file) {
+  if (!file) return;
+  let d; try { d = JSON.parse(await file.text()); } catch { return toast('Это не файл настроек', true); }
+  if (d?.app !== 'renah0cki-auc') return toast('Это не файл настроек аукциона', true);
+  const sv = d.server || {}; const cfg = {};
+  for (const k of ['rates', 'min_site_bid', 'wheel_sec', 'twitch_costs', 'timer', 'wheel', 'auto_add', 'bid_text', 'rules', 'no_refund', 'add_sec', 'add_below_sec']) if (sv[k] != null) cfg[k] = sv[k];
+  for (const [k, v] of Object.entries(d.local || {})) if (LOOK_KEYS.includes(k) && typeof v === 'string') ls.set(k, v);
+  await admDo({ a: 'config', config: cfg });
+  toast('Настройки загружены'); setTimeout(() => location.reload(), 700);
+}
+
+/* ---------- ссылки в названии лота → короткий текст ---------- */
+const URL_RE = /https?:\/\/[^\s<>"']+/gi;
+function lotNameHtml(name) {
+  const s = String(name || '');
+  if (!S.view.links || !URL_RE.test(s)) return esc(s);
+  URL_RE.lastIndex = 0;
+  let out = '', last = 0;
+  for (const m of s.matchAll(URL_RE)) {
+    out += esc(s.slice(last, m.index));
+    let short = m[0];
+    try { const u = new URL(m[0]); short = u.hostname.replace(/^www\./, '') + (u.pathname.length > 1 ? (u.pathname.length > 18 ? u.pathname.slice(0, 16) + '…' : u.pathname) : ''); } catch {}
+    out += `<a class="nm-link" href="${esc(m[0])}" target="_blank" rel="noopener noreferrer" title="${esc(m[0])}">${esc(short)}</a>`;
+    last = m.index + m[0].length;
+  }
+  return out + esc(s.slice(last));
+}
+// кто донатил на лот (из всех ставок аукциона, видно только админу)
+function lotDonors(id) {
+  const m = new Map();
+  for (const b of S.adm?.bids || []) if (b.lot_id === id && ['active', 'won', 'kept'].includes(b.status) && b.source !== 'manual') m.set(b.user_name, (m.get(b.user_name) || 0) + +b.points);
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n);
+}
+
+/* ---------- «История аукционов»: статистика за период (SQL 125: auc_stats) + журнал событий ---------- */
+async function sbRpc(fn, args) {
+  const t = await getToken();
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(t ? { Authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(args || {}) });
+  const d = await r.json().catch(() => null);
+  if (!r.ok) { const e = new Error(d?.message || 'HTTP ' + r.status); e.status = r.status; e.code = d?.code; throw e; }
+  return d;
+}
+const isoDay = dt => { const d = new Date(dt); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const ST_ = { from: null, to: null, data: null, err: null, loading: false, heat: 'auc', top: 'wins', page: 0 };
+(() => { const to = new Date(); const from = new Date(to); from.setFullYear(to.getFullYear() - 1); ST_.from = isoDay(from); ST_.to = isoDay(to); })();
+const money = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+const short = n => { n = Number(n) || 0; return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.0', '') + 'M' : n >= 1e4 ? (n / 1e3).toFixed(n >= 1e5 ? 0 : 1).replace('.0', '') + 'K' : money(n); };
+
+async function loadStats() {
+  ST_.loading = true; ST_.err = null; drawStats();
+  try {
+    const to = new Date(ST_.to + 'T00:00:00'); to.setDate(to.getDate() + 1);
+    ST_.data = await sbRpc('auc_stats', { p_from: new Date(ST_.from + 'T00:00:00').toISOString(), p_to: to.toISOString() });
+  } catch (e) {
+    ST_.data = null;
+    ST_.err = /auc_stats|PGRST202|function/i.test(e.message + (e.code || '')) ? 'Статистика появится после SQL 125 (auc_stats).' : e.message;
+  }
+  ST_.loading = false; ST_.page = 0; drawStats();
+}
+function statsCalc(d) {
+  const A = d.auctions || [], U = d.users || [];
+  const order = A.slice().sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).map(a => a.id);
+  const pos = new Map(order.map((id, i) => [id, i]));
+  for (const u of U) {   // стрик — сколько аукционов подряд участвовал
+    const idx = (u.aucs || []).map(id => pos.get(id)).filter(x => x != null).sort((a, b) => a - b);
+    let best = 0, cur = 0, prev = -2;
+    for (const i of idx) { cur = i === prev + 1 ? cur + 1 : 1; best = Math.max(best, cur); prev = i; }
+    u.streak = best; u.part = idx.length;
+  }
+  const sum = k => A.reduce((s, a) => s + (Number(a[k]) || 0), 0);
+  const top = U.slice().sort((a, b) => b.wins - a.wins || b.don + b.pts - a.don - a.pts)[0];
+  return { A, U, pts: sum('pts'), don: sum('don'), bids: sum('bids'), top: top?.wins ? top : null };
+}
+function heatHtml(A) {
+  const byDay = new Map();
+  for (const a of A) { const k = isoDay(a.at); const v = byDay.get(k) || { auc: 0, pts: 0, don: 0 }; v.auc++; v.pts += +a.pts || 0; v.don += +a.don || 0; byDay.set(k, v); }
+  const mode = ST_.heat; const val = v => !v ? 0 : mode === 'auc' ? v.auc : mode === 'pts' ? v.pts : mode === 'don' ? v.don : v.auc + (v.pts > 0) + (v.don > 0);
+  const max = Math.max(1, ...[...byDay.values()].map(val));
+  const end = new Date(ST_.to + 'T00:00:00'); const start = new Date(ST_.from + 'T00:00:00');
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));   // с понедельника
+  const weeks = []; const months = [];
+  for (let d = new Date(start), w = 0; d <= end; w++) {
+    const col = [];
+    for (let i = 0; i < 7; i++, d.setDate(d.getDate() + 1)) {
+      const k = isoDay(d), v = byDay.get(k), x = val(v);
+      if (i === 0 && d.getDate() <= 7) months.push([w, d.toLocaleDateString('ru-RU', { month: 'short' }).replace('.', '')]);
+      const lvl = x ? Math.min(4, Math.ceil(x / max * 4)) : 0;
+      const tip = `${new Date(k).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}${v ? ` · аукционов ${v.auc} · баллов ${money(v.pts)} · донатов ${money(v.don)} ₽` : ' · пусто'}`;
+      col.push(d > end ? '<i class="h-x"></i>' : `<i class="h-${lvl}" title="${esc(tip)}"></i>`);
+    }
+    weeks.push(`<span class="hcol">${col.join('')}</span>`);
+  }
+  return `<div class="heat-wrap"><div class="heat-m">${months.map(([w, n]) => `<span style="grid-column:${w + 1}">${n}</span>`).join('')}</div>
+    <div class="heat-b"><div class="heat-d"><span>Пн</span><span></span><span>Ср</span><span></span><span>Пт</span><span></span><span>Вс</span></div><div class="heat">${weeks.join('')}</div></div></div>`;
+}
+function statsHtml() {
+  const head = `<div class="hs-top"><h1 class="hs-title">История аукционов</h1>
+    <div class="hs-range"><input class="in" type="date" id="hsFrom" value="${ST_.from}" max="${ST_.to}" aria-label="С"><span>—</span><input class="in" type="date" id="hsTo" value="${ST_.to}" min="${ST_.from}" aria-label="По"></div></div>`;
+  const log = `<details class="box hs-log" id="hsLog" ${S.histAuction ? 'open' : ''}><summary class="h2">Журнал событий: что, откуда и куда</summary>${historyShell(true)}</details>`;
+  if (ST_.loading && !ST_.data) return head + '<div class="hs-load"><span class="spin"></span></div>' + log;
+  if (ST_.err) return head + `<div class="box empty">${esc(ST_.err)}</div>` + log;
+  if (!ST_.data) return head + log;
+  const c = statsCalc(ST_.data);
+  const card = (cls, ico, v, label) => `<div class="hs-card ${cls}">${ico}<div><b>${v}</b><span>${label}</span></div></div>`;
+  const I = {
+    cup: '<svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg>',
+    users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.6.8 2.7 2.6 3 5.2"/></svg>',
+    gem: '<svg viewBox="0 0 24 24"><path d="M6 4h12l3 5-9 11L3 9zM3 9h18M9 4l3 16M15 4l-3 16"/></svg>',
+    heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+    ticket: '<svg viewBox="0 0 24 24"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM10 7v10" stroke-dasharray="2 2"/></svg>',
+    crown: '<svg viewBox="0 0 24 24"><path d="M4 8l4 4 4-7 4 7 4-4-2 10H6z"/></svg>',
+  };
+  // дни недели (доля аукционов)
+  const wd = [0, 0, 0, 0, 0, 0, 0]; for (const a of c.A) wd[(new Date(a.at).getDay() + 6) % 7]++;
+  const wdMax = Math.max(1, ...wd), wdSum = c.A.length || 1;
+  const WDN = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+  // лучшие участники
+  const TOPS = { wins: ['Победы', u => u.wins, v => `${v} ${plural(v, 'победа', 'победы', 'побед')}`], pts: ['Баллы', u => u.pts, v => `${money(v)} б.`], don: ['Донаты', u => u.don, v => `${money(v)} ₽`], part: ['Участие', u => u.part, v => `${v} ${plural(v, 'аукцион', 'аукциона', 'аукционов')}`], streak: ['Стрик', u => u.streak, v => `${v} подряд`] };
+  const [, gv, fv] = TOPS[ST_.top];
+  const tops = c.U.filter(u => gv(u) > 0).sort((a, b) => gv(b) - gv(a)).slice(0, 10);
+  // баллы vs донаты (в ₽ по курсу)
+  const rub = Number(ST_.data.rub) || 1, ptsR = c.pts / rub, both = ptsR + c.don || 1;
+  const pp = Math.round(ptsR / both * 100);
+  const biggest = c.A.slice().sort((a, b) => b.total - a.total)[0];
+  // список аукционов
+  const PER = 8, pages = Math.max(1, Math.ceil(c.A.length / PER)); ST_.page = Math.min(ST_.page, pages - 1);
+  const list = c.A.slice(ST_.page * PER, ST_.page * PER + PER);
+  return head + `<div class="hs-cards">
+      ${card('c-green', I.cup, c.A.length, 'аукционы')}${card('c-violet', I.users, c.U.length, 'участники')}${card('c-teal', I.gem, short(c.pts), 'баллы')}
+      ${card('c-red', I.heart, short(c.don) + ' ₽', 'донаты')}${card('c-yellow', I.ticket, c.bids, 'ставки')}${card('c-gold', I.crown, c.top ? esc(c.top.name) : '—', 'топ победитель')}
     </div>
-    <h2 class="h2" style="margin-top:16px">Реролл победителя</h2>
-    <label class="check"><input type="checkbox" name="reroll_on" ${wcfg().reroll_on ? 'checked' : ''}><span>Показывать «Реролл — сумма + таймер» над выпавшим лотом</span></label>
-    <div class="rates">
-      <label>Сумма реролла (₽)<input class="in" name="reroll_price" type="number" min="0" step="any" inputmode="decimal" value="${esc(wcfg().reroll_price ?? 1000)}"></label>
-      <label>Таймер реролла (сек)<input class="in" name="reroll_sec" type="number" min="5" max="3600" inputmode="numeric" value="${esc(wcfg().reroll_sec ?? 60)}"></label>
-    </div>
-    <label class="check"><input type="checkbox" name="reroll_x2" ${wcfg().reroll_x2 ? 'checked' : ''}><span>Умножать сумму ×2 при каждом нажатии «Реролл»</span></label>
-    <div class="sheet-acts"><button class="btn pri">Сохранить</button></div></form>
-  <div class="box"><h2 class="h2">Оверлей для OBS</h2><p class="hint">Источник «Браузер», 600×800: таймер, топ лотов, колесо.</p>
-    <div class="row"><code class="code">${esc(d.overlay)}</code><button class="btn sm" data-act="copy" data-id="${esc(d.overlay)}">Копировать</button></div></div>`;
+    <div class="hs-grid">
+      <div class="hs-main">
+        <div class="hs-row2">
+          <div class="box hs-act"><div class="hs-bh"><h2 class="h2">Активность аукционов</h2><div class="hs-chips">${[['auc', 'Аукционы'], ['pts', 'Баллы'], ['don', 'Донаты'], ['all', 'Сводно']].map(([k, n]) => `<button type="button" class="hs-chip ${ST_.heat === k ? 'on' : ''}" data-act="hsHeat" data-id="${k}">${n}</button>`).join('')}</div></div>${heatHtml(c.A)}</div>
+          <div class="box hs-wd"><h2 class="h2">Дни недели</h2><div class="wd">${wd.map((n, i) => `<div class="wd-c" title="${WDN[i]}: ${n} ${plural(n, 'аукцион', 'аукциона', 'аукционов')}"><small>${Math.round(n / wdSum * 100)}%</small><span><i style="height:${Math.max(3, n / wdMax * 100)}%"></i></span><b>${WDN[i]}</b></div>`).join('')}</div></div>
+        </div>
+        <div class="hs-listh"><h2 class="h2">Предыдущие аукционы</h2></div>
+        ${list.length ? `<div class="hs-list">${list.map(a => `<button type="button" class="hs-auc" data-act="hsOpen" data-id="${a.id}">
+            <span class="hs-at">${new Date(a.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })}<small>${new Date(a.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</small></span>
+            <span class="hs-t"><b>${esc(a.title)}</b><small>${a.winner ? `🏆 ${esc(a.winner.name)} · ${money(a.winner.total)} б.` : a.status === 'closed' ? 'без победителя' : 'идёт сейчас'}</small></span>
+            <span class="hs-n"><b>${money(a.total)}</b><small>баллов</small></span><span class="hs-n"><b>${a.lots}</b><small>лотов</small></span><span class="hs-n"><b>${a.users}</b><small>участн.</small></span></button>`).join('')}</div>
+          ${pages > 1 ? `<div class="hs-pg"><button type="button" data-act="hsPage" data-id="${ST_.page - 1}" ${ST_.page ? '' : 'disabled'}>‹</button>${Array.from({ length: pages }, (_, i) => `<button type="button" data-act="hsPage" data-id="${i}" class="${i === ST_.page ? 'on' : ''}">${i + 1}</button>`).join('')}<button type="button" data-act="hsPage" data-id="${ST_.page + 1}" ${ST_.page < pages - 1 ? '' : 'disabled'}>›</button></div>` : ''}`
+          : '<div class="box empty">В этом диапазоне дат пока нет аукционов.</div>'}
+      </div>
+      <div class="hs-side">
+        <div class="box"><h2 class="h2">Лучшие участники</h2><div class="hs-chips">${Object.entries(TOPS).map(([k, [n]]) => `<button type="button" class="hs-chip ${ST_.top === k ? 'on' : ''}" data-act="hsTop" data-id="${k}">${n}</button>`).join('')}</div>
+          ${tops.length ? `<ol class="hs-top10">${tops.map((u, i) => `<li><span class="hs-pl p${i + 1}">${i + 1}</span><b>${esc(u.name)}</b><span>${fv(gv(u))}</span></li>`).join('')}</ol>` : '<div class="empty">В этом контексте пока нет участников.</div>'}</div>
+        <div class="box"><h2 class="h2">Баллы и донаты</h2>
+          <div class="hs-split"><div><b class="c-teal">${short(c.pts)}</b><small>баллы · ${pp}%</small></div><div class="r"><b class="c-red">${short(c.don)} ₽</b><small>донаты · ${100 - pp}%</small></div></div>
+          <div class="hs-bar"><i style="width:${pp}%"></i></div>
+          <div class="hs-mini"><span>Самый большой аукцион</span><b>${biggest ? `${esc(biggest.title)} · ${money(biggest.total)} б.` : '—'}</b></div>
+          <div class="hs-mini"><span>Больше всех задонатил</span><b>${(() => { const u = c.U.slice().sort((a, b) => b.don - a.don)[0]; return u?.don ? `${esc(u.name)} · ${money(u.don)} ₽` : '—'; })()}</b></div>
+        </div>
+      </div>
+    </div>` + log;
+}
+function drawStats() {
+  if (S.tab !== 'history') return;
+  const v = $('#view'); const open = $('#hsLog')?.open;
+  const q = $('#hq')?.value, sc = $('#hsc')?.value;
+  v.innerHTML = statsHtml();
+  if (open != null && $('#hsLog')) $('#hsLog').open = open;
+  if (q != null && $('#hq')) $('#hq').value = q;
+  if (sc != null && $('#hsc')) $('#hsc').value = sc;
+  if ($('#histList')) loadHistory();
 }
 
 let sheetSubmit = null;
@@ -1194,7 +1522,13 @@ document.addEventListener('click', async e => {
   }
   const fl = e.target.closest('.flt'); if (fl) { S.flt[fl.dataset.flt] = !S.flt[fl.dataset.flt]; return renderRight(); }
   if (!e.target.closest('.pa-rnd-w')) document.querySelectorAll('.pa-rnd-menu').forEach(m => m.remove());
-  const nmc = e.target.closest('.lrow .nm.nm-can'); if (nmc && S.isAdmin && !e.target.closest('.nm-edit')) return startLotEdit(nmc);
+  const nmc = e.target.closest('.lrow .nm.nm-can'); if (nmc && S.isAdmin && !e.target.closest('.nm-edit') && !e.target.closest('a')) return startLotEdit(nmc);
+  const sg = e.target.closest('.st-seg button'); if (sg) {
+    const box = sg.parentElement, k = box.dataset.seg, v = sg.dataset.v;
+    box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === sg));
+    try { await admDo({ a: 'config', config: { [k]: v } }); stSaved(); } catch (err) { toast(err.message, true); }
+    return;
+  }
   const el = e.target.closest('[data-act]'); if (!el) return;
   const act = el.dataset.act, id = el.dataset.id, nid = Number(id);
   const a = A()?.auction;
@@ -1325,7 +1659,7 @@ document.addEventListener('click', async e => {
       }
       case 'dropInfoHide': WH.dropInfoHidden = true; ls.set('auc_drop_info_off', '1'); return renderWheelTab();
       case 'dropHelp': return sheet('Выбывание', `<p class="hint"><b>Новое</b> — сначала честно выбирается финальный победитель пропорционально его сумме, затем случайно строится порядок выбывания остальных участников для интриги.</p><p class="hint"><b>Классическое</b> — размер сектора обратно пропорционален сумме лота: чем больше сумма, тем меньше шанс выбыть в каждом раунде.</p><div class="sheet-acts"><button class="btn pri" value="cancel">Понятно</button></div>`, null);
-      case 'rngHelp': return sheet('Генерация случайных чисел', `<p class="hint">Используется криптографически стойкий генератор браузера <code>crypto.getRandomValues()</code> — непредсказуемый и равномерный выбор победителя.</p><div class="sheet-acts"><button class="btn pri" value="cancel">Понятно</button></div>`, null);
+      case 'rngHelp': return sheet('Генерация случайных чисел', `<p class="hint"><b>Стандартный</b> — криптографически стойкий генератор браузера <code>crypto.getRandomValues()</code>: непредсказуемый и равномерный выбор победителя.</p><p class="hint"><b>Random.org</b> — случайное число берётся с сервиса random.org (атмосферный шум). Если сервис не ответил за 4 секунды — используется стандартный генератор.</p><div class="sheet-acts"><button class="btn pri" value="cancel">Понятно</button></div>`, null);
       case 'wheelImport': {
         const curText = WH.custom ? WH.custom.map(x => `${x.name} - ${x.total}`).join('\n') : '';
         const rst = WH.custom ? '<button type="button" class="btn ghost" data-act="wheelImportClear">Вернуть лоты аука</button>' : '';
@@ -1354,6 +1688,14 @@ document.addEventListener('click', async e => {
         return pop(el, THEMES.map(([k, n, c]) => `<button class="${cur === k ? 'on' : ''}" data-act="setTheme" data-id="${k}"><i class="theme-dot" style="background:${c}"></i>${n}${cur === k ? '<small>✓</small>' : ''}</button>`).join(''));
       }
       case 'setTheme': applyTheme(id); closePop(); return;
+      case 'stGo': { e.preventDefault(); const sec = document.getElementById(id); if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); document.querySelectorAll('.st-nav a').forEach(x => x.classList.toggle('on', x === el)); return; }
+      case 'setBg': ls.set('auc_bg', id || ''); applyLook(); $('#view').innerHTML = settingsHtml(); return;
+      case 'setAcc': ls.set('auc_acc', id); applyLook(); $('#view').innerHTML = settingsHtml(); return;
+      case 'cfgExport': return exportCfg();
+      case 'hsHeat': ST_.heat = id; return drawStats();
+      case 'hsTop': ST_.top = id; return drawStats();
+      case 'hsPage': ST_.page = Math.max(0, nid); return drawStats();
+      case 'hsOpen': { S.histAuction = nid; const lg = $('#hsLog'); if (lg) { lg.open = true; const sc = $('#hsc'); if (sc) { if (![...sc.options].some(o => o.value === id)) sc.insertAdjacentHTML('beforeend', `<option value="${id}">аукцион #${id}</option>`); sc.value = id; } loadHistory(); lg.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
       case 'soundTest': { const c = wcfg(); [0, 90, 170, 240, 300].forEach(t => setTimeout(() => W_.tick(+c.volume), t)); return; }
       case 'retry': { const r = await admDo({ a: 'retry' }); return toast(`Повторено: ${r.retried}, успешно: ${r.ok}`); }
       case 'archive': S.histAuction = 'all'; $('#view').dataset.tab = ''; return setTab('history');
@@ -1483,11 +1825,19 @@ document.addEventListener('change', async e => {
     if (t.id === 'autoCreate') return admDo({ a: 'config', config: { auto_add: t.checked ? 'create' : 'none' } }, t.checked ? 'Ставки раскладываются по лотам автоматически' : 'Ставки ждут в «Ожидающих» — раскидываешь вручную');
     if (t.id === 'qSort') { S.qSort = t.value; ls.set('auc_qsort', t.value); return renderRight(); }
     if (t.id === 'hsc') return loadHistory();
+    if (t.id === 'hsFrom' || t.id === 'hsTo') { if (!t.value) return; if (t.id === 'hsFrom') ST_.from = t.value; else ST_.to = t.value; if (ST_.from > ST_.to) [ST_.from, ST_.to] = [ST_.to, ST_.from]; return loadStats(); }
+    if (t.dataset.loc === 'startMin') { setStartSec(Math.max(0, Math.min(600, Number(t.value) || 0)) * 60); tickClock(); return stSaved(); }
+    if (t.id === 'themeSel') { applyTheme(t.value); return; }
+    if (t.id === 'qSortSet') { S.qSort = t.value; ls.set('auc_qsort', t.value); if ($('#qSort')) $('#qSort').value = t.value; renderRight(); return stSaved(); }
+    if (t.id === 'bgFile') { await uploadBg(t.files[0]); t.value = ''; return; }
+    if (t.id === 'cfgImport') { await importCfg(t.files[0]); t.value = ''; return; }
+    if (t.closest('#setForm') && t.name) return saveSettingsSoon(t.closest('#setForm'));
     if (t.id === 'autoSpin' || t.id === 'paAutoSpinPop') { WH.auto = t.checked; ls.set('auc_autospin', WH.auto ? '1' : '0'); if ($('#autoSpin')) $('#autoSpin').checked = WH.auto; }
     if (t.dataset.wb === 'sound_on') return setW({ sound: t.checked ? 'ticks' : 'none' });
     if (t.dataset.wb) return setW({ [t.dataset.wb]: t.checked });
     if (t.id === 'paHideOut') { WH.hideOut = t.checked; return renderWheelTab(); }
     if (t.id === 'paWheelStyle') return setW({ palette: t.value });
+    if (t.id === 'paRng') { ls.set('auc_rng', t.value); return toast(t.value === 'randomorg' ? 'Победитель выбирается через Random.org' : 'Стандартный генератор'); }
     if (t.id === 'wSound') return setW({ sound: t.value });
     if (t.id === 'wRrPrice') { WH.rerollCount = 0; return setW({ reroll_price: Math.max(0, Number(t.value) || 0) }); }
     if (t.id === 'wRrSec') return setW({ reroll_sec: Math.max(5, Math.min(3600, Math.round(Number(t.value) || 60))) });
@@ -1497,6 +1847,7 @@ document.addEventListener('change', async e => {
 });
 let hqT, stvT;
 document.addEventListener('input', e => {
+  if (e.target.id === 'accHex' && /^#[0-9a-f]{6}$/i.test(e.target.value.trim())) { const hx = e.target.value.trim().toLowerCase(); ls.set('auc_acc', hx); applyLook(); const sw = e.target.previousElementSibling; if (sw) sw.style.background = hx; document.querySelectorAll('.st-acc').forEach(b => b.classList.toggle('on', b.dataset.id === hx)); }
   if (e.target.id === 'hq') { clearTimeout(hqT); hqT = setTimeout(() => loadHistory(), 300); }
   if (e.target.id === 'w7tvSearch' || e.target.id === 'pa7tvSearch') { STV.q = e.target.value.trim(); render7tv(); }
   if (e.target.id === 'lotSearch') { S.search = e.target.value; renderLots($('#view')); }
@@ -1527,6 +1878,8 @@ document.addEventListener('submit', async e => {
         if (pts > 0 && r.id) await admDo({ a: 'manual', lot: r.id, user: 'Стример', points: pts, _noLocal: true });
       });
     } else if (f.dataset.form === 'settings') {
+      return saveSettingsSoon(f, true);
+    } else if (f.dataset.form === 'settings_old') {
       const rates = { ...S.adm.config.rates };
       for (const [k, v] of fd) if (k.startsWith('rate_') && v !== '') rates[k.slice(5)] = Number(v);
       if (!(rates.RUB > 0) || !(rates.UAH > 0)) return toast('Курс ₽ и ₴ должен быть больше 0', true);
@@ -1568,6 +1921,8 @@ document.addEventListener('keydown', e => {
   e.preventDefault(); doSpin();
 });
 
+applyLook();
+if ($('#paRng')) $('#paRng').value = ls.get('auc_rng') || 'crypto';
 connect();
 if (S.uid) loadAdmin();
 fetch(API + '/auc/state').then(r => r.json()).then(d => { if (!S.pub && d?.auction) { S.pub = d; S.off = Date.parse(d.now) - Date.now(); render(); } }).catch(() => {});
