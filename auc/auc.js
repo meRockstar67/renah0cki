@@ -376,6 +376,27 @@ function findSimilarLot(msg, lots) {
   }
   return bestScore >= 0.35 ? best : null;
 }
+// «Добавить все»: ставка идёт на лот с точно таким же названием (без учёта регистра и лишних пробелов), иначе — новым лотом
+const bidText = b => String(b.message || b.meta?.message || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+const sameKey = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/ё/g, 'е');
+async function addAllBids() {
+  const q = (S.adm?.bids || []).filter(b => b.status === 'queue' && bidText(b)).sort((x, y) => x.id - y.id);
+  if (!q.length) return toast('Нет ставок с текстом', true);
+  const map = new Map();
+  (A().lots || []).forEach(l => { const k = sameKey(l.name); if (!map.has(k)) map.set(k, l.id); });
+  let toOld = 0, made = 0, fail = 0;
+  await batch(async () => {
+    for (const b of q) {
+      const name = bidText(b), k = sameKey(name);
+      try {
+        let id = map.get(k);
+        if (id == null) { id = (await aucApi('/auc/admin/do', { a: 'lot', op: 'add', name })).id; map.set(k, id); made++; } else toOld++;
+        await aucApi('/auc/admin/do', { a: 'assign', bid: b.id, lot: id });
+      } catch (e) { fail++; }
+    }
+  });
+  toast(`Добавлено: ${q.length - fail} (новых лотов ${made}, в существующие ${toOld})${fail ? `, ошибок ${fail}` : ''}`, !!fail);
+}
 function donHtml(b, opts, lots, idx = -1) {
   const msg = b.message || b.meta?.message || '';
   const unit = b.orig_amount != null && !['manual', 'wallet'].includes(b.source) ? `${fmt(b.orig_amount)} ${esc(b.orig_unit || '')}` : '';
@@ -421,6 +442,7 @@ function renderRight() {
   const bids = S.isAdmin ? (S.adm?.bids || []) : (d.recent || []);
   const pending = bids.filter(b => b.status === 'queue');
   $('#qN').textContent = pending.length || '';
+  const aa = $('#addAll'); if (aa) aa.hidden = !(S.isAdmin && S.q === 'wait' && pending.some(b => bidText(b)));
   let list = S.q === 'wait' ? pending : bids.filter(b => b.status !== 'queue');
   list = list.filter(b => (PTS.has(b.source) ? S.flt.pts : S.flt.don) && (b.source in S.fltSvc ? S.fltSvc[b.source] !== false : true));
   list = list.slice().sort((x, y) => S.qSort === 'old' ? x.id - y.id : y.id - x.id).slice(0, 150);
@@ -1654,6 +1676,7 @@ document.addEventListener('click', async e => {
         if (['running', 'paused', 'ended'].includes(a.status)) return admDo({ a: 'control', op: 'set', sec: S.startSec });
         if (a.status === 'idle') { setStartSec(S.startSec > 0 ? 0 : 600); return tickClock(); }
         return;
+      case 'addAll': return addAllBids();
       case 'acceptOn': return admDo({ a: 'accept', on: true }, 'Приём донатов включён');
       case 'finish': if (a.status === 'closed') return sheet('Новый аукцион', `<label class="field"><span>Название</span><input class="in" name="t" maxlength="80" value="Аукцион"></label>${acts('Создать')}`,
           f => { WH.result = null; return admDo({ a: 'new', title: f.get('t') }, 'Создан новый аукцион'); });

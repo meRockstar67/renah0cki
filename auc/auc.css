@@ -757,6 +757,8 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 [data-theme="pointauc"] .seg button.on { background: #303030; color: #eeeeee; }
 [data-theme="pointauc"] .right-foot { order: 2; display: none; width: 92%; margin: 0 auto 10px; padding: 8px; border: 1px solid #323232; border-radius: 6px; background: #212121; gap: 6px; }
 [data-theme="pointauc"] .dlist { order: 4; }
+.add-all { margin: 0 10px 8px; }
+[data-theme="pointauc"] .add-all { order: 4; width: 90%; margin: 0 auto 10px; min-height: 30px; font-size: 13px; }
 [data-theme="pointauc"] body.pa-int-open .right-foot { display: grid; }
 [data-theme="pointauc"] .sel,
 [data-theme="pointauc"] .flt,
