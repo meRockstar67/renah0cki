@@ -275,7 +275,9 @@
         a.volume = vol;
         let finished = false;
         const done = () => { if (finished) return; finished = true; clearTimeout(cap); resolve(); };
-        const cap = setTimeout(done, 5500);
+        // ждём, пока звук доиграет целиком (озвучка текста — только после него); страховка — длина звука + 1 с, не больше 60 с
+        let cap = setTimeout(done, 15000);
+        a.onloadedmetadata = () => { if (finished || !isFinite(a.duration) || a.duration <= 0) return; clearTimeout(cap); cap = setTimeout(done, Math.min(60, a.duration + 1) * 1000); };
         a.onended = a.onpause = done;
         a.onerror = () => { if (curSound === a) curSound = null; playChime(); setTimeout(done, 620); };
         a.play().catch(() => { if (curSound === a) curSound = null; playChime(); setTimeout(done, 620); });
