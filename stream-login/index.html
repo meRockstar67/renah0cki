@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Вход на meRockstar.wtf — renah0cki</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png?v=3">
+<style>
+  :root { color-scheme: dark; --bg: #0b1220; --card: #111a2e; --line: #22304d; --text: #e8eefb; --muted: #8ea3c2; --accent: #6cc4ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 16px; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .card { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 24px; display: grid; gap: 16px; text-align: center; }
+  h1 { margin: 0; font-size: 20px; }
+  p { margin: 0; color: var(--muted); font-size: 15px; }
+  .who { display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 800; font-size: 18px; overflow-wrap: anywhere; }
+  .who img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: var(--line); flex: none; }
+  .btn { display: block; width: 100%; min-height: 48px; padding: 12px 16px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent); color: #0b1220; font: 800 16px/1.4 inherit; font-family: inherit; cursor: pointer; text-decoration: none; }
+  .btn.ghost { background: transparent; color: var(--muted); border-color: var(--line); }
+  .btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  @media (hover: hover) { .btn:hover { filter: brightness(1.08); } }
+  .warn { font-size: 13px; }
+</style>
+</head>
+<body>
+<main class="card" id="box"><p>Загрузка…</p></main>
+<script>
+(async () => {
+  // Вход на стрим-сайт meRockstar.wtf аккаунтом renah0cki.
+  // Токен уходит ТОЛЬКО на https://merockstar.wtf (в #фрагменте, на сервера не логируется) и только по нажатию кнопки.
+  const SB_URL = 'https://api.renah0cki.xyz';
+  const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk0NjgyNjI0LCJleHAiOjE5NTIzNjI2MjR9.KOLZWhB7uFppGB8SoJ-hT7Ilz4lAb2yPuxrzZN-ynZA';
+  const STREAM = 'https://merockstar.wtf/';
+  const LS_SESSION = 'fh_session';
+  const box = document.getElementById('box');
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const back = () => location.replace(STREAM);
+
+  const state = new URLSearchParams(location.search).get('state') || '';
+  if (!/^[0-9a-f]{32}$/.test(state)) {
+    box.innerHTML = '<h1>Вход на meRockstar.wtf</h1><p>Начни вход на сайте стрима: кнопка «Войти через renah0cki» в чате.</p><a class="btn" href="' + STREAM + '">Открыть meRockstar.wtf</a>';
+    return;
+  }
+
+  const readSession = () => { try { return JSON.parse(localStorage.getItem(LS_SESSION)); } catch { return null; } };
+  const jwtExp = (t) => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000; } catch { return 0; } };
+  async function getToken() {
+    const s = readSession();
+    if (!s?.token) return null;
+    if (jwtExp(s.token) - Date.now() > 120e3) return s.token;
+    if (!s.refreshToken) return null;
+    try {
+      const r = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refreshToken }) });
+      if (!r.ok) return null;
+      const d = await r.json();
+      if (!d?.access_token) return null;
+      localStorage.setItem(LS_SESSION, JSON.stringify({ ...(readSession() || {}), token: d.access_token, refreshToken: d.refresh_token }));
+      return d.access_token;
+    } catch { return null; }
+  }
+  function needLogin() {
+    box.innerHTML = '<h1>Вход на meRockstar.wtf</h1><p>Сначала войди в свой аккаунт renah0cki, потом вернёшься сюда.</p>'
+      + '<button class="btn" id="go" type="button">Войти через Twitch</button><button class="btn ghost" id="no" type="button">Отмена</button>';
+    document.getElementById('go').onclick = () => {
+      // основной сайт renah0cki сам доделает вход и вернёт на эту страницу (fh_after_login)
+      try { localStorage.setItem('fh_after_login', '/stream-login/?state=' + state); } catch {}
+      location.href = SB_URL + '/auth/v1/authorize?provider=twitch&redirect_to=' + encodeURIComponent(location.origin + '/');
+    };
+    document.getElementById('no').onclick = back;
+  }
+
+  const token = await getToken();
+  if (!token) return needLogin();
+  let p = null;
+  try {
+    const h = { apikey: SB_KEY, Authorization: 'Bearer ' + token };
+    const u = await fetch(SB_URL + '/auth/v1/user', { headers: h }).then((r) => (r.ok ? r.json() : null));
+    if (!u?.id) return needLogin();
+    [p] = await fetch(SB_URL + '/rest/v1/profiles?id=eq.' + u.id + '&select=username,display_name,avatar_url', { headers: h }).then((r) => r.json()).catch(() => []);
+  } catch { box.innerHTML = '<h1>renah0cki недоступен</h1><p>Попробуй чуть позже.</p><button class="btn ghost" id="no" type="button">Назад</button>'; document.getElementById('no').onclick = back; return; }
+  const name = p?.display_name || p?.username || 'аккаунт';
+  const av = /^https:\/\//.test(p?.avatar_url || '') ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '';
+  box.innerHTML = '<h1>Вход на meRockstar.wtf</h1>'
+    + '<div class="who">' + av + '<span>' + esc(name) + '</span></div>'
+    + '<button class="btn" id="ok" type="button">Продолжить как ' + esc(name) + '</button>'
+    + '<button class="btn ghost" id="no" type="button">Отмена</button>'
+    + '<p class="warn">Сайт стрима получит твой ник, аватарку и цвет ника. Если тебе прислали эту ссылку, а ты сам вход не начинал — нажми «Отмена».</p>';
+  document.getElementById('no').onclick = back;
+  document.getElementById('ok').onclick = async () => {
+    const t = await getToken() || token;
+    location.replace(STREAM + '#rlogin=' + encodeURIComponent(t) + '&state=' + state);
+  };
+})();
+</script>
+</body>
+</html>
