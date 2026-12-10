@@ -4096,7 +4096,7 @@ function advCellHtml(r, st, eq) {
   const sz = ADV_SIZE[r.step] ? ' s-' + ADV_SIZE[r.step] : '';
   const cls = `adv-cell${sz}${done ? ' done' : ''}${next ? ' next' : ''}${can ? ' can' : ''}${missed ? ' missed' : ''}`;
   if (missed && st.late && st.active) return r.choice
-    ? `<div class="${cls} wrap late" title="${esc(tl('Подарок №{0}', {0: r.step}))}"><b>${r.step}</b><span class="adv-bow">🎀</span><span class="adv-late-ch"><button type="button" class="btn accent" data-advch="10" data-advstep="${r.step}">+10</button><button type="button" class="btn adv-minus" data-advch="-10" data-advstep="${r.step}">−10</button></span></div>`
+    ? `<div class="${cls} wrap late" role="button" tabindex="0" data-advpick="${r.step}" title="${esc(tl('Открыть подарок №{0}', {0: r.step}))}"><b>${r.step}</b><span class="adv-bow">🎀</span><small class="adv-miss">${tl('открыть')}</small></div>`
     : `<button type="button" class="${cls} wrap late" data-advstep="${r.step}" title="${esc(tl('Открыть подарок №{0}', {0: r.step}))}"><b>${r.step}</b><span class="adv-bow">🎀</span><small class="adv-miss">${tl('открыть')}</small></button>`;
   if (missed) return `<div class="${cls} wrap" title="${esc(tl('Подарок №{0} пропущен', {0: r.step}))}"><b>${r.step}</b><span class="adv-bow">🎀</span><small class="adv-miss">${tl('пропущен')}</small></div>`;
   if (can && !r.choice) return `<button type="button" class="${cls} wrap${r.item ? ' special' : ''}" data-advtoday title="${esc(tl('Открыть подарок №{0}', {0: r.step}))}"><b>${r.step}</b><span class="adv-bow">🎀</span><small class="adv-tap">${tl('открыть')}</small></button>`;
@@ -4243,6 +4243,14 @@ async function viewAdvent() {
     }, 1000);
     const box = $('.adv', page);
     box.onclick = async e => {
+      const pk = e.target.closest('[data-advpick]');
+      if (pk && !e.target.closest('[data-advch]')) {
+        // пропущенный день с выбором: сначала упаковка, выбор +10/−10 — только после нажатия
+        const st = pk.dataset.advpick;
+        pk.querySelector('.adv-miss')?.remove();
+        if (!pk.querySelector('.adv-late-ch')) pk.insertAdjacentHTML('beforeend', `<span class="adv-late-ch"><button type="button" class="btn accent" data-advch="10" data-advstep="${st}">+10</button><button type="button" class="btn adv-minus" data-advch="-10" data-advstep="${st}">−10</button></span>`);
+        return;
+      }
       const cb = e.target.closest('#advClaim, [data-advch], [data-advtoday], [data-advstep]');
       if (cb) {
         if (cb.disabled) return;
