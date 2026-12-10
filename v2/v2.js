@@ -4095,7 +4095,11 @@ function advCellHtml(r, st, eq) {
   const missed = !done && r.step < T && !st.guest;
   const sz = ADV_SIZE[r.step] ? ' s-' + ADV_SIZE[r.step] : '';
   const cls = `adv-cell${sz}${done ? ' done' : ''}${next ? ' next' : ''}${can ? ' can' : ''}${missed ? ' missed' : ''}`;
+  if (missed && st.late && st.active) return r.choice
+    ? `<div class="${cls} wrap late" title="${esc(tl('Подарок №{0}', {0: r.step}))}"><b>${r.step}</b><span class="adv-bow">🎀</span><span class="adv-late-ch"><button type="button" class="btn accent" data-advch="10" data-advstep="${r.step}">+10</button><button type="button" class="btn adv-minus" data-advch="-10" data-advstep="${r.step}">−10</button></span></div>`
+    : `<button type="button" class="${cls} wrap late" data-advstep="${r.step}" title="${esc(tl('Открыть подарок №{0}', {0: r.step}))}"><b>${r.step}</b><span class="adv-bow">🎀</span><small class="adv-miss">${tl('открыть')}</small></button>`;
   if (missed) return `<div class="${cls} wrap" title="${esc(tl('Подарок №{0} пропущен', {0: r.step}))}"><b>${r.step}</b><span class="adv-bow">🎀</span><small class="adv-miss">${tl('пропущен')}</small></div>`;
+  if (can && !r.choice) return `<button type="button" class="${cls} wrap${r.item ? ' special' : ''}" data-advtoday title="${esc(tl('Открыть подарок №{0}', {0: r.step}))}"><b>${r.step}</b><span class="adv-bow">🎀</span><small class="adv-tap">${tl('открыть')}</small></button>`;
   if (!done) return `<div class="${cls} wrap${r.item ? ' special' : ''}" title="${esc(tl('Подарок №{0}', {0: r.step}))}"><b>${r.step}</b><span class="adv-bow">🎀</span></div>`;
   const it = r.item ? SHOP_ITEMS.get(r.item) : null, title = esc(it?.title || '');
   const me = S.me || { id: S.uid };
@@ -4239,13 +4243,17 @@ async function viewAdvent() {
     }, 1000);
     const box = $('.adv', page);
     box.onclick = async e => {
-      const cb = e.target.closest('#advClaim, [data-advch]');
+      const cb = e.target.closest('#advClaim, [data-advch], [data-advtoday], [data-advstep]');
       if (cb) {
-        page.querySelectorAll('.adv-claim').forEach(b => { b.disabled = true; });
+        if (cb.disabled) return;
+        const args = {};
+        if (cb.dataset.advch) args.p_choice = +cb.dataset.advch;
+        if (cb.dataset.advstep) args.p_step = +cb.dataset.advstep;
+        page.querySelectorAll('.adv-claim, [data-advtoday], [data-advstep]').forEach(b => { b.disabled = true; });
         try {
-          const res = await rpc('advent_claim', cb.dataset.advch ? { p_choice: +cb.dataset.advch } : {});
+          const res = await rpc('advent_claim', args);
           if (res?.balance != null) setBalance(res.balance);
-          ADV.claimed = (ADV.claimed || 0) + 1; ADV.claimed_today = true;
+          ADV.claimed = (ADV.claimed || 0) + 1; if (!args.p_step) ADV.claimed_today = true;
           const gr = (ADV.rewards || []).find(x => x.step === res.step);
           if (gr) { gr.got = true; if (res.coins != null) gr.coins = res.coins; if (res.choice != null) gr.chose = res.choice; }
           drawAdventChip();
@@ -4257,7 +4265,7 @@ async function viewAdvent() {
             : res.ticket ? tl('Подарок №{0}: жетон участника розыгрыша 1000 пузокоинов!', {0: res.step})
             : res.item ? tl('Подарок №{0}: «{1}» теперь ваш!', {0: res.step, 1: it?.title || res.item}) : tl('Подарок №{0}: +{1} {c}', {0: res.step, 1: res.coins, c: coinW(res.coins)}));
           draw(res.step);
-        } catch (er) { toast(er.message, true); page.querySelectorAll('.adv-claim').forEach(b => { b.disabled = false; }); loadAdvent().then(() => { if (ADV && curRoute() === 'advent') draw(); }); }
+        } catch (er) { toast(er.message, true); page.querySelectorAll('.adv-claim, [data-advtoday], [data-advstep]').forEach(b => { b.disabled = false; }); loadAdvent().then(() => { if (ADV && curRoute() === 'advent') draw(); }); }
         return;
       }
       const eb = e.target.closest('[data-adveq]');

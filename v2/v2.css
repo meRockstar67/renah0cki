@@ -2069,3 +2069,18 @@ a.adv-cell.adv-cp:hover { border-color: #ffd84a; }
 .adv-cell.wrap.missed::after { display: none; }
 .adv-miss { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px #000; }
 @media (max-width: 700px) { .adv-miss { font-size: 8px; bottom: 3px; } }
+/* адвент: подарок открывается нажатием на ячейку; пропущенные (late) — для тех, кому разрешено */
+button.adv-cell { font: inherit; color: inherit; padding: 0; cursor: pointer; width: 100%; height: 100%; }
+button.adv-cell:disabled { cursor: progress; opacity: .7; }
+.adv-cell.can { cursor: pointer; }
+@media (hover: hover) { button.adv-cell.can:hover { transform: translateY(-4px) scale(1.03); } button.adv-cell.late:hover { filter: none; border-color: #ffc94d; } }
+button.adv-cell:focus-visible { outline: 2px solid #3ddc84; outline-offset: 2px; }
+.adv-tap { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 11px; font-weight: 800; color: #3ddc84; text-shadow: 0 1px 3px #000; animation: advTap 1.6s ease-in-out infinite; }
+@keyframes advTap { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .adv-tap { animation: none; } }
+.adv-cell.missed.late { filter: none; opacity: 1; cursor: pointer; box-shadow: 0 0 0 1px #ffc94d, 0 0 12px rgba(255,201,77,.3); }
+.adv-cell.missed.late .adv-miss { color: #ffc94d; }
+.adv-late-ch { position: absolute; left: 4px; right: 4px; bottom: 4px; display: flex; gap: 4px; }
+.adv-late-ch .btn { flex: 1; min-height: 26px; padding: 0 4px; font-size: 12px; }
+@media (max-width: 700px) { .adv-tap { font-size: 8px; bottom: 3px; } .adv-late-ch .btn { min-height: 22px; font-size: 10px; } }
+.adv-tap, .adv-cell.missed.late .adv-miss { left: 50%; right: auto; transform: translateX(-50%); white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,.62); z-index: 2; }
