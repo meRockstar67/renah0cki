@@ -183,6 +183,27 @@
     return c;
   }
 
+  /* ---------- алерты событий Twitch: base.tw = { tw_sub|tw_gift|tw_raid|tw_follow: { on, text, image_url, sound_url, volume, duration, accent, tts, show_message } } ---------- */
+  const TW_TYPES = ['tw_sub', 'tw_gift', 'tw_raid', 'tw_follow'];
+  const TW_TEXT = {
+    tw_sub: '{username} — подписка {months} мес.!',
+    tw_gift: '{username} дарит {count} саб.!',
+    tw_raid: 'Рейд от {username}: {viewers} зрителей!',
+    tw_follow: '{username} — новый фолловер!',
+  };
+  function withTw(d) {
+    const t = (base.tw && base.tw[d.type]) || {};
+    const c = { ...base, _tw: t, _img: '', _acc: '', img_anim: base.img_anim, head_tpl: '', text_delay: 0, text_dur: 0, img_x: 0, img_y: 0 };
+    if (+t.duration > 0) c.duration = Math.max(2, Math.min(60, +t.duration));
+    if (t.image_url) c._img = t.image_url;                   // своя картинка/гифка или 'none'
+    if (t.sound_url === 'off') c.sound = false;
+    else { c.sound = true; c.sound_url = /^https:\/\//i.test(t.sound_url || '') ? t.sound_url : ''; }
+    if (t.volume != null && t.volume !== '') c.volume = +t.volume;
+    if (/^#[0-9a-f]{6}$/i.test(t.accent || '')) c._acc = t.accent;
+    c.tts = t.tts === true;
+    c.show_message = t.show_message !== false;
+    return c;
+  }
   function hexToRgba(hex, a) {
     const m = String(hex || '').replace('#', '').match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
     if (!m) return `rgba(139, 92, 246, ${a})`;
@@ -193,7 +214,7 @@
     const r = document.documentElement.style;
     const al = document.getElementById('al');
     const vAcc = cfg._v && /^#[0-9a-f]{6}$/i.test(cfg._v.accent || '') ? cfg._v.accent : null;
-    const acc = vAcc || (kind === 'da' ? '#ff8a24' : kind === 'dn' ? '#ffc21a' : kind === 'tw' ? '#9146ff' : (/^#[0-9a-f]{6}$/i.test(cfg.accent || '') ? cfg.accent : '#8b5cf6'));
+    const acc = vAcc || cfg._acc || (kind === 'da' ? '#ff8a24' : kind === 'dn' ? '#ffc21a' : kind === 'tw' ? '#9146ff' : (/^#[0-9a-f]{6}$/i.test(cfg.accent || '') ? cfg.accent : '#8b5cf6'));
     al.dataset.theme = ['glass', 'neon', 'minimal', 'slay', 'clean'].includes(cfg.theme) ? cfg.theme : 'glass';
     al.dataset.anim = ['pop', 'slide', 'zoom', 'bounce'].includes(cfg.anim) ? cfg.anim : 'pop';
     al.dataset.layout = cfg._img === 'none' ? 'none' : ['top', 'left', 'none'].includes(cfg.layout) ? cfg.layout : 'top';
@@ -392,6 +413,17 @@
     h.innerHTML = '';
     const name = d.user || d.name || 'Аноним';
     const b = document.createElement('b');
+    if (cfg._tw) {   // событие Twitch: свой текст с подстановками, ник — цветом акцента
+      const t = String(cfg._tw.text || '').trim() || TW_TEXT[d.type] || '{username}';
+      const vals = { '{months}': fmt(d.months || d.amount || 1), '{count}': fmt(d.amount), '{viewers}': fmt(d.amount), '{amount}': fmt(d.amount),
+        '{tier}': String(d.tier || '1'), '{message}': d.message || '' };
+      for (const part of t.slice(0, 200).split(/(\{username\}|\{months\}|\{count\}|\{viewers\}|\{amount\}|\{tier\}|\{message\})/)) {
+        if (part === '{username}') { const x = document.createElement('b'); x.textContent = name; h.append(x); }
+        else if (part in vals) h.append(document.createTextNode(vals[part]));
+        else if (part) h.append(document.createTextNode(part));
+      }
+      return;
+    }
     const tpl = typeof cfg.head_tpl === 'string' ? cfg.head_tpl.trim() : '';
     if (tpl && !/^tw_/.test(d.type || '')) {
       const amt = `${fmt(d.amount)} ${d.unit || (d.type === 'da' ? 'RUB' : d.type === 'dn' ? 'UAH' : 'coin')}`;
@@ -434,8 +466,9 @@
     if (!key || seen.has(key)) return;
     seen.add(key);
     if (seen.size > 500) seen.delete(seen.values().next().value);
-    d._var = pickVariation(d);
-    if (GROUP > 1 && !d._var) return;
+    const isTw = TW_TYPES.includes(d.type);
+    d._var = isTw ? null : pickVariation(d);
+    if (GROUP > 1 && !d._var) return;   // события Twitch — только в основной группе (alert.html без ?group)
     prefetchTts(d);
     queue.push(d);
     next();
@@ -446,7 +479,7 @@
     skipSilent = false;
     const d = queue.shift();
     curItem = d;
-    cfg = withVariation(d._var);
+    cfg = TW_TYPES.includes(d.type) ? withTw(d) : withVariation(d._var);
     applyStyle(d.type === 'da' || d.type === 'dn' ? d.type : /^tw_/.test(d.type || '') ? 'tw' : 'coin');
     formatHead(d);
     const m = document.getElementById('m');
@@ -535,6 +568,11 @@
   es.addEventListener('donation', e => {
     try {
       const d = JSON.parse(e.data);
+      if (TW_TYPES.includes(d.type)) {   // события Twitch: сервер шлёт их, только если алерт типа включён (или это тест)
+        if (!d.test && base.tw && base.tw[d.type] && base.tw[d.type].on === false) return;
+        enqueue(d);
+        return;
+      }
       const t = d.type === 'da' || d.type === 'dn' ? d.type : 'coin';
       if (d.type && d.type !== 'coin' && d.type !== 'da' && d.type !== 'dn') return;
       if (!d.test && !d.force && t === 'coin' && +d.amount < (+base.min || 1)) return;

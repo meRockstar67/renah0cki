@@ -71,7 +71,7 @@ const LOGO_DA = '<svg viewBox="0 0 69 80" aria-hidden="true"><path fill="#f57507
 const LOGO_TW = '<svg viewBox="0 0 2400 2800" aria-hidden="true"><path fill="#9146ff" d="M500 0 0 500v1800h600v500l500-500h400l900-900V0H500zm1700 1300-400 400h-400l-350 350v-350H600V200h1600v1100z"/><rect fill="#9146ff" x="1700" y="550" width="200" height="600"/><rect fill="#9146ff" x="1150" y="550" width="200" height="600"/></svg>';
 
 const LOGO_DN = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#ffc21a"/><path fill="#1d4fd7" d="M32 49s-15-9.2-15-20.1C17 23.4 21.2 19 26.3 19c2.6 0 4.6 1.3 5.7 3.2 1.1-1.9 3.1-3.2 5.7-3.2C42.8 19 47 23.4 47 28.9 47 39.8 32 49 32 49z"/></svg>';
-const FEED_TYPES = ['coin', 'da', 'dn', 'tw_follow', 'tw_sub', 'tw_gift', 'tw_points'];
+const FEED_TYPES = ['coin', 'da', 'dn', 'tw_follow', 'tw_sub', 'tw_gift', 'tw_raid', 'tw_points'];
 const ALERT_TYPES = ['coin', 'da', 'dn'];
 
 function iconHtml(ev) {
@@ -88,6 +88,7 @@ function amountLabel(ev) {
   if (ev.type === 'tw_follow') return 'Фолловер';
   if (ev.type === 'tw_sub') return ev.amount > 1 ? `Саб ${ev.amount}м` : 'Подписка';
   if (ev.type === 'tw_gift') return `+${fmt(ev.amount)} саб`;
+  if (ev.type === 'tw_raid') return `Рейд ${fmt(ev.amount)}`;
   if (ev.type === 'tw_points') return ev.amount ? `${fmt(ev.amount)} б.` : 'Баллы';
   return '';
 }

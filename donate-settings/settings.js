@@ -272,6 +272,7 @@ async function init() {
     loadElVoices();
     renderVars();
     openVar('__def', 1, true);
+    initTw(adm.integrations);
   }
   renderLinks();
 
@@ -824,5 +825,142 @@ $('#prevImg').addEventListener('load', e => {
   const i = e.target, ar = i.naturalWidth && i.naturalHeight ? i.naturalWidth / i.naturalHeight : 1;
   i.style.setProperty('--al-ar', Math.max(.2, Math.min(5, ar)).toFixed(4));
 });
+/* ===================== АЛЕРТЫ TWITCH =====================
+   S.alert.tw = { tw_sub|tw_gift|tw_raid|tw_follow: { on, text, image_url ('none' — без картинки), sound_url ('off' — без звука),
+   volume, duration, show_message, tts } }. Сервер шлёт событие в /auc/alert.html, только если on === true.
+   Пока раздел видит только владелец (гейт новых фич). */
+const TW_DEV_IDS = ['23c6cb47-27b0-45ac-8fd9-c43b84d57aba'];
+const TW_KINDS = [
+  { t: 'tw_sub', name: 'Подписка и продление', text: '{username} — подписка {months} мес.!', msg: true },
+  { t: 'tw_gift', name: 'Подарочные сабки', text: '{username} дарит {count} саб.!' },
+  { t: 'tw_raid', name: 'Рейд', text: 'Рейд от {username}: {viewers} зрителей!' },
+  { t: 'tw_follow', name: 'Фолловер', text: '{username} — новый фолловер!' },
+];
+const TW_SVG_PREV = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 2800"><path fill="#9146ff" d="M500 0 0 500v1800h600v500l500-500h400l900-900V0H500zm1700 1300-400 400h-400l-350 350v-350H600V200h1600v1100z"/><rect fill="#9146ff" x="1700" y="550" width="200" height="600"/><rect fill="#9146ff" x="1150" y="550" width="200" height="600"/></svg>');
+const twCfg = t => {
+  if (!S.alert.tw || typeof S.alert.tw !== 'object') S.alert.tw = {};
+  return (S.alert.tw[t] = { on: false, text: '', image_url: '', sound_url: '', volume: 75, duration: 6, show_message: true, tts: false, ...(S.alert.tw[t] || {}) });
+};
+function renderTwConn(ints) {
+  const tw = ints?.twitch || {}, tag = $('#twConnTag'), note = $('#twConnNote');
+  const ok = tw.state === 'ok', subs = tw.subs || {};
+  tag.textContent = ok ? 'Twitch: ' + (tw.login || 'подключён') : 'Twitch не подключён';
+  tag.className = 'tag ' + (ok ? 'ok' : 'off');
+  const miss = ok ? [!subs.sub && 'подписки и гифты', !subs.follow && 'фолловы', subs.raid === false && 'рейды'].filter(Boolean) : [];
+  note.hidden = ok && !miss.length;
+  note.textContent = !ok ? 'Подключи Twitch в ленте событий (кнопка «Подключить» у Twitch) — без этого алерты не придут, но тест работает.'
+    : `Twitch не дал доступ к: ${miss.join(', ')}. Переподключи Twitch в ленте событий («Обновить права» / «Переподкл.»).`;
+}
+function renderTw() {
+  $('#twList').innerHTML = TW_KINDS.map(k => {
+    const c = twCfg(k.t), img = c.image_url === 'none' ? '' : c.image_url, snd = c.sound_url === 'off' ? '' : c.sound_url;
+    return `<div class="tw-item${c.on ? '' : ' off'}" data-tw="${k.t}">
+      <div class="tw-top">
+        <span class="tw-name"><i></i>${esc(k.name)}</span>
+        <label class="check"><input type="checkbox" data-k="on"${c.on ? ' checked' : ''}><span>Включён</span></label>
+        <button type="button" class="btn sm" data-tw-test>▶ Тест</button>
+      </div>
+      <div class="tw-body">
+        <label class="field"><span class="lbl">Текст</span><input class="in" data-k="text" maxlength="200" value="${esc(c.text)}" placeholder="${esc(k.text)}"></label>
+        <div class="tw-media">
+          <img class="tw-prev" alt="" src="${esc(/^https:\/\//i.test(img) ? img : TW_SVG_PREV)}"${c.image_url === 'none' ? ' style="opacity:.25"' : ''}>
+          <div class="tw-acts">
+            <input class="in" data-k="image_url" value="${esc(img)}" placeholder="Картинка или гифка https://… (пусто — логотип Twitch)">
+            <label class="btn sm">Загрузить<input type="file" data-tw-up="image_url" accept="image/*,.gif,.webp,.avif" hidden></label>
+            <label class="check"><input type="checkbox" data-k="img_none"${c.image_url === 'none' ? ' checked' : ''}><span>Без картинки</span></label>
+          </div>
+        </div>
+        <div class="tw-media">
+          <span class="tw-snd">🔊</span>
+          <div class="tw-acts">
+            <input class="in" data-k="sound_url" value="${esc(snd)}" placeholder="Звук .mp3 https://… (пусто — встроенная мелодия)">
+            <label class="btn sm">Загрузить MP3<input type="file" data-tw-up="sound_url" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden></label>
+            <button type="button" class="btn sm ghost" data-tw-play>Прослушать</button>
+            <label class="check"><input type="checkbox" data-k="snd_off"${c.sound_url === 'off' ? ' checked' : ''}><span>Без звука</span></label>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field"><div class="field-top"><span class="lbl">Громкость</span><b class="val" data-v="volume">${+c.volume}%</b></div>
+            <input class="range" type="range" data-k="volume" min="0" max="100" step="1" value="${+c.volume}"></div>
+          <label class="field"><span class="lbl">Длительность, сек</span><input class="in" type="number" data-k="duration" min="2" max="60" inputmode="numeric" value="${+c.duration}"></label>
+        </div>
+        ${k.msg ? `<div class="toggles">
+          <label class="check"><input type="checkbox" data-k="show_message"${c.show_message !== false ? ' checked' : ''}><span>Показывать сообщение подписчика</span></label>
+          <label class="check"><input type="checkbox" data-k="tts"${c.tts ? ' checked' : ''}><span>Озвучивать сообщение (голос из настроек ниже)</span></label>
+        </div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+function readTw(item) {
+  const c = twCfg(item.dataset.tw), q = k => item.querySelector(`[data-k="${k}"]`);
+  c.on = q('on').checked;
+  c.text = q('text').value.trim().slice(0, 200);
+  const img = q('image_url').value.trim(), snd = q('sound_url').value.trim();
+  c.image_url = q('img_none').checked ? 'none' : img;
+  c.sound_url = q('snd_off').checked ? 'off' : snd;
+  q('image_url').disabled = q('img_none').checked;
+  q('sound_url').disabled = q('snd_off').checked;
+  c.volume = Math.max(0, Math.min(100, Math.round(+q('volume').value || 0)));
+  c.duration = Math.max(2, Math.min(60, Math.round(+q('duration').value || 6)));
+  if (q('show_message')) c.show_message = q('show_message').checked;
+  if (q('tts')) c.tts = q('tts').checked;
+  item.classList.toggle('off', !c.on);
+  item.querySelector('[data-v="volume"]').textContent = c.volume + '%';
+  const pv = item.querySelector('.tw-prev');
+  pv.src = /^https:\/\//i.test(img) ? img : TW_SVG_PREV;
+  pv.style.opacity = c.image_url === 'none' ? '.25' : '';
+}
+async function saveTw() {
+  document.querySelectorAll('#twList [data-tw]').forEach(readTw);
+  await aucApi('/auc/admin/do', { a: 'config', config: { alert: { tw: S.alert.tw } } });
+}
+function initTw(ints) {
+  if (!S.isAdmin || !TW_DEV_IDS.includes(S.uid)) return;
+  $('#twBox').hidden = false;
+  renderTwConn(ints);
+  renderTw();
+  document.querySelectorAll('#twList [data-tw]').forEach(readTw);
+  const list = $('#twList');
+  const onEdit = e => { const it = e.target.closest('[data-tw]'); if (it && e.target.dataset.k) readTw(it); };
+  list.addEventListener('input', onEdit);
+  list.addEventListener('change', onEdit);
+  list.addEventListener('change', async e => {
+    const inp = e.target.closest('[data-tw-up]'); if (!inp || !inp.files?.[0]) return;
+    const it = inp.closest('[data-tw]'), key = inp.dataset.twUp;
+    try {
+      toast('Загружаю…');
+      const url = await uploadFile(inp.files[0]);
+      it.querySelector(`[data-k="${key}"]`).value = url;
+      it.querySelector(`[data-k="${key === 'image_url' ? 'img_none' : 'snd_off'}"]`).checked = false;
+      readTw(it); toast('Загружено — не забудь сохранить');
+    } catch (err) { toast(err.message, true); }
+    inp.value = '';
+  });
+  list.addEventListener('click', async e => {
+    const it = e.target.closest('[data-tw]'); if (!it) return;
+    if (e.target.closest('[data-tw-play]')) {
+      readTw(it);
+      const c = twCfg(it.dataset.tw);
+      playPreviewSound({ ...S.alert, sound: c.sound_url !== 'off', sound_url: c.sound_url === 'off' ? '' : c.sound_url, volume: c.volume });
+      return;
+    }
+    const b = e.target.closest('[data-tw-test]'); if (!b) return;
+    b.disabled = true;
+    try {
+      await saveTw();
+      await aucApi('/auc/admin/do', { a: 'tw_test', type: it.dataset.tw });
+      toast('Тест отправлен в OBS (настройки сохранены)');
+    } catch (err) { toast(err.message, true); }
+    finally { b.disabled = false; }
+  });
+  $('#twSave').addEventListener('click', async () => {
+    const btn = $('#twSave'); btn.disabled = true; btn.textContent = 'Сохраняю…';
+    try { await saveTw(); toast('Алерты Twitch сохранены — OBS обновится сам'); }
+    catch (err) { toast(err.message, true); }
+    finally { btn.disabled = false; btn.textContent = 'Сохранить алерты Twitch'; }
+  });
+}
+
 init();
 })();

@@ -61,6 +61,7 @@
   .ev[data-t="tw_follow"],
   .ev[data-t="tw_sub"],
   .ev[data-t="tw_gift"],
+  .ev[data-t="tw_raid"],
   .ev[data-t="tw_points"] { --c: #9146ff; --ib: rgba(145, 70, 255, .20); --bd: rgba(145, 70, 255, .48); }
   .ev[data-t^="tw_"] .amt { color: #b983ff; }
 
@@ -105,7 +106,7 @@ const ruCoin = n => { const x = Math.abs(Math.trunc(Number(String(n ?? '').repla
   const fmt = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('ru-RU');
   let events = [];
   let cfg = {
-    paused: false, enabled: { coin: true, da: true, dn: true, tw_follow: true, tw_sub: true, tw_gift: true, tw_points: true },
+    paused: false, enabled: { coin: true, da: true, dn: true, tw_follow: true, tw_sub: true, tw_gift: true, tw_raid: true, tw_points: true },
     min_coin: 1, min_da: 1, min_dn: 1, min_points: 0, limit: 6, mode: 'list', theme: 'glass',
     accent: '#8b5cf6', text_color: '#f3f4fa', bg_color: '#0d0d17', bg_alpha: 82,
     font: 'Inter', font_size: 14, show_message: true, show_time: true, show_icon: true,
@@ -142,6 +143,7 @@ const ruCoin = n => { const x = Math.abs(Math.trunc(Number(String(n ?? '').repla
     if (ev.type === 'tw_follow') return 'Фолловер';
     if (ev.type === 'tw_sub') return ev.amount > 1 ? `Саб · ${ev.amount} мес.` : 'Подписка';
     if (ev.type === 'tw_gift') return `+${fmt(ev.amount)} саб.`;
+    if (ev.type === 'tw_raid') return `Рейд · ${fmt(ev.amount)} зрит.`;
     if (ev.type === 'tw_points') return ev.amount ? `${fmt(ev.amount)} б.` : 'Баллы';
     return '';
   }

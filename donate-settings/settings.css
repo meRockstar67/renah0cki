@@ -399,3 +399,21 @@ select.in { cursor: pointer; }
   .vp-id { grid-template-columns: 1fr 1fr; }
   .vp-id #vpId { grid-column: 1 / -1; }
 }
+
+/* ── Алерты Twitch ── */
+.tw-list { display: grid; gap: 12px; margin-bottom: 14px; }
+.tw-warn { margin-bottom: 12px; padding: 10px 12px; border-radius: 11px; background: rgba(251, 191, 36, .1); border: 1px solid rgba(251, 191, 36, .28); color: #fcd34d; }
+.tw-item { border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: grid; gap: 12px; background: rgba(255, 255, 255, .025); }
+.tw-item.off { opacity: .72; }
+.tw-item.off .tw-body { display: none; }
+.tw-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tw-top .tw-name { font-weight: 800; font-size: 15px; margin-right: auto; display: flex; align-items: center; gap: 8px; }
+.tw-top .tw-name i { width: 9px; height: 9px; border-radius: 50%; background: #9146ff; box-shadow: 0 0 10px rgba(145, 70, 255, .7); }
+.tw-body { display: grid; gap: 12px; }
+.tw-media { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; align-items: center; }
+.tw-media .tw-prev { width: 56px; height: 56px; border-radius: 12px; object-fit: contain; background: rgba(0, 0, 0, .3); border: 1px solid var(--border); }
+.tw-media .tw-snd { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 12px; background: rgba(0, 0, 0, .3); border: 1px solid var(--border); font-size: 22px; }
+.tw-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tw-acts .in { flex: 1 1 200px; }
+.tw-card code { font-size: 12px; padding: 1px 5px; border-radius: 6px; background: rgba(255, 255, 255, .07); }
+@media (max-width: 600px) { .tw-item { padding: 12px; } .tw-top .tw-name { width: 100%; } }

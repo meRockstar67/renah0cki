@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@600;700;800;900&family=Russo+One&family=Spectral:wght@600;700;800&family=Unbounded:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="/donate-settings/settings.css?v=20261207rd">
-<script src="/donate-settings/settings.js?v=20261207rd" defer></script>
+<link rel="stylesheet" href="/donate-settings/settings.css?v=20261210tw">
+<script src="/donate-settings/settings.js?v=20261210tw" defer></script>
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -366,6 +366,22 @@
        </aside>
        </div>
       </form>
+    </section>
+
+    <section class="card tw-card" id="twBox" hidden>
+      <div class="sec-head">
+        <div>
+          <h2>Алерты Twitch</h2>
+          <p class="muted tiny">Подписки, подарочные сабки, рейды и фолловы показываются в том же виджете OBS, что и донаты (<code>/auc/alert.html</code>). Вид (тема, шрифт, анимация) — как у «Вариации по умолчанию».</p>
+        </div>
+        <span class="tag" id="twConnTag">…</span>
+      </div>
+      <p class="muted tiny tw-warn" id="twConnNote" hidden></p>
+      <div class="tw-list" id="twList"></div>
+      <p class="muted tiny">В тексте можно писать: <code>{username}</code> — ник, <code>{months}</code> — месяцев подписки, <code>{tier}</code> — уровень, <code>{count}</code> — сколько сабок подарили, <code>{viewers}</code> — зрителей в рейде, <code>{message}</code> — сообщение.</p>
+      <div class="save-bar">
+        <button type="button" class="btn pri grow" id="twSave">Сохранить алерты Twitch</button>
+      </div>
     </section>
 
     <section class="card tts-card" id="obsStudio" hidden>
