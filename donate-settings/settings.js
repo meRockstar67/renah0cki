@@ -347,6 +347,10 @@ const SRC_IC = { all: '★', coin: 'П', da: 'D', dn: '♥', tw_sub: '★', tw_g
 /* события Twitch — тоже вариации (src = tw_*); число в условии: месяцы / сабки / зрители. Пока видит только владелец (гейт). */
 const TW_DEV_IDS = ['23c6cb47-27b0-45ac-8fd9-c43b84d57aba'];
 const isTwSrc = s => /^tw_/.test(s || '');
+const TW_ORDER = ['tw_sub', 'tw_gift', 'tw_raid', 'tw_follow'];
+const TW_NAME = { tw_sub: 'Подписка', tw_gift: 'Сабки в подарок', tw_raid: 'Рейд', tw_follow: 'Фолловер' };
+const twNewVar = (t, group = 1) => ({ id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: TW_NAME[t], group,
+  on: true, src: t, cond: 'gte', amount: t === 'tw_follow' ? 0 : 1 });
 const TW_UNIT = { tw_sub: 'мес.', tw_gift: 'саб.', tw_raid: 'зрит.', tw_follow: '' };
 const TW_COND = { tw_sub: 'Месяцев подписки', tw_gift: 'Подарено сабок', tw_raid: 'Зрителей в рейде', tw_follow: '' };
 const TW_TEXT = { tw_sub: '{username} — подписка {months} мес.!', tw_gift: '{username} дарит {count} саб.!',
@@ -367,11 +371,23 @@ function renderVars() {
   const list = vars();
   const groups = [...new Set([1, ...list.map(v => +v.group || 1), ...extraGroups])].sort((a, b) => a - b);
   $('#varGroups').innerHTML = groups.map(g => {
-    const items = list.filter(v => (+v.group || 1) === g).sort((a, b) => (+a.amount || 0) - (+b.amount || 0));
+    // сначала донаты по сумме, потом события Twitch по типу и порогу
+    const twOrd = v => (isTwSrc(v.src) ? 1 + TW_ORDER.indexOf(v.src) : 0);
+    const items = list.filter(v => (+v.group || 1) === g).sort((a, b) => twOrd(a) - twOrd(b) || (+a.amount || 0) - (+b.amount || 0));
+    // Twitch-событие без вариаций — заготовка-плитка в группе 1 (выключена; тумблер или ⚙ создают вариацию)
+    const twStub = g === 1 && TW_DEV_IDS.includes(S.uid) ? TW_ORDER.filter(t => !list.some(v => v.src === t)).map(t => `
+      <div class="vtile off" data-vtwstub="${t}">
+        <span class="vt-ic s-tw" title="${esc(SRC_LABEL[t])}">${SRC_IC[t]}</span>
+        <button type="button" class="vt-main" data-vtwnew="${t}"><b>${esc(TW_NAME[t])}</b><small>Twitch · выключено</small></button>
+        <span class="vt-acts">
+          <label class="sw" title="Включить"><input type="checkbox" data-vtwon="${t}"><i></i></label>
+          <button type="button" class="vt-gear" data-vtwnew="${t}" title="Настроить">⚙</button>
+        </span>
+      </div>`).join('') : '';
     const tiles = items.map(v => `
       <div class="vtile${v.on === false ? ' off' : ''}${vEdit === v.id ? ' sel' : ''}" data-vid="${esc(v.id)}">
         <span class="vt-ic s-${esc(isTwSrc(v.src) ? 'tw' : v.src || 'all')}" title="${esc(SRC_LABEL[v.src || 'all'])}">${SRC_IC[v.src || 'all'] || '★'}</span>
-        <button type="button" class="vt-main" data-vopen="${esc(v.id)}"><b>${esc(v.name || condText(v))}</b><small>${esc(condText(v))}</small></button>
+        <button type="button" class="vt-main" data-vopen="${esc(v.id)}"><b>${esc(v.name || (isTwSrc(v.src) ? TW_NAME[v.src] : condText(v)))}</b><small>${esc(condText(v))}</small></button>
         <span class="vt-acts">
           <label class="sw" title="Включить / выключить"><input type="checkbox" data-vtoggle="${esc(v.id)}"${v.on !== false ? ' checked' : ''}><i></i></label>
           <button type="button" class="vt-gear" data-vopen="${esc(v.id)}" title="Настроить">⚙</button>
@@ -388,7 +404,7 @@ function renderVars() {
         <h3>Группа ${g}</h3>
         <span class="vgrp-link"><code>${esc(groupLink(g))}</code><button type="button" class="btn sm" data-vcopy="${g}">Копировать ссылку для OBS</button></span>
       </div>
-      <div class="vtiles">${def}${tiles}
+      <div class="vtiles">${def}${tiles}${twStub}
         <button type="button" class="vtile add" data-vadd="${g}">+ Добавить новую вариацию</button>
       </div>
       ${g > 1 ? '<p class="muted tiny">Добавь эту ссылку в OBS отдельным источником «Браузер» — он покажет только вариации этой группы.</p>' : ''}
@@ -442,9 +458,10 @@ function defAsVar() {
     tts: a.tts === false ? 'off' : 'on', head_tpl: a.head_tpl || '', head_size: a.head_size ?? 34, msg_size: a.msg_size ?? 20,
   };
 }
-function openVar(id, group, quiet = false) {
+function openVar(id, group, quiet = false, twSrc = '') {
   const isDef = id === DEF_ID;
   let v = isDef ? defAsVar() : vars().find(x => x.id === id);
+  if (!v && twSrc) v = { ...twNewVar(twSrc, group || 1), _new: true };
   if (!v) {
     v = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: '', group: group || 1, on: true, src: 'all', cond: 'gte', amount: 100, _new: true };
   }
@@ -750,11 +767,21 @@ $('#varGroups').addEventListener('click', async e => {
   const t = e.target;
   const open = t.closest('[data-vopen]'); if (open) return openVar(open.dataset.vopen);
   const add = t.closest('[data-vadd]'); if (add) return openVar(null, +add.dataset.vadd);
+  const twn = t.closest('[data-vtwnew]'); if (twn) return openVar(null, 1, false, twn.dataset.vtwnew);
   if (t.closest('[data-vdef]')) return openVar(DEF_ID);
   const cp = t.closest('[data-vcopy]');
   if (cp) navigator.clipboard.writeText(groupLink(+cp.dataset.vcopy)).then(() => toast('Ссылка скопирована'), () => toast('Не удалось скопировать', true));
 });
 $('#varGroups').addEventListener('change', async e => {
+  const twOn = e.target.dataset?.vtwon;
+  if (twOn) {   // включили заготовку Twitch — создаём вариацию «от 1» со стандартным видом
+    if (!e.target.checked) return;
+    const nv = twNewVar(twOn, 1);
+    vars().push(nv);
+    if (await saveVars(`${TW_NAME[twOn]}: алерт включён — настрой его через ⚙`)) renderVars();
+    else { S.alert.variations = vars().filter(v => v !== nv); e.target.checked = false; }
+    return;
+  }
   const id = e.target.dataset?.vtoggle; if (!id) return;
   const v = vars().find(x => x.id === id); if (!v) return;
   v.on = e.target.checked;
