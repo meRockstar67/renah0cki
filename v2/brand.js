@@ -71,7 +71,7 @@
   }
   function logo() {
     document.querySelectorAll('.logo-txt img').forEach(function (img) {
-      img.src = '/v2/logo-' + NAME + '.png?v=2';
+      img.src = '/v2/logo-' + NAME + '.png?v=3';
       img.alt = NAME;
     });
   }
