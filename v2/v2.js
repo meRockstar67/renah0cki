@@ -74,6 +74,7 @@ async function api(path, { method = 'GET', body, prefer } = {}) {
   const h = { apikey: SB_KEY, Authorization: 'Bearer ' + (t || SB_KEY) };
   if (body !== undefined) h['Content-Type'] = 'application/json';
   if (prefer) h.Prefer = prefer;
+  if (method === 'GET' && window.BRAND?.contentFilter && /^content\?/.test(path)) path += window.BRAND.contentFilter; // зеркало сайта: скрытые теги
   const r = await fetch(`${SB_URL}/rest/v1/${path}`, { method, headers: h, body: body !== undefined ? JSON.stringify(body) : undefined });
   const txt = await r.text(); let d = null;
   try { d = txt ? JSON.parse(txt) : null; } catch { d = txt; }
@@ -1847,7 +1848,7 @@ async function viewNotifs() {
 const PRESET_TAGS = ['meowh0cki', 'renamid', 'gl1n', 'EgorTsai', 'MagicKat1', 'BaNaNcHiK1', 'Olezha27', 'gei_angel', 'meRockstar', 'unfeell'];
 const OTHER_TAG = 'Другое';
 const tagName = t => (t === OTHER_TAG ? tl(t) : t);
-const ALL_TAGS = [...PRESET_TAGS, OTHER_TAG];
+const ALL_TAGS = [...PRESET_TAGS, OTHER_TAG].filter(t => !window.BRAND?.hidden?.([t]));
 const UP = { type: 'art', file: null, cover: null, tags: new Set() };
 async function uploadFile(file, onPct) {
   const token = await getToken();
