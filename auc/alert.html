@@ -405,9 +405,9 @@
     if (TW_TYPES.includes(d.type)) {   // событие Twitch: текст вариации (или стандартный) с подстановками, ник — цветом акцента
       const t = String((d._var && d._var.head_tpl) || '').trim() || TW_TEXT[d.type] || '{username}';
       const vals = { '{months}': fmt(d.months || d.amount || 1), '{count}': fmt(d.amount), '{viewers}': fmt(d.amount), '{amount}': fmt(d.amount),
-        '{tier}': String(d.tier || '1'), '{message}': d.message || '' };
-      for (const part of t.slice(0, 200).split(/(\{username\}|\{months\}|\{count\}|\{viewers\}|\{amount\}|\{tier\}|\{message\})/)) {
-        if (part === '{username}') { const x = document.createElement('b'); x.textContent = name; h.append(x); }
+        '{tier}': String(d.tier || '1'), '{message}': d.message || '', '{recipient}': d.recipient || 'зрителю' };
+      for (const part of t.slice(0, 200).split(/(\{username\}|\{recipient\}|\{months\}|\{count\}|\{viewers\}|\{amount\}|\{tier\}|\{message\})/)) {
+        if (part === '{username}' || (part === '{recipient}' && d.recipient)) { const x = document.createElement('b'); x.textContent = part === '{username}' ? name : d.recipient; h.append(x); }
         else if (part in vals) h.append(document.createTextNode(vals[part]));
         else if (part) h.append(document.createTextNode(part));
       }

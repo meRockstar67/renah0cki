@@ -430,7 +430,8 @@ function vSyncUi() {
   $('#vCondRow').hidden = isDef || f.src.value === 'tw_follow';
   $('#varTwTest').hidden = isDef || !tw;
   f.head_tpl.placeholder = tw ? TW_TEXT[f.src.value] : '{username} — {amount}';
-  $('#vTplHint').textContent = tw ? 'Теги: {username}, {months} (месяцы), {count} (сабки), {viewers} (зрители), {tier}, {message}. Пусто — стандартный текст.'
+  $('#vTplHint').textContent = tw ? (f.src.value === 'tw_gift' ? 'Теги: {username} — кто дарит, {recipient} — кому подарили, {count} — сколько сабок, {tier}. Пусто — стандартный текст.'
+      : 'Теги: {username}, {months} (месяцы), {count} (сабки), {viewers} (зрители), {tier}, {message}. Пусто — стандартный текст.')
     : 'Доступные теги: {username}, {amount}, {message}. Пусто — как обычно.';
   for (const k of Object.keys(VAR_NUM)) { const m = f.querySelector(`[data-mirror="${k}"]`); if (m && document.activeElement !== m) m.value = f[k].value; }
   f.accent.disabled = !f.accent_on.checked;
@@ -633,8 +634,8 @@ function drawPreview(play = false) {
   const h = $('#prevH'); h.innerHTML = '';
   if (kind === 'tw') {   // как в виджете: текст вариации или стандартный, ник — цветом акцента
     const tt = String(v?.head_tpl || '').trim() || TW_TEXT[d.src];
-    for (const part of tt.split(/(\{username\}|\{months\}|\{count\}|\{viewers\}|\{amount\}|\{tier\}|\{message\})/)) {
-      if (part === '{username}') { const b = document.createElement('b'); b.textContent = d.name; h.append(b); }
+    for (const part of tt.split(/(\{username\}|\{recipient\}|\{months\}|\{count\}|\{viewers\}|\{amount\}|\{tier\}|\{message\})/)) {
+      if (part === '{username}' || part === '{recipient}') { const b = document.createElement('b'); b.textContent = part === '{username}' ? d.name : (+d.amount > 2 ? 'Счастливчик, Viewer_2 и ещё ' + (d.amount - 2) : +d.amount === 2 ? 'Счастливчик, Viewer_2' : 'Счастливчик'); h.append(b); }
       else if (part === '{tier}') h.append('1');
       else if (part === '{message}') h.append(d.msg);
       else if (/^\{(months|count|viewers|amount)\}$/.test(part)) h.append(d.amountText);
