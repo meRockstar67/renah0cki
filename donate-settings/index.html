@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@600;700;800;900&family=Russo+One&family=Spectral:wght@600;700;800&family=Unbounded:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="/donate-settings/settings.css?v=20261210tw">
-<script src="/donate-settings/settings.js?v=20261210tw" defer></script>
+<link rel="stylesheet" href="/donate-settings/settings.css?v=20261210tv">
+<script src="/donate-settings/settings.js?v=20261210tv" defer></script>
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -187,17 +187,23 @@
               <option value="coin">Пузокоины (сайт)</option>
               <option value="da">DonationAlerts</option>
               <option value="dn">Donatello</option>
+              <optgroup label="Twitch" id="vSrcTw" hidden>
+                <option value="tw_sub">Twitch: подписка и продление</option>
+                <option value="tw_gift">Twitch: подарочные сабки</option>
+                <option value="tw_raid">Twitch: рейд</option>
+                <option value="tw_follow">Twitch: фолловер</option>
+              </optgroup>
             </select>
           </label>
-          <div class="vrow nodef"><span>Условие вариации</span>
+          <div class="vrow nodef" id="vCondRow"><span>Условие вариации</span>
             <div class="row grow">
               <select class="in" name="cond">
                 <option value="gte">Сумма больше или равна чем</option>
                 <option value="eq">Сумма равна</option>
                 <option value="range">Сумма от … до …</option>
               </select>
-              <label class="in-unit"><input class="in" name="amount" type="number" min="0" step="any" inputmode="decimal"><b>₽</b></label>
-              <label class="in-unit" id="vAmt2"><input class="in" name="amount2" type="number" min="0" step="any" inputmode="decimal" placeholder="до"><b>₽</b></label>
+              <label class="in-unit"><input class="in" name="amount" type="number" min="0" step="any" inputmode="decimal"><b class="v-unit">₽</b></label>
+              <label class="in-unit" id="vAmt2"><input class="in" name="amount2" type="number" min="0" step="any" inputmode="decimal" placeholder="до"><b class="v-unit">₽</b></label>
             </div>
           </div>
           <div class="vrow"><span>Длительность оповещения</span>
@@ -307,7 +313,7 @@
 
         <div class="var-pane" data-vp="txt" hidden>
           <div class="vrow"><span>Шаблон заголовка</span>
-            <div class="field grow"><input class="in" name="head_tpl" maxlength="120" placeholder="{username} — {amount}"><small class="hint">Доступные теги: {username}, {amount}, {message}. Пусто — как обычно.</small></div>
+            <div class="field grow"><input class="in" name="head_tpl" maxlength="120" placeholder="{username} — {amount}"><small class="hint" id="vTplHint">Доступные теги: {username}, {amount}, {message}. Пусто — как обычно.</small></div>
           </div>
           <div class="vrow"><span>Размер заголовка</span>
             <div class="rng"><input class="range" type="range" name="head_size" min="0" max="60" step="1"><label class="in-unit sm"><input class="in" type="number" min="0" max="60" data-mirror="head_size"><b>px</b></label></div>
@@ -335,6 +341,7 @@
 
         <div class="var-acts">
           <button type="submit" class="btn pri">✓ Сохранить</button>
+          <button type="button" class="btn" id="varTwTest" hidden>▶ Тест в OBS</button>
           <button type="button" class="btn" id="varClose">Закрыть</button>
           <button type="button" class="btn ghost danger" id="varDel">Удалить вариацию</button>
         </div>
@@ -366,22 +373,6 @@
        </aside>
        </div>
       </form>
-    </section>
-
-    <section class="card tw-card" id="twBox" hidden>
-      <div class="sec-head">
-        <div>
-          <h2>Алерты Twitch</h2>
-          <p class="muted tiny">Подписки, подарочные сабки, рейды и фолловы показываются в том же виджете OBS, что и донаты (<code>/auc/alert.html</code>). Вид (тема, шрифт, анимация) — как у «Вариации по умолчанию».</p>
-        </div>
-        <span class="tag" id="twConnTag">…</span>
-      </div>
-      <p class="muted tiny tw-warn" id="twConnNote" hidden></p>
-      <div class="tw-list" id="twList"></div>
-      <p class="muted tiny">В тексте можно писать: <code>{username}</code> — ник, <code>{months}</code> — месяцев подписки, <code>{tier}</code> — уровень, <code>{count}</code> — сколько сабок подарили, <code>{viewers}</code> — зрителей в рейде, <code>{message}</code> — сообщение.</p>
-      <div class="save-bar">
-        <button type="button" class="btn pri grow" id="twSave">Сохранить алерты Twitch</button>
-      </div>
     </section>
 
     <section class="card tts-card" id="obsStudio" hidden>

@@ -272,7 +272,6 @@ async function init() {
     loadElVoices();
     renderVars();
     openVar('__def', 1, true);
-    initTw(adm.integrations);
   }
   renderLinks();
 
@@ -342,13 +341,26 @@ $('#alertForm').addEventListener('submit', async e => {
    Виджет /auc/alert.html выбирает подходящую по сумме; группа N — отдельный источник alert.html?group=N. */
 const VAR_NUM = { duration: 0, text_delay: 0, text_dur: 0, img_size: 0, volume: 75, head_size: 0, msg_size: 0, bg_alpha: 82 };
 const DEF_ID = '__def';   // «Вариация по умолчанию» = общие настройки алерта (S.alert)
-const SRC_LABEL = { all: 'Все донаты', coin: 'Пузокоины', da: 'DonationAlerts', dn: 'Donatello' };
-const SRC_IC = { all: '★', coin: 'П', da: 'D', dn: '♥' };
+const SRC_LABEL = { all: 'Все донаты', coin: 'Пузокоины', da: 'DonationAlerts', dn: 'Donatello',
+  tw_sub: 'Twitch: подписка', tw_gift: 'Twitch: подарочные сабки', tw_raid: 'Twitch: рейд', tw_follow: 'Twitch: фолловер' };
+const SRC_IC = { all: '★', coin: 'П', da: 'D', dn: '♥', tw_sub: '★', tw_gift: '🎁', tw_raid: '⚑', tw_follow: '♥' };
+/* события Twitch — тоже вариации (src = tw_*); число в условии: месяцы / сабки / зрители. Пока видит только владелец (гейт). */
+const TW_DEV_IDS = ['23c6cb47-27b0-45ac-8fd9-c43b84d57aba'];
+const isTwSrc = s => /^tw_/.test(s || '');
+const TW_UNIT = { tw_sub: 'мес.', tw_gift: 'саб.', tw_raid: 'зрит.', tw_follow: '' };
+const TW_COND = { tw_sub: 'Месяцев подписки', tw_gift: 'Подарено сабок', tw_raid: 'Зрителей в рейде', tw_follow: '' };
+const TW_TEXT = { tw_sub: '{username} — подписка {months} мес.!', tw_gift: '{username} дарит {count} саб.!',
+  tw_raid: 'Рейд от {username}: {viewers} зрителей!', tw_follow: '{username} — новый фолловер!' };
+const TW_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 2800"><path fill="#9146ff" d="M500 0 0 500v1800h600v500l500-500h400l900-900V0H500zm1700 1300-400 400h-400l-350 350v-350H600V200h1600v1100z"/><rect fill="#9146ff" x="1700" y="550" width="200" height="600"/><rect fill="#9146ff" x="1150" y="550" width="200" height="600"/></svg>');
 const vars = () => (Array.isArray(S.alert.variations) ? S.alert.variations : (S.alert.variations = []));
 let extraGroups = new Set();
 let vEdit = null;   // id вариации в редакторе
 
-const condText = v => v.cond === 'eq' ? `= ${fmt(v.amount)} ₽` : v.cond === 'range' ? `${fmt(v.amount)}–${fmt(v.amount2)} ₽` : `от ${fmt(v.amount)} ₽`;
+const condText = v => {
+  if (v.src === 'tw_follow') return 'Twitch: фолловер';
+  const u = isTwSrc(v.src) ? TW_UNIT[v.src] : '₽', p = isTwSrc(v.src) ? SRC_LABEL[v.src] + ', ' : '';
+  return p + (v.cond === 'eq' ? `= ${fmt(v.amount)} ${u}` : v.cond === 'range' ? `${fmt(v.amount)}–${fmt(v.amount2)} ${u}` : `от ${fmt(v.amount)} ${u}`);
+};
 function groupLink(g) { return `${location.origin}/auc/alert.html${g > 1 ? '?group=' + g : ''}`; }
 
 function renderVars() {
@@ -358,7 +370,7 @@ function renderVars() {
     const items = list.filter(v => (+v.group || 1) === g).sort((a, b) => (+a.amount || 0) - (+b.amount || 0));
     const tiles = items.map(v => `
       <div class="vtile${v.on === false ? ' off' : ''}${vEdit === v.id ? ' sel' : ''}" data-vid="${esc(v.id)}">
-        <span class="vt-ic s-${esc(v.src || 'all')}" title="${esc(SRC_LABEL[v.src || 'all'])}">${SRC_IC[v.src || 'all'] || '★'}</span>
+        <span class="vt-ic s-${esc(isTwSrc(v.src) ? 'tw' : v.src || 'all')}" title="${esc(SRC_LABEL[v.src || 'all'])}">${SRC_IC[v.src || 'all'] || '★'}</span>
         <button type="button" class="vt-main" data-vopen="${esc(v.id)}"><b>${esc(v.name || condText(v))}</b><small>${esc(condText(v))}</small></button>
         <span class="vt-acts">
           <label class="sw" title="Включить / выключить"><input type="checkbox" data-vtoggle="${esc(v.id)}"${v.on !== false ? ' checked' : ''}><i></i></label>
@@ -392,6 +404,18 @@ function vTab(name) {
 function vSyncUi() {
   const f = vForm();
   $('#vAmt2').hidden = f.cond.value !== 'range';
+  // события Twitch: своё число вместо суммы, у фолловера условия нет
+  const tw = isTwSrc(f.src.value), isDef = f.classList.contains('is-def');
+  f.querySelectorAll('.v-unit').forEach(b => { b.textContent = tw ? TW_UNIT[f.src.value] : '₽'; });
+  const what = tw ? TW_COND[f.src.value] : 'Сумма';
+  f.cond.options[0].textContent = `${what} больше или равно`;
+  f.cond.options[1].textContent = `${what} равно`;
+  f.cond.options[2].textContent = `${what} от … до …`;
+  $('#vCondRow').hidden = isDef || f.src.value === 'tw_follow';
+  $('#varTwTest').hidden = isDef || !tw;
+  f.head_tpl.placeholder = tw ? TW_TEXT[f.src.value] : '{username} — {amount}';
+  $('#vTplHint').textContent = tw ? 'Теги: {username}, {months} (месяцы), {count} (сабки), {viewers} (зрители), {tier}, {message}. Пусто — стандартный текст.'
+    : 'Доступные теги: {username}, {amount}, {message}. Пусто — как обычно.';
   for (const k of Object.keys(VAR_NUM)) { const m = f.querySelector(`[data-mirror="${k}"]`); if (m && document.activeElement !== m) m.value = f[k].value; }
   f.accent.disabled = !f.accent_on.checked;
   f.text_color.disabled = !f.text_on.checked;
@@ -432,6 +456,7 @@ function openVar(id, group, quiet = false) {
   f.name.value = v.name || '';
   f.group.value = String(+v.group || 1);
   f.on.checked = v.on !== false;
+  $('#vSrcTw').hidden = !TW_DEV_IDS.includes(S.uid) && !isTwSrc(v.src);
   f.src.value = v.src || 'all';
   f.cond.value = v.cond || 'gte';
   f.amount.value = v.amount ?? 0;
@@ -482,7 +507,7 @@ function readVar() {
     on: f.on.checked,
     src: f.src.value,
     cond: f.cond.value,
-    amount: num(f.amount.value, 0, 1e9),
+    amount: f.src.value === 'tw_follow' ? 0 : num(f.amount.value, 0, 1e9),
     duration: num(f.duration.value, 0, 300),
     text_delay: num(f.text_delay.value, 0, 60),
     text_dur: num(f.text_dur.value, 0, 300),
@@ -554,6 +579,7 @@ function mergedCfg() {
 function sampleOf(v) {
   const src = v?.src || 'coin';
   const amount = v ? (+v.amount || 0) : 100;
+  if (isTwSrc(src)) return { src, amount: Math.max(1, amount), amountText: fmt(Math.max(1, amount)), name: 'Зритель', msg: src === 'tw_sub' ? 'Уже давно с тобой!' : '' };
   const unit = src === 'da' ? 'RUB' : src === 'dn' ? 'UAH' : ruCoin(amount);
   return { src, amount, amountText: `${fmt(amount)} ${unit}`, name: 'Зритель', msg: 'Топ стрим, удачи сегодня!' };
 }
@@ -562,9 +588,9 @@ function drawPreview(play = false) {
   if (vForm().hidden) return;
   const { cfg: c, v } = mergedCfg(), d = sampleOf(v);
   const r = document.documentElement.style, al = $('#prevAl');
-  const kind = d.src === 'da' || d.src === 'dn' ? d.src : 'coin';
+  const kind = d.src === 'da' || d.src === 'dn' ? d.src : isTwSrc(d.src) ? 'tw' : 'coin';
   const hex = x => /^#[0-9a-f]{6}$/i.test(x || '');
-  const acc = v && hex(v.accent) ? v.accent : kind === 'da' ? '#ff8a24' : kind === 'dn' ? '#ffc21a' : (hex(c.accent) ? c.accent : '#8b5cf6');
+  const acc = v && hex(v.accent) ? v.accent : kind === 'da' ? '#ff8a24' : kind === 'dn' ? '#ffc21a' : kind === 'tw' ? '#9146ff' : (hex(c.accent) ? c.accent : '#8b5cf6');
   al.dataset.theme = c.theme || 'glass';
   al.dataset.anim = c.anim || 'pop';
   al.dataset.layout = c._img === 'none' || c.layout === 'none' ? 'none' : (c.layout || 'top');
@@ -577,7 +603,7 @@ function drawPreview(play = false) {
   r.setProperty('--al-isz', (c.img_size || 92) + 'px');
   const https = x => /^https:\/\//i.test(x || '');
   const src = https(c._img) ? c._img : kind === 'da' ? (https(c.da_image_url) ? c.da_image_url : DA_SVG)
-    : kind === 'dn' ? (https(c.dn_image_url) ? c.dn_image_url : DN_SVG) : (https(c.image_url) ? c.image_url : DEFAULT_IMG);
+    : kind === 'dn' ? (https(c.dn_image_url) ? c.dn_image_url : DN_SVG) : kind === 'tw' ? TW_SVG : (https(c.image_url) ? c.image_url : DEFAULT_IMG);
   if ($('#prevImg').src !== src) $('#prevImg').src = src;
   $('#prevImg').dataset.ia = c.img_anim || 'bob';
   r.setProperty('--al-ix', (+c.img_x || 0) + 'px');
@@ -588,16 +614,28 @@ function drawPreview(play = false) {
   if (/^#[0-9a-f]{6}$/i.test(c.img_glow || '')) r.setProperty('--al-img-glow', hexToRgba(c.img_glow, 0.7)); else r.removeProperty('--al-img-glow');
   // заголовок по шаблону
   const h = $('#prevH'); h.innerHTML = '';
-  const tpl = (c.head_tpl || '').trim() || '{username} — {amount}';
-  for (const part of tpl.split(/(\{username\}|\{amount\}|\{message\})/)) {
+  if (kind === 'tw') {   // как в виджете: текст вариации или стандартный, ник — цветом акцента
+    const tt = String(v?.head_tpl || '').trim() || TW_TEXT[d.src];
+    for (const part of tt.split(/(\{username\}|\{months\}|\{count\}|\{viewers\}|\{amount\}|\{tier\}|\{message\})/)) {
+      if (part === '{username}') { const b = document.createElement('b'); b.textContent = d.name; h.append(b); }
+      else if (part === '{tier}') h.append('1');
+      else if (part === '{message}') h.append(d.msg);
+      else if (/^\{(months|count|viewers|amount)\}$/.test(part)) h.append(d.amountText);
+      else if (part) h.append(part);
+    }
+  }
+  const tpl = kind === 'tw' ? '' : (c.head_tpl || '').trim() || '{username} — {amount}';
+  if (tpl) for (const part of tpl.split(/(\{username\}|\{amount\}|\{message\})/)) {
     if (part === '{username}') h.append(d.name);
     else if (part === '{amount}') { const b = document.createElement('b'); b.textContent = d.amountText; h.append(b); }
     else if (part === '{message}') h.append(d.msg);
     else if (part) h.append(part);
   }
-  $('#prevM').hidden = c.show_message === false;
-  const when = v ? (v.cond === 'eq' ? `ровно ${fmt(v.amount)} ₽` : v.cond === 'range' ? `от ${fmt(v.amount)} до ${fmt(v.amount2 || v.amount)} ₽` : `от ${fmt(v.amount)} ₽`) : 'не подошла ни одна вариация';
-  $('#prevNote').textContent = `Так будет выглядеть донат ${when}${v && v.src && v.src !== 'all' ? ' · ' + SRC_LABEL[v.src] : ''}. Длительность ${c.duration || 8} с.`;
+  $('#prevM').hidden = c.show_message === false || (kind === 'tw' && !d.msg);
+  $('#prevM').textContent = d.msg;
+  const when = v && isTwSrc(v.src) ? condText(v) : v ? (v.cond === 'eq' ? `ровно ${fmt(v.amount)} ₽` : v.cond === 'range' ? `от ${fmt(v.amount)} до ${fmt(v.amount2 || v.amount)} ₽` : `от ${fmt(v.amount)} ₽`) : 'не подошла ни одна вариация';
+  $('#prevNote').textContent = kind === 'tw' ? `Так будет выглядеть событие «${condText(v)}». Длительность ${c.duration || 8} с.`
+    : `Так будет выглядеть донат ${when}${v && v.src && v.src !== 'all' ? ' · ' + SRC_LABEL[v.src] : ''}. Длительность ${c.duration || 8} с.`;
   if (!play) return;
   // проиграть: появление, звук, задержка и длительность текста
   prevTimers.forEach(clearTimeout); prevTimers = [];
@@ -653,6 +691,29 @@ $('#vPosReset').addEventListener('click', () => { const f = vForm(); f.img_x.val
 }
 document.querySelectorAll('.var-tabs [data-vt]').forEach(b => b.addEventListener('click', () => vTab(b.dataset.vt)));
 $('#varClose').addEventListener('click', closeVar);
+// выбрали событие Twitch в новой вариации — стандартная «сумма 100» превращается в «от 1»
+$('#varEd').src.addEventListener('change', e => {
+  const f = vForm();
+  if (isTwSrc(e.target.value) && f._v?._new && +f.amount.value === 100) f.amount.value = 1;
+});
+$('#varTwTest').addEventListener('click', async () => {   // тест события Twitch: число из условия, чтобы виджет выбрал эту вариацию (сохрани её перед тестом)
+  const v = readVar(), b = $('#varTwTest');
+  for (const [u, what] of [[v.image_url, 'картинку'], [v.sound_url, 'звук']]) {
+    if (u && u !== 'none' && u !== 'off' && !/^https:\/\//i.test(u)) return toast(`Ссылка на ${what} должна начинаться с https://`, true);
+  }
+  b.disabled = true;
+  try {
+    const list = vars(), i = list.findIndex(x => x.id === v.id);
+    if (i >= 0) list[i] = v; else list.push(v);
+    extraGroups.delete(v.group);
+    if (!(await saveVars('Вариация сохранена'))) return;
+    vForm()._v = v; $('#varDel').hidden = false; $('#varTitle').textContent = `Вариация «${v.name || condText(v)}»`; renderVars();
+    await aucApi('/auc/admin/do', { a: 'tw_test', type: v.src, amount: v.cond === 'range' ? v.amount : v.amount || 1 });
+    toast(`Тест отправлен в OBS${v.group > 1 ? ' (группа ' + v.group + ')' : ''}`);
+  }
+  catch (err) { toast(err.message, true); }
+  finally { b.disabled = false; }
+});
 $('#varEd').addEventListener('submit', async e => {
   e.preventDefault();
   if (vForm().classList.contains('is-def')) {
@@ -825,142 +886,5 @@ $('#prevImg').addEventListener('load', e => {
   const i = e.target, ar = i.naturalWidth && i.naturalHeight ? i.naturalWidth / i.naturalHeight : 1;
   i.style.setProperty('--al-ar', Math.max(.2, Math.min(5, ar)).toFixed(4));
 });
-/* ===================== АЛЕРТЫ TWITCH =====================
-   S.alert.tw = { tw_sub|tw_gift|tw_raid|tw_follow: { on, text, image_url ('none' — без картинки), sound_url ('off' — без звука),
-   volume, duration, show_message, tts } }. Сервер шлёт событие в /auc/alert.html, только если on === true.
-   Пока раздел видит только владелец (гейт новых фич). */
-const TW_DEV_IDS = ['23c6cb47-27b0-45ac-8fd9-c43b84d57aba'];
-const TW_KINDS = [
-  { t: 'tw_sub', name: 'Подписка и продление', text: '{username} — подписка {months} мес.!', msg: true },
-  { t: 'tw_gift', name: 'Подарочные сабки', text: '{username} дарит {count} саб.!' },
-  { t: 'tw_raid', name: 'Рейд', text: 'Рейд от {username}: {viewers} зрителей!' },
-  { t: 'tw_follow', name: 'Фолловер', text: '{username} — новый фолловер!' },
-];
-const TW_SVG_PREV = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 2800"><path fill="#9146ff" d="M500 0 0 500v1800h600v500l500-500h400l900-900V0H500zm1700 1300-400 400h-400l-350 350v-350H600V200h1600v1100z"/><rect fill="#9146ff" x="1700" y="550" width="200" height="600"/><rect fill="#9146ff" x="1150" y="550" width="200" height="600"/></svg>');
-const twCfg = t => {
-  if (!S.alert.tw || typeof S.alert.tw !== 'object') S.alert.tw = {};
-  return (S.alert.tw[t] = { on: false, text: '', image_url: '', sound_url: '', volume: 75, duration: 6, show_message: true, tts: false, ...(S.alert.tw[t] || {}) });
-};
-function renderTwConn(ints) {
-  const tw = ints?.twitch || {}, tag = $('#twConnTag'), note = $('#twConnNote');
-  const ok = tw.state === 'ok', subs = tw.subs || {};
-  tag.textContent = ok ? 'Twitch: ' + (tw.login || 'подключён') : 'Twitch не подключён';
-  tag.className = 'tag ' + (ok ? 'ok' : 'off');
-  const miss = ok ? [!subs.sub && 'подписки и гифты', !subs.follow && 'фолловы', subs.raid === false && 'рейды'].filter(Boolean) : [];
-  note.hidden = ok && !miss.length;
-  note.textContent = !ok ? 'Подключи Twitch в ленте событий (кнопка «Подключить» у Twitch) — без этого алерты не придут, но тест работает.'
-    : `Twitch не дал доступ к: ${miss.join(', ')}. Переподключи Twitch в ленте событий («Обновить права» / «Переподкл.»).`;
-}
-function renderTw() {
-  $('#twList').innerHTML = TW_KINDS.map(k => {
-    const c = twCfg(k.t), img = c.image_url === 'none' ? '' : c.image_url, snd = c.sound_url === 'off' ? '' : c.sound_url;
-    return `<div class="tw-item${c.on ? '' : ' off'}" data-tw="${k.t}">
-      <div class="tw-top">
-        <span class="tw-name"><i></i>${esc(k.name)}</span>
-        <label class="check"><input type="checkbox" data-k="on"${c.on ? ' checked' : ''}><span>Включён</span></label>
-        <button type="button" class="btn sm" data-tw-test>▶ Тест</button>
-      </div>
-      <div class="tw-body">
-        <label class="field"><span class="lbl">Текст</span><input class="in" data-k="text" maxlength="200" value="${esc(c.text)}" placeholder="${esc(k.text)}"></label>
-        <div class="tw-media">
-          <img class="tw-prev" alt="" src="${esc(/^https:\/\//i.test(img) ? img : TW_SVG_PREV)}"${c.image_url === 'none' ? ' style="opacity:.25"' : ''}>
-          <div class="tw-acts">
-            <input class="in" data-k="image_url" value="${esc(img)}" placeholder="Картинка или гифка https://… (пусто — логотип Twitch)">
-            <label class="btn sm">Загрузить<input type="file" data-tw-up="image_url" accept="image/*,.gif,.webp,.avif" hidden></label>
-            <label class="check"><input type="checkbox" data-k="img_none"${c.image_url === 'none' ? ' checked' : ''}><span>Без картинки</span></label>
-          </div>
-        </div>
-        <div class="tw-media">
-          <span class="tw-snd">🔊</span>
-          <div class="tw-acts">
-            <input class="in" data-k="sound_url" value="${esc(snd)}" placeholder="Звук .mp3 https://… (пусто — встроенная мелодия)">
-            <label class="btn sm">Загрузить MP3<input type="file" data-tw-up="sound_url" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden></label>
-            <button type="button" class="btn sm ghost" data-tw-play>Прослушать</button>
-            <label class="check"><input type="checkbox" data-k="snd_off"${c.sound_url === 'off' ? ' checked' : ''}><span>Без звука</span></label>
-          </div>
-        </div>
-        <div class="grid2">
-          <div class="field"><div class="field-top"><span class="lbl">Громкость</span><b class="val" data-v="volume">${+c.volume}%</b></div>
-            <input class="range" type="range" data-k="volume" min="0" max="100" step="1" value="${+c.volume}"></div>
-          <label class="field"><span class="lbl">Длительность, сек</span><input class="in" type="number" data-k="duration" min="2" max="60" inputmode="numeric" value="${+c.duration}"></label>
-        </div>
-        ${k.msg ? `<div class="toggles">
-          <label class="check"><input type="checkbox" data-k="show_message"${c.show_message !== false ? ' checked' : ''}><span>Показывать сообщение подписчика</span></label>
-          <label class="check"><input type="checkbox" data-k="tts"${c.tts ? ' checked' : ''}><span>Озвучивать сообщение (голос из настроек ниже)</span></label>
-        </div>` : ''}
-      </div>
-    </div>`;
-  }).join('');
-}
-function readTw(item) {
-  const c = twCfg(item.dataset.tw), q = k => item.querySelector(`[data-k="${k}"]`);
-  c.on = q('on').checked;
-  c.text = q('text').value.trim().slice(0, 200);
-  const img = q('image_url').value.trim(), snd = q('sound_url').value.trim();
-  c.image_url = q('img_none').checked ? 'none' : img;
-  c.sound_url = q('snd_off').checked ? 'off' : snd;
-  q('image_url').disabled = q('img_none').checked;
-  q('sound_url').disabled = q('snd_off').checked;
-  c.volume = Math.max(0, Math.min(100, Math.round(+q('volume').value || 0)));
-  c.duration = Math.max(2, Math.min(60, Math.round(+q('duration').value || 6)));
-  if (q('show_message')) c.show_message = q('show_message').checked;
-  if (q('tts')) c.tts = q('tts').checked;
-  item.classList.toggle('off', !c.on);
-  item.querySelector('[data-v="volume"]').textContent = c.volume + '%';
-  const pv = item.querySelector('.tw-prev');
-  pv.src = /^https:\/\//i.test(img) ? img : TW_SVG_PREV;
-  pv.style.opacity = c.image_url === 'none' ? '.25' : '';
-}
-async function saveTw() {
-  document.querySelectorAll('#twList [data-tw]').forEach(readTw);
-  await aucApi('/auc/admin/do', { a: 'config', config: { alert: { tw: S.alert.tw } } });
-}
-function initTw(ints) {
-  if (!S.isAdmin || !TW_DEV_IDS.includes(S.uid)) return;
-  $('#twBox').hidden = false;
-  renderTwConn(ints);
-  renderTw();
-  document.querySelectorAll('#twList [data-tw]').forEach(readTw);
-  const list = $('#twList');
-  const onEdit = e => { const it = e.target.closest('[data-tw]'); if (it && e.target.dataset.k) readTw(it); };
-  list.addEventListener('input', onEdit);
-  list.addEventListener('change', onEdit);
-  list.addEventListener('change', async e => {
-    const inp = e.target.closest('[data-tw-up]'); if (!inp || !inp.files?.[0]) return;
-    const it = inp.closest('[data-tw]'), key = inp.dataset.twUp;
-    try {
-      toast('Загружаю…');
-      const url = await uploadFile(inp.files[0]);
-      it.querySelector(`[data-k="${key}"]`).value = url;
-      it.querySelector(`[data-k="${key === 'image_url' ? 'img_none' : 'snd_off'}"]`).checked = false;
-      readTw(it); toast('Загружено — не забудь сохранить');
-    } catch (err) { toast(err.message, true); }
-    inp.value = '';
-  });
-  list.addEventListener('click', async e => {
-    const it = e.target.closest('[data-tw]'); if (!it) return;
-    if (e.target.closest('[data-tw-play]')) {
-      readTw(it);
-      const c = twCfg(it.dataset.tw);
-      playPreviewSound({ ...S.alert, sound: c.sound_url !== 'off', sound_url: c.sound_url === 'off' ? '' : c.sound_url, volume: c.volume });
-      return;
-    }
-    const b = e.target.closest('[data-tw-test]'); if (!b) return;
-    b.disabled = true;
-    try {
-      await saveTw();
-      await aucApi('/auc/admin/do', { a: 'tw_test', type: it.dataset.tw });
-      toast('Тест отправлен в OBS (настройки сохранены)');
-    } catch (err) { toast(err.message, true); }
-    finally { b.disabled = false; }
-  });
-  $('#twSave').addEventListener('click', async () => {
-    const btn = $('#twSave'); btn.disabled = true; btn.textContent = 'Сохраняю…';
-    try { await saveTw(); toast('Алерты Twitch сохранены — OBS обновится сам'); }
-    catch (err) { toast(err.message, true); }
-    finally { btn.disabled = false; btn.textContent = 'Сохранить алерты Twitch'; }
-  });
-}
-
 init();
 })();
