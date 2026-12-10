@@ -71,18 +71,10 @@
   }
   function logo() {
     document.querySelectorAll('.logo-txt img').forEach(function (img) {
-      var s = document.createElement('span');
-      s.className = 'brand-word';
-      s.innerHTML = '<i>' + NAME.slice(0, B.cut) + '</i><b>' + NAME.slice(B.cut) + '</b>';
-      img.replaceWith(s);
+      img.src = '/v2/logo-' + NAME + '.png?v=1';
+      img.alt = NAME;
     });
   }
-  var st = document.createElement('style');
-  st.textContent = '.brand-word{display:inline-flex;font-weight:900;font-size:25px;line-height:1;letter-spacing:.5px;font-style:normal}' +
-    '.brand-word i{font-style:normal;color:#0b1220;-webkit-text-stroke:1.6px #e8eef7;paint-order:stroke fill}' +
-    '.brand-word b{font-weight:900;color:#7cc4f0;-webkit-text-stroke:1.6px #0b1220;paint-order:stroke fill;text-shadow:0 0 1px #e8eef7}';
-  document.head.appendChild(st);
-
   function start() {
     logo();
     walk(document.body);
