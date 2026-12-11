@@ -104,6 +104,9 @@ function loadFonts() {
    вопрос №i — за (N-1-i) дней до него. Кто пропускал — получает все открытые разом.
    Ответы хранятся на сервере (quiz_answer); когда отвечены все — награда (site_quiz_submit). */
 const N = QUESTIONS.length;
+// на зеркалах (siroh0cki.xyz, sirolezhi.xyz) не спрашиваем про renah0cki/ренахоки; номера вопросов и даты не меняются
+const HIDE = window.BRAND ? new Set(['site', 'ren', 'freq', 'renahoki']) : new Set();
+const shown = i => !HIDE.has(QUESTIONS[i].id);
 const LS_SKIP = 'rq_skip_day';   // день, когда опрос отложили кнопкой «потом»
 const LS_TESTER = 'rq_tester';   // '1' — видит приколы
 let ST = null;                   // с сервера: { open, today, end, answers, done }
@@ -114,13 +117,13 @@ const opensOn = i => i < H ? addDays(ST.start, i) : addDays(ST.end, -(N - 1 - i)
 const isOpen = i => opensOn(i) <= ST.today;
 // когда следующий ещё закрытый вопрос: «завтра» или дата
 const nextText = () => {
-  const i = QUESTIONS.findIndex((_, j) => !isOpen(j));
+  const i = QUESTIONS.findIndex((_, j) => shown(j) && !isOpen(j));
   if (i < 0) return 'Ответ сохранён';
   const d = opensOn(i);
   return d === addDays(ST.today, 1) ? 'Следующий вопрос — завтра' : `Следующий вопрос — ${fmtDay(d)}`;
 };
 const fmtDay = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-const pending = () => QUESTIONS.map((_, i) => i).filter(i => isOpen(i) && ST.answers[QUESTIONS[i].id] == null);
+const pending = () => QUESTIONS.map((_, i) => i).filter(i => shown(i) && isOpen(i) && ST.answers[QUESTIONS[i].id] == null);
 
 let busy = false;
 // list — номера вопросов для показа; test — пробный прогон без сохранения
@@ -137,7 +140,7 @@ async function runQuiz(list, { test = false } = {}) {
   aur.append(el('i'), el('i'), el('i'));
   const card = el('div', 'rq-card');
   const dots = el('div', 'rq-dots');
-  QUESTIONS.forEach(() => dots.append(el('i')));
+  QUESTIONS.forEach((_, j) => { const d = el('i'); if (!shown(j)) d.hidden = true; dots.append(d); });
   const kick = el('div', 'rq-kick');
   const q = el('h2', 'rq-q');
   q.id = 'rqQ';
@@ -234,14 +237,15 @@ menu.append(bInfo, bToday, bAgain);
 fx.append(menu, fxBtn);
 function syncMenu() {
   if (!ST) return;
-  const answered = QUESTIONS.filter(it => ST.answers[it.id] != null).length;
-  bInfo.textContent = ST.done ? 'опрос пройден ✓' : `отвечено ${answered} из ${N} · последний ${fmtDay(ST.end)}`;
+  const vis = QUESTIONS.filter((_, i) => shown(i));
+  const answered = vis.filter(it => ST.answers[it.id] != null).length;
+  bInfo.textContent = ST.done ? 'опрос пройден ✓' : `отвечено ${answered} из ${vis.length} · последний ${fmtDay(ST.end)}`;
   bToday.hidden = ST.done || !pending().length;
 }
 fxBtn.onclick = () => { syncMenu(); menu.hidden = !menu.hidden; };
 document.addEventListener('click', e => { if (!fx.contains(e.target)) menu.hidden = true; });
 bToday.onclick = () => { menu.hidden = true; runQuiz(pending()); };
-bAgain.onclick = () => { menu.hidden = true; runQuiz(QUESTIONS.map((_, i) => i), { test: true }); };
+bAgain.onclick = () => { menu.hidden = true; runQuiz(QUESTIONS.map((_, i) => i).filter(shown), { test: true }); };
 
 /* ---------- 6. СТАРТ: ждём аккаунт → спрашиваем сервер, открыт ли опрос и что сегодня ---------- */
 let lastCheck = 0;
