@@ -10,6 +10,7 @@ const LS_DOCK = 'feed_dock_token';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const linkify = s => esc(s).replace(/\b((?:https?:\/\/|www\.)[^\s<]*[^\s<.,!?;:)\]"'])/gi, (u) => `<a href="${/^www\./i.test(u) ? 'https://' + u : u}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>`);
 const fmt = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('ru-RU');
 let toastT;
 function toast(msg, err = false) {
@@ -158,7 +159,7 @@ function cardHtml(ev, isNew = false) {
       <span class="ev-amt">${esc(amountLabel(ev))}</span>
     </div>
     ${ev.title && ev.source === 'twitch' && ev.type !== 'tw_follow' ? `<div class="ev-title">${esc(ev.title)}</div>` : ''}
-    ${ev.message ? `<p class="ev-msg">${esc(ev.message)}</p>` : ''}
+    ${ev.message ? `<p class="ev-msg">${linkify(ev.message)}</p>` : ''}
     <div class="ev-foot">
       <span class="ev-time" data-at="${esc(ev.at)}">${esc(fmtTime(ev.at))}</span>
       <div class="ev-acts">
