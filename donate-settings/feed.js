@@ -308,7 +308,20 @@ document.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('.ev-msg a[href]');
   if (!a) return;
   e.preventDefault();
-  window.open(a.href, '_blank', 'noopener');
+  const url = a.href;
+  const done = () => toast('Ссылка скопирована — вставь в браузер');
+  const fallback = () => {
+    try {
+      const t = document.createElement('textarea');
+      t.value = url; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      const ok = document.execCommand('copy');
+      t.remove();
+      ok ? done() : toast(url);
+    } catch { toast(url); }
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, fallback);
+  else fallback();
 });
 document.addEventListener('click', async e => {
   if (!e.target.closest('.test-wrap')) $('#testMenu').hidden = true;
