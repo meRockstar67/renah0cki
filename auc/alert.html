@@ -516,7 +516,7 @@
     if (doneId && !skipSilent && !paused) {
       fetch(API + '/auc/feed/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: doneId }) }).catch(() => {});
     }
-    setTimeout(() => { busy = false; next(); }, 450);
+    setTimeout(() => { busy = false; next(); }, skipped ? 60 : 450);
   }
 
   applyStyle();

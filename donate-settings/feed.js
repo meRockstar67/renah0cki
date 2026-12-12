@@ -366,14 +366,17 @@ document.addEventListener('click', async e => {
   const sk = e.target.closest('[data-skip], #skipBtn');
   if (sk) {
     const id = sk.dataset?.skip || null;
-    sk.disabled = true;
+    const prev = [];
+    const mark = x => { prev.push([x.id, x.playState]); updateCardState(x.id, 'done'); };
+    if (id) { const ev0 = S.events.find(x => x.id === id); if (ev0) mark(ev0); else updateCardState(id, 'done'); }
+    else S.events.forEach(x => { if (x.playState === 'queued') mark(x); });
+    toast('Пропущено');
     try {
       await post('/auc/feed/admin', { a: 'skip', id });
-      if (id) updateCardState(id, 'done');
-      else S.events.forEach(x => { if (x.playState === 'queued') updateCardState(x.id, 'done'); });
-      toast('Пропущено');
-    } catch (err) { toast(err.message, true); }
-    finally { sk.disabled = false; }
+    } catch (err) {
+      prev.forEach(([i, st]) => updateCardState(i, st));
+      toast(err.message, true);
+    }
     return;
   }
   const del = e.target.closest('[data-del]');
