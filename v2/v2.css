@@ -2180,3 +2180,15 @@ button.adv-cell:focus-visible { outline: 2px solid #3ddc84; outline-offset: 2px;
 .adv-late-ch .btn { flex: 1; min-height: 26px; padding: 0 4px; font-size: 12px; }
 @media (max-width: 700px) { .adv-tap { font-size: 8px; bottom: 3px; } .adv-late-ch .btn { min-height: 22px; font-size: 10px; } }
 .adv-tap, .adv-cell.missed.late .adv-miss { left: 50%; right: auto; transform: translateX(-50%); white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,.62); z-index: 2; }
+.cbg-bg_hearts { border-color: #c4573f; background: #f4b9a4 url('https://cdn.renah0cki.xyz/file/static/bg_hearts.jpg') center/cover no-repeat; }
+.cbg-bg_hearts::before { display: none; }
+.cbg-bg_hearts .prof-ava, .cbg-bg_hearts .shop-prev-bg img { filter: drop-shadow(0 4px 10px rgba(70,20,14,.45)); }
+.cbg-bg_hearts .cf-wrap { filter: drop-shadow(0 5px 10px rgba(70,20,14,.35)); }
+.cbg-bg_hearts .cf-wrap > .prof-ava, .cbg-bg_hearts .cf-wrap > .av { filter: none; }
+.cbg-bg_hearts h1, .cbg-bg_hearts b, .cbg-bg_hearts .prof-bio, .cbg-bg_hearts small, .cbg-bg_hearts span:not(.role):not(.cf-wrap) { text-shadow: 0 1px 2px rgba(70,20,14,.95), 0 0 10px rgba(70,20,14,.85), 0 0 22px rgba(70,20,14,.6); }
+.cbg-bg_hearts .prof-bio, .cbg-bg_hearts .shop-prev-bg span, .cbg-bg_hearts .prof-stats, .cbg-bg_hearts .prof-stats span, .cbg-bg_hearts .shop-prev-pack small { color: #fff; }
+.cbg-bg_hearts .prof-handle { color: #ffe3d0; text-shadow: 0 1px 2px rgba(70,20,14,.95), 0 0 10px rgba(70,20,14,.85); }
+.cbg-bg_hearts .chip, .cbg-bg_hearts .btn.icon-only { background: rgba(70,20,14,.6); border-color: rgba(235,120,100,.6); color: #fff; text-shadow: none; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.cbg-bg_hearts .chip:hover { background: rgba(70,20,14,.78); border-color: #ff9a84; }
+.cbg-bg_hearts .role { box-shadow: 0 0 10px rgba(70,20,14,.7); }
+.cbg-bg_hearts .cfx, .cbg-bg_hearts .nm-paint { text-shadow: none !important; filter: drop-shadow(0 1px 1.5px rgba(70,20,14,.95)) drop-shadow(0 0 8px rgba(70,20,14,.85)) drop-shadow(0 0 18px rgba(70,20,14,.6)); }
