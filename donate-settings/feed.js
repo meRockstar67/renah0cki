@@ -304,6 +304,12 @@ $('#browserLoginBtn').addEventListener('click', async () => {
   }
 });
 
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('.ev-msg a[href]');
+  if (!a) return;
+  e.preventDefault();
+  window.open(a.href, '_blank', 'noopener');
+});
 document.addEventListener('click', async e => {
   if (!e.target.closest('.test-wrap')) $('#testMenu').hidden = true;
 
