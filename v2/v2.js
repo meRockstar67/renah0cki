@@ -3440,7 +3440,7 @@ async function viewWallet(tab) {
         <a class="btn accent" href="${routeUrl('wallet/topup')}">${TXI.plus}${tl('Пополнить')}</a>
         <a class="btn" href="${routeUrl('wallet/send')}">${TXI.swap}${tl('Перевести')}</a>
       </div>
-      <p class="wal-what">${tl('Пузокоины — бонусная валюта сайта. Ими можно оплатить подписку в Y, подарить автору пузокоины за работу или перевести другу.')} <a href="${routeUrl('rules')}">${tl('Правила пузокоинов')}</a></p>
+      <p class="wal-what">${tl('Пузокоины — бонусные баллы сайта. Ими можно оплатить подписку в Y, подарить автору пузокоины за работу или перевести другу.')} <a href="${routeUrl('rules')}">${tl('Правила пузокоинов')}</a></p>
     </section>
     <div class="tabs wal-tabs"><a class="tab${T === 'topup' ? ' on' : ''}" href="${routeUrl('wallet/topup')}">${tl('Пополнить')}</a><a class="tab${T === 'history' ? ' on' : ''}" href="${routeUrl('wallet/history')}">${tl('История')}</a><a class="tab${T === 'send' ? ' on' : ''}" href="${routeUrl('wallet/send')}">${tl('Перевести')}</a></div>
     <div id="walBody"></div>
@@ -3972,7 +3972,7 @@ async function viewShop(tab) {
 let legalP = null;
 const loadLegal = () => legalP || (legalP = new Promise((ok, bad) => {
   const sc = document.createElement("script");
-  sc.src = "/v2/legal.js?v=20261211mail"; sc.onload = ok; sc.onerror = () => { legalP = null; bad(new Error("legal")); };
+  sc.src = "/v2/legal.js?v=20261215r"; sc.onload = ok; sc.onerror = () => { legalP = null; bad(new Error("legal")); };
   document.head.append(sc);
 }));
 async function viewLegal(which) {

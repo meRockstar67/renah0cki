@@ -25,7 +25,7 @@
         ['4. Возрастные ограничения', [
           '4.1. Возрастная маркировка Сайта — <b>16+</b>.',
           '4.2. Пользователям 14–15 лет разрешено пользоваться Сайтом только с разрешения родителей. Лицам младше 14 лет пользоваться Сайтом нельзя.',
-          '4.3. Для доната DonationAlerts и Donatello могут требовать совершеннолетия или согласия родителей.',
+          '4.3. Для доната Donatello может требовать совершеннолетия или согласия родителей.',
         ]],
         ['5. Правила пользования Сайтом', [
           '5.1. Запрещается всё, что нарушает правила Twitch и применимое законодательство: запрещённые слова (банворды), разжигание ненависти, призывы к насилию, экстремизм, наркотики, призывы к самоубийству и самоповреждению.',
@@ -85,8 +85,8 @@
           '8.3. Пользователь самостоятельно удаляет свои работы, комментарии и посты. Администрация Сайта вправе удалять Контент, нарушающий Оферту.',
         ]],
         ['9. Донаты и пузокоины', [
-          '9.1. Донат через DonationAlerts (в рублях) или Donatello (в гривнах) — добровольный подарок проекту. Он ни к чему не обязывает ни Пользователя, ни Администрацию Сайта и не возвращается, кроме случаев, прямо предусмотренных законом.',
-          '9.2. Пузокоины — внутренняя бонусная валюта Сайта. Их можно получить в подарок за донат (в поле «Имя» указывается свой ник; курс: 1 ₽ → 1 пузокоин, 1 ₴ → 2 пузокоина, другие валюты — по курсу), за активность, от администрации и от других пользователей.',
+          '9.1. Донат через Donatello (в гривнах) — добровольный подарок проекту. Он ни к чему не обязывает ни Пользователя, ни Администрацию Сайта и не возвращается, кроме случаев, прямо предусмотренных законом.',
+          '9.2. Пузокоины — внутренние бонусные баллы Сайта. Их можно получить в подарок за донат (в поле «Имя» указывается свой ник; 1 ₴ → 2 пузокоина), за активность, от администрации и от других пользователей.',
           '9.3. Пузокоины нельзя вывести, обменять на деньги или продать; они не дают права требовать деньги назад.',
           '9.4. Пузокоинами можно оплатить подписки ГОЙ и VIP в ролевой игре Y, роли и косметику в магазине, подарить автору работы, отправить донат стримеру или перевести другу. Потраченные, подаренные и переведённые пузокоины не возвращаются.',
           '9.5. Курс подарка, цены и то, на что тратятся пузокоины, могут меняться.',
@@ -100,7 +100,7 @@
           '11.1. Пользоваться Сайтом можно бесплатно. Регистрация, участие, донаты, подписки, подарки и переводы — только по желанию Пользователя.',
           '11.2. Администрация Сайта старается обеспечивать работу Сайта и исправлять ошибки, но не гарантирует отсутствие сбоев, перерывов или потери данных, пузокоинов и подписок.',
           '11.3. В той мере, в какой это допускает закон, Администрация Сайта не отвечает за косвенные убытки и упущенную выгоду. Если ответственность возникает по закону, она ограничена суммой, которую Пользователь сам перечислил на проект за последние 12 месяцев. Права, которые закон не позволяет ограничить, сохраняются.',
-          '11.4. Сторонние сервисы (Twitch, YouTube, DonationAlerts, Donatello, 7TV, GIPHY, Telegram) работают по своим правилам.',
+          '11.4. Сторонние сервисы (Twitch, YouTube, Donatello, 7TV, GIPHY, Telegram) работают по своим правилам.',
           '11.5. Стороны освобождаются от ответственности при наступлении обстоятельств непреодолимой силы.',
         ]],
         ['12. Изменения Оферты', [
@@ -136,7 +136,7 @@
         ['4. Вікові обмеження', [
           '4.1. Вікове маркування Сайту — <b>16+</b>.',
           '4.2. Користувачам 14–15 років дозволено користуватися Сайтом лише з дозволу батьків. Особам, молодшим за 14 років, користуватися Сайтом не можна.',
-          '4.3. Для донату DonationAlerts і Donatello можуть вимагати повноліття або згоди батьків.',
+          '4.3. Для донату Donatello може вимагати повноліття або згоди батьків.',
         ]],
         ['5. Правила користування Сайтом', [
           '5.1. Забороняється все, що порушує правила Twitch і застосовне законодавство: заборонені слова (банворди), розпалювання ненависті, заклики до насильства, екстремізм, наркотики, заклики до самогубства та самоушкодження.',
@@ -196,8 +196,8 @@
           '8.3. Користувач самостійно видаляє свої роботи, коментарі та пости. Адміністрація Сайту має право видаляти Контент, що порушує Оферту.',
         ]],
         ['9. Донати та пузокоїни', [
-          '9.1. Донат через DonationAlerts (у рублях) або Donatello (у гривнях) — добровільний подарунок проєкту. Він ні до чого не зобов’язує ні Користувача, ні Адміністрацію Сайту і не повертається, крім випадків, прямо передбачених законом.',
-          '9.2. Пузокоїни — внутрішня бонусна валюта Сайту. Їх можна отримати в подарунок за донат (у полі «Ім’я» вказується свій нік; курс: 1 ₽ → 1 пузокоїн, 1 ₴ → 2 пузокоїни, інші валюти — за курсом), за активність, від адміністрації та від інших користувачів.',
+          '9.1. Донат через Donatello (у гривнях) — добровільний подарунок проєкту. Він ні до чого не зобов’язує ні Користувача, ні Адміністрацію Сайту і не повертається, крім випадків, прямо передбачених законом.',
+          '9.2. Пузокоїни — внутрішні бонусні бали Сайту. Їх можна отримати в подарунок за донат (у полі «Ім’я» вказується свій нік; 1 ₴ → 2 пузокоїни), за активність, від адміністрації та від інших користувачів.',
           '9.3. Пузокоїни не можна вивести, обміняти на гроші чи продати; вони не дають права вимагати гроші назад.',
           '9.4. Пузокоїнами можна оплатити підписки ГОЙ і VIP у рольовій грі Y, ролі та косметику в магазині, подарувати автору роботи, надіслати донат стримеру або переказати другові. Витрачені, подаровані та переказані пузокоїни не повертаються.',
           '9.5. Курс подарунка, ціни та те, на що витрачаються пузокоїни, можуть змінюватися.',
@@ -211,7 +211,7 @@
           '11.1. Користуватися Сайтом можна безкоштовно. Реєстрація, участь, донати, підписки, подарунки та перекази — лише за бажанням Користувача.',
           '11.2. Адміністрація Сайту намагається забезпечувати роботу Сайту та виправляти помилки, але не гарантує відсутності збоїв, перерв або втрати даних, пузокоїнів і підписок.',
           '11.3. Тією мірою, якою це допускає закон, Адміністрація Сайту не відповідає за непрямі збитки та упущену вигоду. Якщо відповідальність виникає за законом, вона обмежена сумою, яку Користувач сам переказав на проєкт за останні 12 місяців. Права, які закон не дозволяє обмежити, зберігаються.',
-          '11.4. Сторонні сервіси (Twitch, YouTube, DonationAlerts, Donatello, 7TV, GIPHY, Telegram) працюють за своїми правилами.',
+          '11.4. Сторонні сервіси (Twitch, YouTube, Donatello, 7TV, GIPHY, Telegram) працюють за своїми правилами.',
           '11.5. Сторони звільняються від відповідальності в разі настання обставин непереборної сили.',
         ]],
         ['12. Зміни Оферти', [
@@ -247,7 +247,7 @@
         ['4. Age restrictions', [
           '4.1. The Site’s age rating is <b>16+</b>.',
           '4.2. Users aged 14–15 may use the Site only with their parents’ permission. Persons under 14 may not use the Site.',
-          '4.3. DonationAlerts and Donatello may require donors to be of legal age or to have parental consent.',
+          '4.3. Donatello may require donors to be of legal age or to have parental consent.',
         ]],
         ['5. Rules of using the Site', [
           '5.1. Anything that breaks Twitch rules or applicable law is forbidden: banned words, hate speech, calls to violence, extremism, drugs, encouraging suicide or self-harm.',
@@ -307,8 +307,8 @@
           '8.3. The User deletes their own works, comments and posts. The Site Administration may delete Content that violates the Offer.',
         ]],
         ['9. Donations and Puzocoins', [
-          '9.1. A donation via DonationAlerts (in roubles) or Donatello (in hryvnias) is a voluntary gift to the project. It creates no obligations for either the User or the Site Administration and is not refunded, except where the law expressly requires it.',
-          '9.2. Puzocoins are the Site’s internal bonus currency. They can be received as a gift for a donation (enter your nickname in the “Name” field; rate: 1 ₽ → 1 Puzocoin, 1 ₴ → 2 Puzocoins, other currencies — at the exchange rate), for activity, from the administration and from other users.',
+          '9.1. A donation via Donatello (in hryvnias) is a voluntary gift to the project. It creates no obligations for either the User or the Site Administration and is not refunded, except where the law expressly requires it.',
+          '9.2. Puzocoins are the Site’s internal bonus points. They can be received as a gift for a donation (enter your nickname in the “Name” field; 1 ₴ → 2 Puzocoins), for activity, from the administration and from other users.',
           '9.3. Puzocoins cannot be withdrawn, exchanged for money or sold; they give no right to demand money back.',
           '9.4. Puzocoins can be spent on GOY and VIP subscriptions in the Y roleplay, roles and cosmetics in the shop, gifted to the author of a work, sent as a donation to a streamer or transferred to a friend. Spent, gifted and transferred Puzocoins are not returned.',
           '9.5. The gift rate, prices and what Puzocoins can be spent on may change.',
@@ -322,7 +322,7 @@
           '11.1. The Site is free to use. Registration, participation, donations, subscriptions, gifts and transfers are entirely up to the User.',
           '11.2. The Site Administration tries to keep the Site working and to fix bugs, but does not guarantee the absence of failures, interruptions or loss of data, Puzocoins and subscriptions.',
           '11.3. To the extent permitted by law, the Site Administration is not liable for indirect losses or lost profits. Where liability arises by law, it is limited to the amount the User themselves paid to the project in the last 12 months. Rights that the law does not allow to be limited are preserved.',
-          '11.4. Third-party services (Twitch, YouTube, DonationAlerts, Donatello, 7TV, GIPHY, Telegram) operate under their own rules.',
+          '11.4. Third-party services (Twitch, YouTube, Donatello, 7TV, GIPHY, Telegram) operate under their own rules.',
           '11.5. The parties are released from liability in the event of force majeure.',
         ]],
         ['12. Changes to the Offer', [
@@ -355,7 +355,7 @@
           '2.1. К персональным данным Пользователей относятся:',
           ['данные Twitch-аккаунта, через который осуществляется вход: ник, аватар, адрес электронной почты (не показывается другим пользователям), идентификатор;',
            'данные, которые Пользователь сам публикует и отправляет: работы, комментарии, посты, сообщения, жалобы, обращения в поддержку, история пузокоинов;',
-           'при донате через DonationAlerts или Donatello — ник, сумма и сообщение, указанные донатером (чтобы начислить пузокоины);',
+           'при донате через Donatello — ник, сумма и сообщение, указанные донатером (чтобы начислить пузокоины);',
            'при донате пузокоинами стримеру — текст сообщения и выбранный голос озвучки;',
            'в ролевой игре Y — отметка о подтверждении совершеннолетия (для доступа к постам 18+);',
            'для звонков — только факт звонка (кто и когда); звонки не записываются;',
@@ -384,7 +384,7 @@
            'встроенные видео, клипы и смайлы — при их просмотре браузер Пользователя обращается к YouTube, Twitch, Telegram и 7TV;',
            'поиск GIF — поисковый запрос передаётся в GIPHY;',
            'уведомления в Telegram доставляет Telegram;',
-           'донаты обрабатывают DonationAlerts и Donatello;',
+           'донаты обрабатывает Donatello; оповещения о донатах на стриме стримера — также подключённый им сервис донатов;',
            'озвучка донатов стримеру — текст сообщения передаётся в сервис синтеза речи Microsoft или ElevenLabs (по выбору стримера).'],
           '4.6. Администрация Сайта вправе хранить лог-файлы о действиях Пользователей в рамках использования Сайта в целях повышения качества сервиса и обеспечения правовой защиты.',
         ]],
@@ -414,7 +414,7 @@
           '9.3. Действующая редакция Политики доступна по адресу renah0cki.xyz/privacy.',
         ]],
         ['10. Согласие на обработку персональных данных', [
-          'Используя сайт renah0cki.xyz и отмечая согласие, я принимаю <a href="{rules}">Пользовательское соглашение (Оферту)</a> и Политику конфиденциальности и даю Администрации Сайта согласие на обработку моих персональных данных: данные Twitch-аккаунта (ник, аватар, email, id), публикуемый и отправляемый мной контент, данные донатов (ник, сумма, сообщение), факт звонка, id Telegram-аккаунта (при привязке бота), адрес push-подписки, технические данные (IP, журналы сервера, данные в хранилище браузера) — исключительно для работы Сайта: вход, публикации, переписка, модерация, пузокоины, уведомления, защита от злоупотреблений. Данные хранятся на сервере renah0cki в Германии (ЕС), пока существует аккаунт; факт звонка и журналы — 30 дней; резервные копии — не более 5 последних. Передаются только сервисам, без которых не работают функции: Twitch, YouTube, 7TV, GIPHY, Telegram, DonationAlerts, Donatello, Microsoft и ElevenLabs (озвучка донатов). Согласие можно отозвать в любой момент через поддержку или по почте support@renah0cki.xyz, либо удаление аккаунта («Настройки» → «Удаление аккаунта»). Мне не менее 14 лет (если 14–15 — использую Сайт с разрешения родителей).',
+          'Используя сайт renah0cki.xyz и отмечая согласие, я принимаю <a href="{rules}">Пользовательское соглашение (Оферту)</a> и Политику конфиденциальности и даю Администрации Сайта согласие на обработку моих персональных данных: данные Twitch-аккаунта (ник, аватар, email, id), публикуемый и отправляемый мной контент, данные донатов (ник, сумма, сообщение), факт звонка, id Telegram-аккаунта (при привязке бота), адрес push-подписки, технические данные (IP, журналы сервера, данные в хранилище браузера) — исключительно для работы Сайта: вход, публикации, переписка, модерация, пузокоины, уведомления, защита от злоупотреблений. Данные хранятся на сервере renah0cki в Германии (ЕС), пока существует аккаунт; факт звонка и журналы — 30 дней; резервные копии — не более 5 последних. Передаются только сервисам, без которых не работают функции: Twitch, YouTube, 7TV, GIPHY, Telegram, Donatello и подключённые стримером сервисы донатов, Microsoft и ElevenLabs (озвучка донатов). Согласие можно отозвать в любой момент через поддержку или по почте support@renah0cki.xyz, либо удаление аккаунта («Настройки» → «Удаление аккаунта»). Мне не менее 14 лет (если 14–15 — использую Сайт с разрешения родителей).',
         ], 'consent'],
       ],
       foot: 'Вопросы о ваших данных — в <a href="{sup}">поддержку</a>.',
@@ -438,7 +438,7 @@
           '2.1. До персональних даних Користувачів належать:',
           ['дані Twitch-акаунта, через який здійснюється вхід: нік, аватар, адреса електронної пошти (не показується іншим користувачам), ідентифікатор;',
            'дані, які Користувач сам публікує та надсилає: роботи, коментарі, пости, повідомлення, скарги, звернення до підтримки, історія пузокоїнів;',
-           'під час донату через DonationAlerts або Donatello — нік, сума та повідомлення, вказані донатером (щоб нарахувати пузокоїни);',
+           'під час донату через Donatello — нік, сума та повідомлення, вказані донатером (щоб нарахувати пузокоїни);',
            'під час донату пузокоїнами стримеру — текст повідомлення та обраний голос озвучення;',
            'у рольовій грі Y — позначка про підтвердження повноліття (для доступу до постів 18+);',
            'для дзвінків — лише факт дзвінка (хто й коли); дзвінки не записуються;',
@@ -467,7 +467,7 @@
            'вбудовані відео, кліпи та смайли — під час їх перегляду браузер Користувача звертається до YouTube, Twitch, Telegram і 7TV;',
            'пошук GIF — пошуковий запит передається в GIPHY;',
            'сповіщення в Telegram доставляє Telegram;',
-           'донати обробляють DonationAlerts і Donatello;',
+           'донати обробляє Donatello; сповіщення про донати на стрімі стрімера — також підключений ним сервіс донатів;',
            'озвучення донатів стримеру — текст повідомлення передається в сервіс синтезу мовлення Microsoft або ElevenLabs (на вибір стримера).'],
           '4.6. Адміністрація Сайту має право зберігати лог-файли про дії Користувачів у межах використання Сайту з метою підвищення якості сервісу та забезпечення правового захисту.',
         ]],
@@ -497,7 +497,7 @@
           '9.3. Чинна редакція Політики доступна за адресою renah0cki.xyz/privacy.',
         ]],
         ['10. Згода на обробку персональних даних', [
-          'Користуючись сайтом renah0cki.xyz і позначаючи згоду, я приймаю <a href="{rules}">Користувацьку угоду (Оферту)</a> та Політику конфіденційності й надаю Адміністрації Сайту згоду на обробку моїх персональних даних: дані Twitch-акаунта (нік, аватар, email, id), контент, який я публікую та надсилаю, дані донатів (нік, сума, повідомлення), факт дзвінка, id Telegram-акаунта (у разі прив’язки бота), адреса push-підписки, технічні дані (IP, журнали сервера, дані в сховищі браузера) — виключно для роботи Сайту: вхід, публікації, листування, модерація, пузокоїни, сповіщення, захист від зловживань. Дані зберігаються на сервері renah0cki в Німеччині (ЄС), поки існує акаунт; факт дзвінка та журнали — 30 днів; резервні копії — не більше 5 останніх. Передаються лише сервісам, без яких не працюють функції: Twitch, YouTube, 7TV, GIPHY, Telegram, DonationAlerts, Donatello, Microsoft і ElevenLabs (озвучення донатів). Згоду можна відкликати будь-коли через підтримку або поштою support@renah0cki.xyz, або видалення акаунта («Налаштування» → «Видалення акаунта»). Мені щонайменше 14 років (якщо 14–15 — користуюся Сайтом з дозволу батьків).',
+          'Користуючись сайтом renah0cki.xyz і позначаючи згоду, я приймаю <a href="{rules}">Користувацьку угоду (Оферту)</a> та Політику конфіденційності й надаю Адміністрації Сайту згоду на обробку моїх персональних даних: дані Twitch-акаунта (нік, аватар, email, id), контент, який я публікую та надсилаю, дані донатів (нік, сума, повідомлення), факт дзвінка, id Telegram-акаунта (у разі прив’язки бота), адреса push-підписки, технічні дані (IP, журнали сервера, дані в сховищі браузера) — виключно для роботи Сайту: вхід, публікації, листування, модерація, пузокоїни, сповіщення, захист від зловживань. Дані зберігаються на сервері renah0cki в Німеччині (ЄС), поки існує акаунт; факт дзвінка та журнали — 30 днів; резервні копії — не більше 5 останніх. Передаються лише сервісам, без яких не працюють функції: Twitch, YouTube, 7TV, GIPHY, Telegram, Donatello та підключені стрімером сервіси донатів, Microsoft і ElevenLabs (озвучення донатів). Згоду можна відкликати будь-коли через підтримку або поштою support@renah0cki.xyz, або видалення акаунта («Налаштування» → «Видалення акаунта»). Мені щонайменше 14 років (якщо 14–15 — користуюся Сайтом з дозволу батьків).',
         ], 'consent'],
       ],
       foot: 'Питання про ваші дані — до <a href="{sup}">підтримки</a>.',
@@ -521,7 +521,7 @@
           '2.1. Users’ personal data includes:',
           ['data of the Twitch account used to sign in: nickname, avatar, email address (not shown to other users), ID;',
            'data the User publishes and sends: works, comments, posts, messages, reports, support requests, Puzocoin history;',
-           'for donations via DonationAlerts or Donatello — the nickname, amount and message entered by the donor (to credit Puzocoins);',
+           'for donations via Donatello — the nickname, amount and message entered by the donor (to credit Puzocoins);',
            'for Puzocoin donations to a streamer — the message text and the chosen text-to-speech voice;',
            'in the Y roleplay — a mark that the User confirmed being of legal age (to access 18+ posts);',
            'for calls — only the fact of a call (who and when); calls are not recorded;',
@@ -550,7 +550,7 @@
            'embedded videos, clips and emotes — when they are viewed, the User’s browser connects to YouTube, Twitch, Telegram and 7TV;',
            'GIF search — the search query is sent to GIPHY;',
            'Telegram notifications are delivered by Telegram;',
-           'donations are processed by DonationAlerts and Donatello;',
+           'donations are processed by Donatello; donation alerts on a streamer’s stream — also by the donation service the streamer has connected;',
            'text-to-speech for donations to a streamer — the message text is sent to Microsoft’s or ElevenLabs’ speech synthesis service (as the streamer chooses).'],
           '4.6. The Site Administration may keep log files of Users’ actions on the Site to improve the service and for legal protection.',
         ]],
@@ -580,7 +580,7 @@
           '9.3. The current version of the Policy is available at renah0cki.xyz/privacy.',
         ]],
         ['10. Consent to the processing of personal data', [
-          'By using renah0cki.xyz and ticking the consent box, I accept the <a href="{rules}">User Agreement (Offer)</a> and the Privacy Policy and give the Site Administration consent to process my personal data: Twitch account data (nickname, avatar, email, ID), content I publish and send, donation data (nickname, amount, message), the fact of calls, Telegram account ID (if the bot is linked), push subscription address, technical data (IP, server logs, data in browser storage) — solely to run the Site: sign-in, publications, messaging, moderation, Puzocoins, notifications, protection against abuse. The data is stored on the renah0cki server in Germany (EU) while the account exists; the fact of calls and logs — 30 days; backups — no more than the 5 most recent. It is transferred only to services without which the features do not work: Twitch, YouTube, 7TV, GIPHY, Telegram, DonationAlerts, Donatello, Microsoft and ElevenLabs (text-to-speech for donations). Consent can be withdrawn at any time through support or by email at support@renah0cki.xyz, or by deleting the account (“Settings” → “Delete account”). I am at least 14 years old (if 14–15, I use the Site with my parents’ permission).',
+          'By using renah0cki.xyz and ticking the consent box, I accept the <a href="{rules}">User Agreement (Offer)</a> and the Privacy Policy and give the Site Administration consent to process my personal data: Twitch account data (nickname, avatar, email, ID), content I publish and send, donation data (nickname, amount, message), the fact of calls, Telegram account ID (if the bot is linked), push subscription address, technical data (IP, server logs, data in browser storage) — solely to run the Site: sign-in, publications, messaging, moderation, Puzocoins, notifications, protection against abuse. The data is stored on the renah0cki server in Germany (EU) while the account exists; the fact of calls and logs — 30 days; backups — no more than the 5 most recent. It is transferred only to services without which the features do not work: Twitch, YouTube, 7TV, GIPHY, Telegram, Donatello and the donation services a streamer has connected, Microsoft and ElevenLabs (text-to-speech for donations). Consent can be withdrawn at any time through support or by email at support@renah0cki.xyz, or by deleting the account (“Settings” → “Delete account”). I am at least 14 years old (if 14–15, I use the Site with my parents’ permission).',
         ], 'consent'],
       ],
       foot: 'Questions about your data — contact <a href="{sup}">support</a>.',
