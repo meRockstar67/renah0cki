@@ -118,7 +118,7 @@ const ruCoin = n => { const x = Math.abs(Math.trunc(Number(String(n ?? '').repla
     return `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${a})`;
   }
   function passes(ev) {
-    if (ev.hidden) return false;
+    if (ev.hidden || ev.topup) return false;   // пополнения пузокоинов на стрим не показываем
     if (cfg.enabled && cfg.enabled[ev.type] === false) return false;
     if (ev.type === 'coin' && Number(ev.amount || 0) < (Number(cfg.min_coin) || 0)) return false;
     if (ev.type === 'da' && Number(ev.amount || 0) < (Number(cfg.min_da) || 0)) return false;

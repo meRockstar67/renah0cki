@@ -145,18 +145,19 @@ const ICO_SKIP   = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10
 const ICO_DEL    = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.3 19.71 2.89 18.3 9.17 12 2.89 5.71 4.3 4.29l6.29 6.3 6.29-6.3z"/></svg>';
 
 function actionBtnHtml(ev) {
-  if (!ALERT_TYPES.includes(ev.type)) return '';
+  if (!ALERT_TYPES.includes(ev.type) || ev.topup) return '';
   if (ev.playState === 'queued') {
     return `<button type="button" class="is-skip" data-skip="${esc(ev.id)}" title="Пропустить алерт" aria-label="Пропустить">${ICO_SKIP}</button>`;
   }
   return `<button type="button" data-replay="${esc(ev.id)}" title="Повторить донат" aria-label="Повторить">${ICO_REPLAY}</button>`;
 }
 function cardHtml(ev, isNew = false) {
-  return `<article class="ev${isNew ? ' is-new' : ''}" data-t="${esc(ev.type)}" data-id="${esc(ev.id)}">
+  return `<article class="ev${isNew ? ' is-new' : ''}${ev.topup ? ' is-topup' : ''}" data-t="${esc(ev.type)}" data-id="${esc(ev.id)}"${ev.topup ? ' title="Пополнение пузокоинов — без алерта"' : ''}>
     <div class="ev-r1">
       <span class="ev-ico">${iconHtml(ev)}</span>
       <span class="ev-user">${esc(ev.user)}</span>
       <span class="ev-amt">${esc(amountLabel(ev))}</span>
+      ${ev.topup ? '<span class="ev-tag">пополнение</span>' : ''}
     </div>
     ${ev.title && ev.source === 'twitch' && ev.type !== 'tw_follow' ? `<div class="ev-title">${esc(ev.title)}</div>` : ''}
     ${ev.message ? `<p class="ev-msg">${linkify(ev.message)}</p>` : ''}

@@ -80,6 +80,9 @@ button { cursor: pointer; }
 .ev::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0;
   background: var(--c, var(--accent)); }
 .ev:hover { background: #181828; border-color: rgba(255, 255, 255, .13); }
+.ev.is-topup { --c: #6b6b78; opacity: .55; filter: grayscale(1); }
+.ev.is-topup:hover { opacity: .8; }
+.ev-tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,.1); color: #b5b5c3; white-space: nowrap; }
 @keyframes evIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 
 .ev[data-t="coin"]      { --c: #5cc8ff; }
