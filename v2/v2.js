@@ -3426,7 +3426,7 @@ const TXI = {
   swap: '<svg viewBox="0 0 24 24"><path d="M5 9h13l-3-3M19 15H6l3 3"/></svg>',
   heart: I.heart,
 };
-const DA_RATES_TXT = '1 ₽ → 1 ' + coinW(1) + ' · 1 ₴ = 2 · 1 $ = 80 · 1 € = 90 · 1 ₸ = 0,16 · 1 Br = 25';
+const DA_RATES_TXT = '1 ₴ → 2 ' + coinW(2);
 function setBalance(v) { $('#coinVal').textContent = fmt(v); $$('[data-coin-w]').forEach(el => { el.textContent = coinW(v); }); const b = $('#walBal'); if (b) b.textContent = fmt(v); const sb = $('#shopBal'); if (sb) sb.textContent = fmt(v); }
 async function viewWallet(tab) {
   setNav('');
@@ -3466,12 +3466,11 @@ async function viewWallet(tab) {
         S.me?.username ? Promise.resolve(S.me) : api(`profiles?id=eq.${S.uid}&select=username`).then(r => r?.[0]).catch(() => null)]);
       if (!$('#walCode')) return;
       $('#walCode').textContent = prof?.username || '—';
-      if (info.url) $('#walGo').href = info.url.replace(/^https:\/\/www\.donationalerts\.com\/r\//, 'https://dalink.to/');
-      else { $('#walGo').classList.add('disabled'); $('#walGo').textContent = tl('Пополнение временно недоступно'); }
+      // пополнение через DonationAlerts убрано (14.12.2026): только Donatello
       if (info.dn_url) {
-        const dn = $('#walDn'); dn.href = info.dn_url; dn.hidden = false;
-        if (info.url) $('#walGo').textContent = tl('Ру карта');
-      }
+        const dn = $('#walDn'); dn.href = info.dn_url; dn.hidden = false; dn.textContent = tl('Открыть страницу доната');
+        $('#walGo').hidden = true;
+      } else { $('#walGo').removeAttribute('href'); $('#walGo').classList.add('disabled'); $('#walGo').textContent = tl('Пополнение временно недоступно'); }
       if (ownerReal()) {
         const a = $('#walAdmin'); a.hidden = false;
         a.innerHTML = `<span>${tl('Админ: DonationAlerts')} ${info.connected ? `<b class="ok">${tl('подключён')}</b>` : `<b class="bad">${tl('не подключён')}</b>`}${tl('. Переподключать, только если донаты перестали начисляться.')}</span><button class="btn" type="button" id="walDa">${info.connected ? tl('Переподключить') : tl('Подключить')}</button>`;
