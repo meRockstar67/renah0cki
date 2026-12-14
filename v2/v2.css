@@ -2204,3 +2204,27 @@ button.adv-cell:focus-visible { outline: 2px solid #3ddc84; outline-offset: 2px;
 .cbg-bg_stranger .chip:hover { background: rgba(10,24,38,.78); border-color: #8cc8ee; }
 .cbg-bg_stranger .role { box-shadow: 0 0 10px rgba(10,24,38,.7); }
 .cbg-bg_stranger .cfx, .cbg-bg_stranger .nm-paint { text-shadow: none !important; filter: drop-shadow(0 1px 1.5px rgba(10,24,38,.95)) drop-shadow(0 0 8px rgba(10,24,38,.85)) drop-shadow(0 0 18px rgba(10,24,38,.6)); }
+
+/* «Неизбежность» (kastrblya) */
+.cbg-bg_neizbezhnost { border-color: #b3121b; background: #1a0204 url('https://cdn.renah0cki.xyz/file/static/bg_neizbezhnost.jpg') center/cover no-repeat; }
+.cbg-bg_neizbezhnost::before { display: none; }
+.cbg-bg_neizbezhnost .prof-ava, .cbg-bg_neizbezhnost .shop-prev-bg img { filter: drop-shadow(0 4px 10px rgba(60,0,0,.6)); }
+.cbg-bg_neizbezhnost .cf-wrap { filter: drop-shadow(0 5px 10px rgba(40,0,4,.35)); }
+.cbg-bg_neizbezhnost .cf-wrap > .prof-ava, .cbg-bg_neizbezhnost .cf-wrap > .av { filter: none; }
+.cbg-bg_neizbezhnost h1, .cbg-bg_neizbezhnost b, .cbg-bg_neizbezhnost .prof-bio, .cbg-bg_neizbezhnost small, .cbg-bg_neizbezhnost span:not(.role):not(.cf-wrap) { text-shadow: 0 1px 2px rgba(40,0,4,.95), 0 0 10px rgba(40,0,4,.85), 0 0 22px rgba(40,0,4,.6); }
+.cbg-bg_neizbezhnost .prof-bio, .cbg-bg_neizbezhnost .shop-prev-bg span, .cbg-bg_neizbezhnost .prof-stats, .cbg-bg_neizbezhnost .prof-stats span, .cbg-bg_neizbezhnost .shop-prev-pack small { color: #fff; }
+.cbg-bg_neizbezhnost .prof-handle { color: #ff9a9a; text-shadow: 0 1px 2px rgba(40,0,4,.95), 0 0 10px rgba(40,0,4,.85); }
+.cbg-bg_neizbezhnost .chip, .cbg-bg_neizbezhnost .btn.icon-only { background: rgba(40,0,4,.6); border-color: rgba(230,40,50,.6); color: #fff; text-shadow: none; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.cbg-bg_neizbezhnost .chip:hover { background: rgba(40,0,4,.78); border-color: #ff4a55; }
+.cbg-bg_neizbezhnost .role { box-shadow: 0 0 10px rgba(40,0,4,.7); }
+.cbg-bg_neizbezhnost .cfx, .cbg-bg_neizbezhnost .nm-paint { text-shadow: none !important; filter: drop-shadow(0 1px 1.5px rgba(40,0,4,.95)) drop-shadow(0 0 8px rgba(40,0,4,.85)) drop-shadow(0 0 18px rgba(40,0,4,.6)); }
+.cf-frame_neizbezhnost { background: url("/v2/frame_neizbezhnost.png?v=1") center / 100% 100% no-repeat; border-radius: 0; animation: none; box-shadow: none !important; filter: drop-shadow(0 0 6px rgba(255,20,30,.45)); }
+.cf-wrap.cf-lg.cf-frame_neizbezhnost { padding: 20px; }
+.shop-prev-pack .cf-wrap.cf-lg.cf-frame_neizbezhnost { padding: 11px; }
+.shop-prev .cf-wrap.cf-lg.cf-frame_neizbezhnost { padding: 14px; }
+@media (max-width: 900px) { .cf-wrap.cf-lg.cf-frame_neizbezhnost { padding: 15px; } }
+.cf-wrap.cf-sm.cf-frame_neizbezhnost { padding: 6px; }
+.me-btn.cf-btn.cf-frame_neizbezhnost { padding: 6px; }
+.cf-wrap.cf-lg.cf-frame_neizbezhnost > .prof-ava, .cf-wrap.cf-lg.cf-frame_neizbezhnost > img { border-radius: 20% !important; }
+.cf-wrap.cf-sm.cf-frame_neizbezhnost > .av, .cf-wrap.cf-sm.cf-frame_neizbezhnost > img, .me-btn.cf-btn.cf-frame_neizbezhnost img { border-radius: 22% !important; }
+.shop-prev .shop-prev-pack .cf-frame_neizbezhnost > .prof-ava { width: 48px; height: 48px; }
