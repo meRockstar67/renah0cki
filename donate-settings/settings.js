@@ -598,8 +598,7 @@ function sampleOf(v) {
   const src = v?.src || 'coin';
   const amount = v ? (+v.amount || 0) : 100;
   if (isTwSrc(src)) return { src, amount: Math.max(1, amount), amountText: fmt(Math.max(1, amount)), name: 'Зритель', msg: src === 'tw_sub' ? 'Уже давно с тобой!' : '' };
-  const unit = src === 'da' ? 'RUB' : src === 'dn' ? 'UAH' : ruCoin(amount);
-  return { src, amount, amountText: `${fmt(amount)} ${unit}`, name: 'Зритель', msg: 'Топ стрим, удачи сегодня!' };
+  return { src, amount, amountText: fmt(amount), name: 'Зритель', msg: 'Топ стрим, удачи сегодня!' };   // как в алерте — только сумма
 }
 let prevTimers = [];
 function drawPreview(play = false) {
@@ -622,7 +621,13 @@ function drawPreview(play = false) {
   const https = x => /^https:\/\//i.test(x || '');
   const src = https(c._img) ? c._img : kind === 'da' ? (https(c.da_image_url) ? c.da_image_url : DA_SVG)
     : kind === 'dn' ? (https(c.dn_image_url) ? c.dn_image_url : DN_SVG) : kind === 'tw' ? TW_SVG : (https(c.image_url) ? c.image_url : DEFAULT_IMG);
-  if ($('#prevImg').src !== src) $('#prevImg').src = src;
+  const pim = $('#prevImg');
+  if (pim.src !== src) {   // пока новая картинка не загрузилась — старую не показываем
+    pim.style.visibility = 'hidden';
+    pim.onload = pim.onerror = () => { pim.style.visibility = ''; };
+    pim.src = src;
+    if (pim.complete) pim.style.visibility = '';
+  }
   $('#prevImg').dataset.ia = c.img_anim || 'bob';
   r.setProperty('--al-ix', (+c.img_x || 0) + 'px');
   r.setProperty('--al-iy', (+c.img_y || 0) + 'px');
@@ -894,7 +899,7 @@ document.addEventListener('click', e => {
   if (pl) { const v = vpItems()[+pl.dataset.vplay]; if (v) vpPlay(v); return; }
   const st = e.target.closest('[data-vset]');
   if (st) { const v = vpItems()[+st.dataset.vi]; if (v) vpSet(st.dataset.vset, v); return; }
-  const vid = e.target.closest('[data-vid]');
+  const vid = e.target.closest('button[data-vid]');   // кнопки «Поставить» голос; у плиток вариаций тоже data-vid
   if (vid) {
     const id = $('#vpId').value.trim();
     if (!/^[A-Za-z0-9]{8,40}$/.test(id)) return toast('Это не похоже на ID голоса ElevenLabs', true);

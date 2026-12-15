@@ -462,8 +462,31 @@
     // событие Twitch без своей вариации в этой группе не показываем (кроме теста — он идёт в основную группу)
     if (TW_TYPES.includes(d.type) && !d._var && !(d.test && GROUP === 1)) return;
     prefetchTts(d);
+    if (d._var && /^https:\/\//i.test(d._var.image_url || '')) preloadImg(d._var.image_url);   // картинку вариации грузим заранее
     queue.push(d);
     next();
+  }
+  // картинки грузим заранее и ждём загрузки перед показом — иначе сначала мелькает прошлая/стандартная картинка
+  const imgCache = new Map();
+  function preloadImg(u) {
+    if (!u || imgCache.has(u)) return imgCache.get(u);
+    const im = new Image();
+    const p = new Promise(r => { im.onload = im.onerror = () => r(); });
+    im.src = u; imgCache.set(u, p);
+    if (imgCache.size > 60) imgCache.delete(imgCache.keys().next().value);
+    return p;
+  }
+  function preloadAll() {
+    for (const u of [base.image_url, base.da_image_url, base.dn_image_url, ...(Array.isArray(base.variations) ? base.variations.map(v => v && v.image_url) : [])])
+      if (/^https:\/\//i.test(u || '')) preloadImg(u);
+  }
+  function imgReady(img, ms = 3000) {
+    if (img.complete && img.naturalWidth) return Promise.resolve();
+    return new Promise(r => {
+      const done = () => { clearTimeout(t); img.removeEventListener('load', done); img.removeEventListener('error', done); r(); };
+      const t = setTimeout(done, ms);
+      img.addEventListener('load', done); img.addEventListener('error', done);
+    });
   }
   async function next() {
     if (busy || !queue.length || paused) return;
@@ -474,6 +497,7 @@
     cfg = withVariation(d._var);
     if (TW_TYPES.includes(d.type) && !(d._var && d._var.head_tpl)) cfg = { ...cfg, head_tpl: '' };
     applyStyle(d.type === 'da' || d.type === 'dn' ? d.type : /^tw_/.test(d.type || '') ? 'tw' : 'coin');
+    if (cfg._img !== 'none') await imgReady(document.getElementById('img'));
     formatHead(d);
     const m = document.getElementById('m');
     m.hidden = !(cfg.show_message !== false && d.message);
@@ -525,6 +549,7 @@
     if (s?.config?.rates && typeof s.config.rates === 'object') rates = s.config.rates;
     if (!s?.config?.alert) return;
     base = { ...base, ...s.config.alert };
+    preloadAll();
     if (!curItem) { cfg = base; applyStyle(); }
   };
   fetch(API + '/auc/state').then(r => r.json()).then(takeCfg).catch(() => {});
