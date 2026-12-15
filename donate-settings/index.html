@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@600;700;800;900&family=Russo+One&family=Spectral:wght@600;700;800&family=Unbounded:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="/donate-settings/settings.css?v=20261210tv">
-<script src="/donate-settings/settings.js?v=20261210ty" defer></script>
+<script src="/donate-settings/settings.js?v=20261215uah" defer></script>
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -156,7 +156,7 @@
       <div class="sec-head">
         <div>
           <h2>Вариации алерта</h2>
-          <p class="muted tiny">Свой вид, картинка, звук и текст для доната по сумме — как в DonationAlerts. Сумма считается в рублях: 1 пузокоин = 1 ₽, гривны и доллары — по курсу аукциона. Если подходит несколько вариаций — берётся точное совпадение, потом с самым большим порогом. Не подошла ни одна — показывается «Вариация по умолчанию».</p>
+          <p class="muted tiny">Свой вид, картинка, звук и текст для доната по сумме — как в DonationAlerts. Сумма считается в гривнах: рубли, доллары и пузокоины переводятся по курсу аукциона (по умолчанию 1 ₴ = 2 пузокоина). Если подходит несколько вариаций — берётся точное совпадение, потом с самым большим порогом. Не подошла ни одна — показывается «Вариация по умолчанию».</p>
         </div>
         <button type="button" class="btn sm ghost" id="varAddGroup">+ Группа</button>
       </div>
@@ -202,8 +202,8 @@
                 <option value="eq">Сумма равна</option>
                 <option value="range">Сумма от … до …</option>
               </select>
-              <label class="in-unit"><input class="in" name="amount" type="number" min="0" step="any" inputmode="decimal"><b class="v-unit">₽</b></label>
-              <label class="in-unit" id="vAmt2"><input class="in" name="amount2" type="number" min="0" step="any" inputmode="decimal" placeholder="до"><b class="v-unit">₽</b></label>
+              <label class="in-unit"><input class="in" name="amount" type="number" min="0" step="any" inputmode="decimal"><b class="v-unit">₴</b></label>
+              <label class="in-unit" id="vAmt2"><input class="in" name="amount2" type="number" min="0" step="any" inputmode="decimal" placeholder="до"><b class="v-unit">₴</b></label>
             </div>
           </div>
           <div class="vrow"><span>Длительность оповещения</span>

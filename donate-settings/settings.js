@@ -362,7 +362,7 @@ let vEdit = null;   // id вариации в редакторе
 
 const condText = v => {
   if (v.src === 'tw_follow') return 'Twitch: фолловер';
-  const u = isTwSrc(v.src) ? TW_UNIT[v.src] : '₽', p = isTwSrc(v.src) ? SRC_LABEL[v.src] + ', ' : '';
+  const u = isTwSrc(v.src) ? TW_UNIT[v.src] : '₴', p = isTwSrc(v.src) ? SRC_LABEL[v.src] + ', ' : '';
   return p + (v.cond === 'eq' ? `= ${fmt(v.amount)} ${u}` : v.cond === 'range' ? `${fmt(v.amount)}–${fmt(v.amount2)} ${u}` : `от ${fmt(v.amount)} ${u}`);
 };
 function groupLink(g) { return `${location.origin}/auc/alert.html${g > 1 ? '?group=' + g : ''}`; }
@@ -422,7 +422,7 @@ function vSyncUi() {
   $('#vAmt2').hidden = f.cond.value !== 'range';
   // события Twitch: своё число вместо суммы, у фолловера условия нет
   const tw = isTwSrc(f.src.value), isDef = f.classList.contains('is-def');
-  f.querySelectorAll('.v-unit').forEach(b => { b.textContent = tw ? TW_UNIT[f.src.value] : '₽'; });
+  f.querySelectorAll('.v-unit').forEach(b => { b.textContent = tw ? TW_UNIT[f.src.value] : '₴'; });
   const what = tw ? TW_COND[f.src.value] : 'Сумма';
   f.cond.options[0].textContent = `${what} больше или равно`;
   f.cond.options[1].textContent = `${what} равно`;
@@ -651,7 +651,7 @@ function drawPreview(play = false) {
   }
   $('#prevM').hidden = c.show_message === false || (kind === 'tw' && !d.msg);
   $('#prevM').textContent = d.msg;
-  const when = v && isTwSrc(v.src) ? condText(v) : v ? (v.cond === 'eq' ? `ровно ${fmt(v.amount)} ₽` : v.cond === 'range' ? `от ${fmt(v.amount)} до ${fmt(v.amount2 || v.amount)} ₽` : `от ${fmt(v.amount)} ₽`) : 'не подошла ни одна вариация';
+  const when = v && isTwSrc(v.src) ? condText(v) : v ? (v.cond === 'eq' ? `ровно ${fmt(v.amount)} ₴` : v.cond === 'range' ? `от ${fmt(v.amount)} до ${fmt(v.amount2 || v.amount)} ₴` : `от ${fmt(v.amount)} ₴`) : 'не подошла ни одна вариация';
   $('#prevNote').textContent = kind === 'tw' ? `Так будет выглядеть событие «${condText(v)}». Длительность ${c.duration || 8} с.`
     : `Так будет выглядеть донат ${when}${v && v.src && v.src !== 'all' ? ' · ' + SRC_LABEL[v.src] : ''}. Длительность ${c.duration || 8} с.`;
   if (!play) return;

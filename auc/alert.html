@@ -149,12 +149,13 @@
 
   /* ---------- вариации: свой вид/звук/картинка для доната по условию суммы ----------
      base.variations = [{ id, name, group, on, src: all|coin|da|dn, cond: gte|eq|range, amount, amount2, ... }]
-     Сумма сравнивается в рублях: пузокоин = 1 ₽, остальные валюты — по курсу аукциона. */
-  function rubOf(d) {
-    const amt = +d.amount || 0, u = String(d.unit || (d.type === 'da' ? 'RUB' : d.type === 'dn' ? 'UAH' : 'coin')).toUpperCase();
-    if (u === 'COIN' || u === 'RUB' || u === 'RUR') return amt;
-    const r = rates || {};
-    return r[u] > 0 && r.RUB > 0 ? amt * r[u] / r.RUB : amt;
+     Сумма сравнивается в гривнах: остальные валюты и пузокоины — по курсу аукциона (по умолчанию 1 ₴ = 2 ₽ = 2 пузокоина). */
+  function rubOf(d) {   // имя старое — считает в гривнах
+    const amt = +d.amount || 0, u0 = String(d.unit || (d.type === 'da' ? 'RUB' : d.type === 'dn' ? 'UAH' : 'coin')).toUpperCase();
+    if (u0 === 'UAH' || u0 === '₴') return amt;
+    const r = { RUB: 1, UAH: 2, ...(rates || {}) };
+    const u = u0 === 'COIN' || u0 === 'RUR' || u0 === '₽' ? 'RUB' : u0;   // пузокоин = 1 ₽
+    return r[u] > 0 && r.UAH > 0 ? amt * r[u] / r.UAH : amt;
   }
   function pickVariation(d) {
     const list = Array.isArray(base.variations) ? base.variations : [];
