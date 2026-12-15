@@ -416,7 +416,7 @@
     }
     const tpl = typeof cfg.head_tpl === 'string' ? cfg.head_tpl.trim() : '';
     if (tpl && !/^tw_/.test(d.type || '')) {
-      const amt = `${fmt(d.amount)} ${d.unit || (d.type === 'da' ? 'RUB' : d.type === 'dn' ? 'UAH' : 'coin')}`;
+      const amt = fmt(d.amount);   // только сумма, без валюты
       for (const part of tpl.split(/(\{username\}|\{amount\}|\{message\})/)) {
         if (part === '{username}') h.append(document.createTextNode(name));
         else if (part === '{amount}') { const x = document.createElement('b'); x.textContent = amt; h.append(x); }
@@ -443,11 +443,11 @@
       h.append(b);
     } else if (d.type === 'da' || d.type === 'dn') {
       h.append(document.createTextNode(name + ' — '));
-      b.textContent = `${fmt(d.amount)} ${d.unit || (d.type === 'dn' ? 'UAH' : 'RUB')}`;
+      b.textContent = fmt(d.amount);
       h.append(b);
     } else {
       h.append(document.createTextNode(name + ' — '));
-      b.textContent = `${fmt(d.amount)} ${d.unit || 'coin'}`;
+      b.textContent = fmt(d.amount);
       h.append(b);
     }
   }
