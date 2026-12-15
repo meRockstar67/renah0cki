@@ -731,6 +731,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 [data-theme="pointauc"] .pa-pill.on .pa-dot { border-color: #2ecc71; background: rgba(46, 204, 113, .22); }
 [data-theme="pointauc"] .pa-pill.on .pa-dot::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; background: #2ecc71; }
 [data-theme="pointauc"] .pa-pcur { font-size: 14px; font-weight: 700; opacity: .85; }
+.pa-pcur .pa-coin { width: 15px; height: 15px; display: block; }
 [data-theme="pointauc"] .pa-plogo { margin-left: auto; width: 22px; height: 22px; object-fit: contain; flex: none; }
 [data-theme="pointauc"] .pa-plogo.wide { width: 28px; height: 18px; }
 [data-theme="pointauc"] .pa-int-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
