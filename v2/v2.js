@@ -1611,7 +1611,9 @@ async function viewProfile(key) {
   await loadAllMyLikes();
   let subscribed = !!followRows[0], subs = subCount;
   const eq = eqOf(p), bgCls = eq?.banner && /^bg_[a-z0-9_]+$/i.test(eq.banner) ? ` cbg cbg-${esc(eq.banner)}` : '';
-  const roles = visibleUserRoles(p, eq);
+  // только владелец: «я нормис» — роли в своём профиле не показываются (видно только на этом устройстве, права остаются)
+  const asNormie = own && isOwner && localStorage.getItem('rn_as_normie') === '1';
+  const roles = asNormie ? [] : visibleUserRoles(p, eq);
   const socialLabel = u => { try { return /^(?:.+\.)?(?:t\.me|telegram\.(?:me|dog|org))$/i.test(new URL(u).hostname) ? tl('Телеграм') : tl('Соцсеть'); } catch { return tl('Соцсеть'); } };
   const coinDonateLink = p.username && coinTarget?.coin_donate_enabled === true ? `${location.origin}/donate/${encodeURIComponent(p.username)}` : null;
   const links = [p.stream_twitch_url && ['Twitch', p.stream_twitch_url], p.stream_social_url && [socialLabel(p.stream_social_url), p.stream_social_url], p.stream_donate_url && [tl('Донат'), p.stream_donate_url], coinDonateLink && [tl('Донат пузокоинами'), coinDonateLink]].filter(x => x && /^https?:\/\//.test(x[1]));
@@ -1624,10 +1626,11 @@ async function viewProfile(key) {
         <h1>${cosName(p)}</h1>
         ${p.username && p.display_name ? `<div class="prof-handle">@${esc(p.username)}</div>` : ''}
         ${p.bio ? `<p class="prof-bio">${esc(p.bio)}</p>` : ''}
-        ${own && !rolesOf(p).length && !(eq?.owned_roles || []).length ? `<a class="prof-expiry" href="/shop">⏳ ${tl('Твои посты удаляются через 14 дней после публикации. Чтобы они не удалялись — купи роль в магазине или получи Respect+.')}</a>` : ''}
+        ${own && (asNormie || (!rolesOf(p).length && !(eq?.owned_roles || []).length)) ? `<a class="prof-expiry" href="/shop">⏳ ${tl('Твои посты удаляются через 14 дней после публикации. Чтобы они не удалялись — купи роль в магазине или получи Respect+.')}</a>` : ''}
         <div class="prof-stats"><span><b>${fmt(works.length)}</b> ${tl('публикаций')}</span><span><b id="subsN">${fmt(subs)}</b> ${tl('подписчиков')}</span>${adminBal != null ? `<span class="prof-coin" title="${tl('Баланс пользователя (видно только вам)')}"><img src="${COIN}" alt=""><b id="profCoinVal" data-uid="${esc(p.id)}">${fmt(adminBal)}</b> ${coinW(adminBal)}</span>` : ''}</div>
       </div>
       <div class="prof-acts">
+        ${own && isOwner ? `<button class="btn${asNormie ? ' accent' : ''}" type="button" id="profNormie" title="${tl('Видно только тебе на этом устройстве')}">${asNormie ? tl('Я нормис ✓') : tl('Стать нормисом')}</button>` : ''}
         ${own ? `<button class="btn" type="button" id="profEdit">${tl('Редактировать')}</button>`
           : S.uid ? `<button class="btn${subscribed ? '' : ' accent'}" id="subBtn">${subscribed ? tl('✓ Вы подписаны') : tl('Подписаться')}</button><button class="btn icon-only" id="profSend" title="${tl('Перевести пузокоины')}"><img src="${COIN}" alt="" style="width:20px;height:20px"></button><button class="btn icon-only" data-report="user" data-rid="${esc(p.id)}" title="${tl('Пожаловаться на пользователя')}" aria-label="${tl('Пожаловаться')}"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></button>${canRoles() ? `<button class="btn" type="button" data-uroles="${esc(p.id)}" title="${tl('Выдать или снять роли')}">${tl('Роли')}</button>` : ''}<button class="btn${S.blocked.has(p.id) ? ' accent' : ''}" id="profBlock" title="${S.blocked.has(p.id) ? tl('Разблокировать') : tl('Заблокировать для себя')}">${S.blocked.has(p.id) ? tl('Разблокировать') : tl('Заблокировать')}</button>` : ''}
         <button class="btn icon-only" id="profCopy" title="${tl('Скопировать ссылку')}">${I.link}</button>
@@ -1646,6 +1649,7 @@ async function viewProfile(key) {
   wireLazy(page); animateCards(page);
   $('#profCopy').onclick = async () => { try { await navigator.clipboard.writeText(`${location.origin}/@${encodeURIComponent(p.username || p.id)}`); toast(tl('Ссылка скопирована')); } catch { toast(tl('Не удалось скопировать'), true); } };
   if (p.id && !S.profiles.has(p.id)) S.profiles.set(p.id, p);
+  const pn = $('#profNormie'); if (pn) pn.onclick = () => { if (asNormie) localStorage.removeItem('rn_as_normie'); else localStorage.setItem('rn_as_normie', '1'); route(); };
   const pe = $('#profEdit'); if (pe) pe.onclick = () => { if (!S.me) S.me = p; editProfile(); };
   const ps = $('#profSend'); if (ps) ps.onclick = () => coinSendDialog(p);
   const pbl = $('#profBlock'); if (pbl) pbl.onclick = () => toggleBlock(p);
