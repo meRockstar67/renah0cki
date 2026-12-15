@@ -1626,7 +1626,6 @@ async function viewProfile(key) {
         <h1>${cosName(p)}</h1>
         ${p.username && p.display_name ? `<div class="prof-handle">@${esc(p.username)}</div>` : ''}
         ${p.bio ? `<p class="prof-bio">${esc(p.bio)}</p>` : ''}
-        ${own && (asNormie || (!rolesOf(p).length && !(eq?.owned_roles || []).length)) ? `<a class="prof-expiry" href="/shop">⏳ ${tl('Твои посты удаляются через 14 дней после публикации. Чтобы они не удалялись — купи роль в магазине или получи Respect+.')}</a>` : ''}
         <div class="prof-stats"><span><b>${fmt(works.length)}</b> ${tl('публикаций')}</span><span><b id="subsN">${fmt(subs)}</b> ${tl('подписчиков')}</span>${adminBal != null ? `<span class="prof-coin" title="${tl('Баланс пользователя (видно только вам)')}"><img src="${COIN}" alt=""><b id="profCoinVal" data-uid="${esc(p.id)}">${fmt(adminBal)}</b> ${coinW(adminBal)}</span>` : ''}</div>
       </div>
       <div class="prof-acts">
@@ -1636,6 +1635,7 @@ async function viewProfile(key) {
         <button class="btn icon-only" id="profCopy" title="${tl('Скопировать ссылку')}">${I.link}</button>
       </div>
     </section>
+    ${own && (asNormie || (!rolesOf(p).length && !(eq?.owned_roles || []).length)) ? `<a class="prof-expiry" href="/shop">⏳ ${tl('Твои посты удаляются через 14 дней после публикации. Чтобы они не удалялись — купи роль в магазине или получи Respect+.')}</a>` : ''}
     <div class="tabs prof-tabs"><button class="tab on" data-ptab="works">${tl('Работы')}</button>${own && (isOwner || isMod()) ? `<button class="tab" data-ptab="files">${tl('Файлы по ссылке')}</button>` : ''}</div>
     <div id="profBody">${works.length ? `<div class="grid">${works.map(cardHtml).join('')}</div>` : `<div class="empty">${own ? tl('У вас пока нет опубликованных работ.') : tl('Пока нет опубликованных работ.')}</div>`}</div>
   </div>`;
