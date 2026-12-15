@@ -248,6 +248,8 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .prof-handle { color: var(--muted); font-size: 14px; }
 .prof-bio { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #c9d6ea; }
 .prof-roles { display: flex; flex-wrap: wrap; gap: 6px; }
+.prof-expiry { display: block; margin: 10px 0 0; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,190,80,.35); background: rgba(255,190,80,.1); color: #ffd79a; font-size: 13.5px; line-height: 1.4; text-decoration: none; }
+.prof-expiry:hover { background: rgba(255,190,80,.16); }
 .role { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; background: var(--panel-3); color: var(--accent); }
 .role-gl_moder, .role-admin { background: #3a1730; color: #ff8fc6; }
 .role-moderator { background: #173a26; color: #7be0a1; }
