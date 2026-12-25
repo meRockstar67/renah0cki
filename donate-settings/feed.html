@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/donate-settings/feed.css?v=20261214tp">
-<script src="/donate-settings/feed.js?v=20261225dp" defer></script>
+<script src="/donate-settings/feed.js?v=20261225min" defer></script>
 </head>
 <body>
 <header class="bar">
@@ -124,8 +124,11 @@
           <label class="fld"><span>Пузокоины</span><input class="in" type="number" name="min_coin" min="0" inputmode="numeric"></label>
           <label class="fld"><span>DA</span><input class="in" type="number" name="min_da" min="0" inputmode="numeric"></label>
           <label class="fld"><span>Donatello</span><input class="in" type="number" name="min_dn" min="0" inputmode="numeric"></label>
+          <label class="fld"><span>Донат от, ₴ (гривны)</span><input class="in" type="number" name="min_uah" min="0" inputmode="numeric"></label>
+          <label class="fld"><span>Донат от, ₽ (рубли)</span><input class="in" type="number" name="min_rub" min="0" inputmode="numeric"></label>
           <label class="fld"><span>Баллы</span><input class="in" type="number" name="min_points" min="0" inputmode="numeric"></label>
         </div>
+        <p class="muted tiny">«Донат от ₴/₽» — донат (DA, Donatello, DonatePay) меньше этой суммы в своей валюте не попадёт в ленту и не проиграется. Другие валюты считаются в гривнах по курсу. 0 — без порога.</p>
       </div>
 
       <div class="grp">

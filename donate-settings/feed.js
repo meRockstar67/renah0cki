@@ -213,6 +213,8 @@ function fillCfgForm() {
   f.min_coin.value = c.min_coin ?? 1;
   f.min_da.value = c.min_da ?? 1;
   f.min_dn.value = c.min_dn ?? 1;
+  f.min_uah.value = c.min_uah ?? 0;
+  f.min_rub.value = c.min_rub ?? 0;
   f.min_points.value = c.min_points ?? 0;
   f.mode.value = c.mode || 'list';
   f.theme.value = c.theme || 'glass';
@@ -456,6 +458,8 @@ $('#cfgForm').addEventListener('submit', async e => {
         min_coin: Number(f.min_coin.value) || 0,
         min_da: Number(f.min_da.value) || 0,
         min_dn: Number(f.min_dn.value) || 0,
+        min_uah: Number(f.min_uah.value) || 0,
+        min_rub: Number(f.min_rub.value) || 0,
         min_points: Number(f.min_points.value) || 0,
         mode: f.mode.value, theme: f.theme.value, limit: Number(f.limit.value) || 6,
         font: f.font.value, accent: f.accent.value, text_color: f.text_color.value, bg_color: f.bg_color.value,
