@@ -114,7 +114,8 @@ function renderStatus() {
 
 function renderConnList() {
   const box = $('#connList'); if (!box || !S.ints) return;
-  const tw = S.ints.twitch || {}, da = S.ints.da || {}, dn = S.ints.donatello || {};
+  const tw = S.ints.twitch || {}, da = S.ints.da || {}, dn = S.ints.donatello || {}, dp = S.ints.donatepay || {};
+  const dpOk = dp.state === 'ok', dpBad = dp.state === 'error';
   const dnOk = dn.state === 'ok', dnBad = dn.state === 'error';
   const twOk = tw.state === 'ok';
   const twNeedScope = twOk && tw.subs && (!tw.subs.follow || !tw.subs.sub);
@@ -132,6 +133,10 @@ function renderConnList() {
     <div class="conn-row ${dnOk ? 'ok' : dnBad ? 'warn' : ''}" title="${esc(dn.text || '')}">
       <b><i></i>Donatello${dnBad ? ' · ошибка' : ''}</b>
       <button type="button" class="btn xs ${dnOk ? 'ghost' : 'pri'}" data-dn-connect>${dn.connected ? 'Сменить' : 'Подключить'}</button>
+    </div>
+    <div class="conn-row ${dpOk ? 'ok' : dpBad ? 'warn' : ''}" title="${esc(dp.text || '')}">
+      <b><i></i>DonatePay${dpBad ? ' · ошибка' : ''}</b>
+      <button type="button" class="btn xs ${dpOk ? 'ghost' : 'pri'}" data-dp-connect>${dp.connected ? 'Сменить' : 'Подключить'}</button>
     </div>`;
 }
 
@@ -355,6 +360,17 @@ document.addEventListener('click', async e => {
       const r = await post('/auc/feed/admin', { a: 'token', service: 'donatello', token: link.trim() });
       if (r.integrations) { S.ints = r.integrations; renderConnList(); }
       toast('Donatello подключён');
+    } catch (err) { toast(err.message, true); }
+    return;
+  }
+  const dpc = e.target.closest('[data-dp-connect]');
+  if (dpc) {
+    const key = prompt('API-ключ DonatePay (donatepay.eu или donatepay.ru → API → «Your API key»).\nКлюч хранится только на сервере.');
+    if (!key) return;
+    try {
+      const r = await post('/auc/feed/admin', { a: 'token', service: 'donatepay', token: key.trim() });
+      if (r.integrations) { S.ints = r.integrations; renderConnList(); }
+      toast('DonatePay подключается…');
     } catch (err) { toast(err.message, true); }
     return;
   }
