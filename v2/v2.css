@@ -2237,7 +2237,8 @@ button.adv-cell:focus-visible { outline: 2px solid #3ddc84; outline-offset: 2px;
 @media (max-width: 900px) { .cf-wrap.cf-lg.cf-frame_angel { margin: 22px 40px; padding: 4px; } }
 .cf-wrap.cf-sm.cf-frame_angel { margin: 0 16px; padding: 2px; }
 .me-btn.cf-btn.cf-frame_angel { margin: 0 18px; padding: 2px; }
-.shop-prev .cf-wrap.cf-lg.cf-frame_angel { margin: 24px 48px; }
+.shop-prev .cf-wrap.cf-lg.cf-frame_angel { margin: 30px 48px 18px; }
+.shop-card:has(.cf-frame_angel):hover { transform: none; }
 .shop-prev-pack .cf-wrap.cf-lg.cf-frame_angel { margin: 12px 28px; padding: 3px; }
 .cf-wrap.cf-lg.cf-frame_angel > .prof-ava, .cf-wrap.cf-lg.cf-frame_angel > img { border-radius: 20% !important; }
 .cf-wrap.cf-sm.cf-frame_angel > .av, .cf-wrap.cf-sm.cf-frame_angel > img, .me-btn.cf-btn.cf-frame_angel img { border-radius: 22% !important; }
