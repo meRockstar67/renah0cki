@@ -2230,3 +2230,14 @@ button.adv-cell:focus-visible { outline: 2px solid #3ddc84; outline-offset: 2px;
 .cf-wrap.cf-lg.cf-frame_neizbezhnost > .prof-ava, .cf-wrap.cf-lg.cf-frame_neizbezhnost > img { border-radius: 20% !important; }
 .cf-wrap.cf-sm.cf-frame_neizbezhnost > .av, .cf-wrap.cf-sm.cf-frame_neizbezhnost > img, .me-btn.cf-btn.cf-frame_neizbezhnost img { border-radius: 22% !important; }
 .shop-prev .shop-prev-pack .cf-frame_neizbezhnost > .prof-ava { width: 48px; height: 48px; }
+
+.cf-wrap.cf-frame_angel, .me-btn.cf-btn.cf-frame_angel { position: relative; isolation: isolate; overflow: visible; padding: 5px; border-radius: 27%; }
+.cf-frame_angel::after { content: ''; position: absolute; left: -68.18%; top: -50%; width: 236.36%; height: 200%; background: url(/v2/frame_angel.svg?v=1) center / 100% 100% no-repeat; pointer-events: none; z-index: 2; }
+.cf-wrap.cf-lg.cf-frame_angel { margin: 30px 56px; }
+@media (max-width: 900px) { .cf-wrap.cf-lg.cf-frame_angel { margin: 22px 40px; padding: 4px; } }
+.cf-wrap.cf-sm.cf-frame_angel { margin: 0 16px; padding: 2px; }
+.me-btn.cf-btn.cf-frame_angel { margin: 0 18px; padding: 2px; }
+.shop-prev .cf-wrap.cf-lg.cf-frame_angel { margin: 24px 48px; }
+.shop-prev-pack .cf-wrap.cf-lg.cf-frame_angel { margin: 12px 28px; padding: 3px; }
+.cf-wrap.cf-lg.cf-frame_angel > .prof-ava, .cf-wrap.cf-lg.cf-frame_angel > img { border-radius: 20% !important; }
+.cf-wrap.cf-sm.cf-frame_angel > .av, .cf-wrap.cf-sm.cf-frame_angel > img, .me-btn.cf-btn.cf-frame_angel img { border-radius: 22% !important; }
