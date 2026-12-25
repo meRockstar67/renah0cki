@@ -362,7 +362,7 @@ let vEdit = null;   // id вариации в редакторе
 
 const condText = v => {
   if (v.src === 'tw_follow') return 'Twitch: фолловер';
-  const u = isTwSrc(v.src) ? TW_UNIT[v.src] : '₴', p = isTwSrc(v.src) ? SRC_LABEL[v.src] + ', ' : '';
+  const u = isTwSrc(v.src) ? TW_UNIT[v.src] : v.cur === 'RUB' ? '₽' : '₴', p = isTwSrc(v.src) ? SRC_LABEL[v.src] + ', ' : '';
   return p + (v.cond === 'eq' ? `= ${fmt(v.amount)} ${u}` : v.cond === 'range' ? `${fmt(v.amount)}–${fmt(v.amount2)} ${u}` : `от ${fmt(v.amount)} ${u}`);
 };
 function groupLink(g) { return `${location.origin}/auc/alert.html${g > 1 ? '?group=' + g : ''}`; }
@@ -422,7 +422,8 @@ function vSyncUi() {
   $('#vAmt2').hidden = f.cond.value !== 'range';
   // события Twitch: своё число вместо суммы, у фолловера условия нет
   const tw = isTwSrc(f.src.value), isDef = f.classList.contains('is-def');
-  f.querySelectorAll('.v-unit').forEach(b => { b.textContent = tw ? TW_UNIT[f.src.value] : '₴'; });
+  f.querySelectorAll('.v-unit').forEach(b => { b.textContent = tw ? TW_UNIT[f.src.value] : f.cur.value === 'RUB' ? '₽' : '₴'; });
+  f.cur.hidden = tw;
   const what = tw ? TW_COND[f.src.value] : 'Сумма';
   f.cond.options[0].textContent = `${what} больше или равно`;
   f.cond.options[1].textContent = `${what} равно`;
@@ -477,6 +478,7 @@ function openVar(id, group, quiet = false, twSrc = '') {
   $('#vSrcTw').hidden = !TW_DEV_IDS.includes(S.uid) && !isTwSrc(v.src);
   f.src.value = v.src || 'all';
   f.cond.value = v.cond || 'gte';
+  f.cur.value = v.cur === 'RUB' ? 'RUB' : 'UAH';
   f.amount.value = v.amount ?? 0;
   f.amount2.value = v.amount2 ?? '';
   for (const [k, d] of Object.entries(VAR_NUM)) f[k].value = v[k] ?? d;
@@ -525,6 +527,7 @@ function readVar() {
     on: f.on.checked,
     src: f.src.value,
     cond: f.cond.value,
+    cur: f.cur.value === 'RUB' ? 'RUB' : 'UAH',
     amount: f.src.value === 'tw_follow' ? 0 : num(f.amount.value, 0, 1e9),
     duration: num(f.duration.value, 0, 300),
     text_delay: num(f.text_delay.value, 0, 60),
@@ -656,7 +659,8 @@ function drawPreview(play = false) {
   }
   $('#prevM').hidden = c.show_message === false || (kind === 'tw' && !d.msg);
   $('#prevM').textContent = d.msg;
-  const when = v && isTwSrc(v.src) ? condText(v) : v ? (v.cond === 'eq' ? `ровно ${fmt(v.amount)} ₴` : v.cond === 'range' ? `от ${fmt(v.amount)} до ${fmt(v.amount2 || v.amount)} ₴` : `от ${fmt(v.amount)} ₴`) : 'не подошла ни одна вариация';
+  const cu = v && v.cur === 'RUB' ? '₽' : '₴';
+  const when = v && isTwSrc(v.src) ? condText(v) : v ? (v.cond === 'eq' ? `ровно ${fmt(v.amount)} ${cu}` : v.cond === 'range' ? `от ${fmt(v.amount)} до ${fmt(v.amount2 || v.amount)} ${cu}` : `от ${fmt(v.amount)} ${cu}`) : 'не подошла ни одна вариация';
   $('#prevNote').textContent = kind === 'tw' ? `Так будет выглядеть событие «${condText(v)}». Длительность ${c.duration || 8} с.`
     : `Так будет выглядеть донат ${when}${v && v.src && v.src !== 'all' ? ' · ' + SRC_LABEL[v.src] : ''}. Длительность ${c.duration || 8} с.`;
   if (!play) return;

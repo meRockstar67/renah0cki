@@ -157,17 +157,24 @@
     const u = u0 === 'COIN' || u0 === 'RUR' || u0 === '₽' ? 'RUB' : u0;   // пузокоин = 1 ₽
     return r[u] > 0 && r.UAH > 0 ? amt * r[u] / r.UAH : amt;
   }
+  function inCur(d, cur) {   // сумма доната в валюте условия вариации (₴ по умолчанию или ₽)
+    const uah = rubOf(d);
+    if (cur !== 'RUB') return uah;
+    const r = { RUB: 1, UAH: 2, ...(rates || {}) };
+    return r.RUB > 0 && r.UAH > 0 ? uah * r.UAH / r.RUB : uah;
+  }
+  const uahOfCond = v => (v.cur === 'RUB' ? (+v.amount || 0) * (({ RUB: 1, UAH: 2, ...(rates || {}) }).RUB || 1) / (({ RUB: 1, UAH: 2, ...(rates || {}) }).UAH || 2) : (+v.amount || 0));
   function pickVariation(d) {
     const list = Array.isArray(base.variations) ? base.variations : [];
     const isTw = TW_TYPES.includes(d.type);
-    const rub = isTw ? (+d.amount || 0) : rubOf(d), t = isTw ? d.type : d.type === 'da' || d.type === 'dn' ? d.type : 'coin';
+    const cmp = v => isTw ? (+d.amount || 0) : inCur(d, v.cur), t = isTw ? d.type : d.type === 'da' || d.type === 'dn' ? d.type : 'coin';
     const ok = list.filter(v => v && v.on !== false && (+v.group || 1) === GROUP && (isTw ? v.src === t : (!v.src || v.src === 'all' || v.src === t)) && (
-      v.cond === 'eq' ? Math.abs(rub - (+v.amount || 0)) < 0.005
-      : v.cond === 'range' ? rub >= (+v.amount || 0) && rub <= (+v.amount2 || Infinity)
-      : rub >= (+v.amount || 0)));
+      v.cond === 'eq' ? Math.abs(cmp(v) - (+v.amount || 0)) < 0.005
+      : v.cond === 'range' ? cmp(v) >= (+v.amount || 0) && cmp(v) <= (+v.amount2 || Infinity)
+      : cmp(v) >= (+v.amount || 0)));
     if (!ok.length) return null;
     // точное совпадение важнее; дальше — у кого порог выше; одинаковые — случайно
-    const score = v => (v.cond === 'eq' ? 1e12 : 0) + (+v.amount || 0);
+    const score = v => (v.cond === 'eq' ? 1e12 : 0) + (isTw ? (+v.amount || 0) : uahOfCond(v));
     const best = Math.max(...ok.map(score));
     const top = ok.filter(v => score(v) === best);
     return top[Math.floor(Math.random() * top.length)];
