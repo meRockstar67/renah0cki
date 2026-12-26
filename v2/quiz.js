@@ -82,7 +82,69 @@ const QUESTIONS = [
 const TIMING = {
   showAfter: 700,   // через сколько после захода появляется опрос
   afterPick: 450,   // пауза после выбора ответа
+  blackout: 3200,   // экран чернеет
+  nameShow: 1700,   // надпись «твой стиль»
+  lightUp: 1500,    // сайт проявляется в новом стиле
 };
+
+/* ---------- 2. СТИЛИ ----------
+   vars — переменные сайта из v2.css (--bg, --panel, --accent…),
+   top — фон шапки, font — шрифт, deco/decoSize — узор поверх фона,
+   score — очки, копятся во время опроса. */
+const STYLES = [
+  {
+    id: 'winter', name: 'зимний бело-синий', score: 0,
+    font: "'Nunito', system-ui, sans-serif",
+    top: 'rgba(234, 243, 251, .88)',
+    deco: 'radial-gradient(circle at 20% 30%, rgba(255,255,255,.9) 0 2px, transparent 3px), radial-gradient(circle at 70% 60%, rgba(255,255,255,.9) 0 1.5px, transparent 2.5px)',
+    decoSize: '140px 140px',
+    vars: {
+      '--bg': '#eaf3fb', '--panel': '#ffffff', '--panel-2': '#dcebf7', '--panel-3': '#cfe2f3', '--border': '#c8dcee',
+      '--text': '#10263d', '--muted': '#5b7590', '--accent': '#2d7ff9', '--accent-2': '#5aa8ff', '--on-accent': '#ffffff',
+    },
+  },
+  {
+    id: 'night', name: 'ночной тёмный', score: 0,
+    font: "'Manrope', system-ui, sans-serif",
+    top: 'rgba(7, 8, 13, .88)',
+    deco: 'none',   // без неподвижных точек-звёзд
+    decoSize: '220px 220px',
+    vars: {
+      '--bg': '#07080d', '--panel': '#11131c', '--panel-2': '#1b1e2b', '--panel-3': '#242838', '--border': '#232736',
+      '--text': '#e6e8ef', '--muted': '#878da3', '--accent': '#f0b35a', '--accent-2': '#d98f2b', '--on-accent': '#17120a',
+    },
+  },
+  {
+    id: 'pixel', name: 'ламповый пиксельный', score: 0,
+    font: "'JetBrains Mono', ui-monospace, monospace",   // текст (плотный моноширинный); заголовки — Press Start 2P (quiz.css, секция 6)
+    top: '#1a1c2c',
+    deco: 'repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 1px, transparent 1px 3px)',
+    decoSize: 'auto',
+    vars: {
+      '--bg': '#1a1c2c', '--panel': '#262b44', '--panel-2': '#333c57', '--panel-3': '#3e4a6b', '--border': '#0d0e17',
+      '--text': '#f4f4f4', '--muted': '#94b0c2', '--accent': '#ffcd75', '--accent-2': '#38b764', '--on-accent': '#1a1c2c',
+      '--radius': '0px',
+    },
+  },
+  {
+    id: 'cartoon', name: 'мультяшный яркий', score: 0,
+    font: "'Fredoka', system-ui, sans-serif",
+    top: 'rgba(255, 244, 214, .92)',
+    deco: 'radial-gradient(circle, rgba(255,79,139,.14) 0 3px, transparent 3.5px)',
+    decoSize: '26px 26px',
+    vars: {
+      '--bg': '#fff4d6', '--panel': '#ffffff', '--panel-2': '#ffe9b0', '--panel-3': '#ffe39a', '--border': '#1b1b1b',
+      '--text': '#1b1b1b', '--muted': '#5a5246', '--accent': '#ff4f8b', '--accent-2': '#ff9f1c', '--on-accent': '#ffffff',
+      '--radius': '22px',
+    },
+  },
+];
+
+/* очки стилей за каждый ответ: SCORES[id вопроса][номер ответа] = { стиль: очки } (на сайт тексты не завязаны) */
+const SCORES = {"site":[null,null],"ren":[null,null],"jokes":[null,null],"freq":[{"night":1},{"winter":1},{"cartoon":1},{"pixel":1}],"renahoki":[{"cartoon":1},{"winter":1},{"pixel":1},{"night":1}],"season":[{"winter":1},{"cartoon":1},{"pixel":1},{"night":1}],"daytime":[{"winter":1},{"cartoon":1},{"pixel":1},{"night":1}],"theme":[{"night":2,"pixel":1},{"pixel":2,"night":1},{"winter":2,"cartoon":1},{"cartoon":2,"winter":1}],"colors":[{"winter":2},{"night":2},{"pixel":2},{"cartoon":2}],"font":[{"winter":1,"cartoon":1},{"night":2},{"pixel":2},{"cartoon":2}],"mood":[{"winter":2},{"night":2},{"pixel":1,"cartoon":1},{"cartoon":2}],"device":[{"night":2,"pixel":1},{"winter":1,"cartoon":1},{"pixel":2},{"cartoon":1}],"vibe":[{"winter":2},{"night":2},{"pixel":2},{"cartoon":2}],"media":[{"winter":1},{"night":2},{"pixel":1},{"cartoon":1}]};
+const OWNER = '23c6cb47-27b0-45ac-8fd9-c43b84d57aba';
+const LS_STYLE = 'rq_style';    // id стиля-победителя
+const byId = id => STYLES.find(s => s.id === id);
 
 /* ---------- 3. СЛУЖЕБНОЕ ---------- */
 const K = matchMedia('(prefers-reduced-motion: reduce)').matches ? .35 : 1;
@@ -95,8 +157,44 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 function loadFonts() {
   if (document.getElementById('rqFonts')) return;
   const l = el('link'); l.id = 'rqFonts'; l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500;1,700&display=swap';
+  l.href = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Manrope:wght@400;600;700;800&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&family=Press+Start+2P&family=Jersey+10&family=Playfair+Display:ital,wght@1,500;1,700&display=swap';
   document.head.append(l);
+}
+
+/* ---------- 5. ПРИМЕНИТЬ СТИЛЬ КО ВСЕМУ САЙТУ ---------- */
+let applied = [];
+function applyStyle(id) {
+  const root = document.documentElement;
+  applied.forEach(k => root.style.removeProperty(k));
+  applied = [];
+  root.classList.remove('rq-themed', 'rq-light', ...STYLES.map(s => 'rq-' + s.id));
+  const st = byId(id);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (!st) { if (meta) meta.content = '#0b1220'; return; }
+  loadFonts();
+  const vars = { ...st.vars, '--rq-font': st.font, '--rq-top': st.top, '--rq-deco': st.deco, '--rq-deco-size': st.decoSize };
+  for (const [k, v] of Object.entries(vars)) { root.style.setProperty(k, v); applied.push(k); }
+  const light = ['winter', 'cartoon'].includes(st.id);   // светлые стили: лого и ники подправляются в quiz.css (секция 7)
+  root.classList.add('rq-themed', 'rq-' + st.id);
+  root.classList.toggle('rq-light', light);
+  root.style.colorScheme = light ? 'light' : 'dark';
+  applied.push('color-scheme');
+  if (meta) meta.content = st.vars['--bg'];
+}
+
+// очки стилей по всем ответам; при ничьей — стиль последнего ответа, если он среди лидеров
+function scoreStyle(answers) {
+  STYLES.forEach(s => { s.score = 0; });
+  let last = null;
+  QUESTIONS.forEach(item => {
+    const pts = (SCORES[item.id] || [])[answers[item.id]];
+    if (!pts) return;
+    for (const [id, n] of Object.entries(pts)) { const st = byId(id); if (st) st.score += n; }
+    last = Object.entries(pts).sort((x, y) => y[1] - x[1])[0][0];
+  });
+  const max = Math.max(...STYLES.map(s => s.score));
+  const leaders = STYLES.filter(s => s.score === max).map(s => s.id);
+  return leaders.includes(last) ? last : leaders[0];
 }
 
 /* ---------- 4. ОПРОС: по одному вопросу в день ----------
@@ -198,12 +296,19 @@ async function runQuiz(list, { test = false } = {}) {
 
   const all = QUESTIONS.every(it => answers[it.id] != null);
   if (skipped) { if (!test) store.set(LS_SKIP, ST.today); }
+  else if (test && all && fullMenu()) {   // владелец / прошедший опрос: пробный прогон показывает стиль
+    await finish(wrap, scoreStyle(answers), Promise.resolve(null));
+    busy = false; syncMenu(); return;
+  }
   else if (test) await say('пробный прогон', 'Ответы не сохранены', 1600);
   else if (!all) await say('спасибо за ответ', nextText(), 1800);
-  else {   // ответил на все — награда; что из этого выйдет, узнаешь позже
-    const got = await sendAnswers(answers);
-    await say('это был последний вопрос', 'Спасибо! Что из этого выйдет — скоро узнаешь', 2400);
-    if (got?.coins > 0) await say('подарок', `+${got.coins} пузокоинов`, 1800);
+  else {   // ответил на все: считаем стиль, затемнение, сайт меняет вид, награда
+    const win = scoreStyle(answers);
+    const reward = sendAnswers(answers, win);
+    await finish(wrap, win, reward);
+    busy = false;
+    syncMenu();
+    return;
   }
   wrap.classList.remove('in');
   await wait(600);
@@ -214,13 +319,50 @@ async function runQuiz(list, { test = false } = {}) {
 }
 
 /* ответы → сервер: награда за 3 вопроса «да/нет» и роль «тестер» (SQL 121). «Да» — ответ №0. */
-async function sendAnswers(a) {
+async function sendAnswers(a, style) {
   try {
-    const r = await window.v2api.rpc('site_quiz_submit', { p_site: a.site === 0, p_ren: a.ren === 0, p_jokes: a.jokes === 0 });
+    const r = await window.v2api.rpc('site_quiz_submit', { p_site: a.site === 0, p_ren: a.ren === 0, p_jokes: a.jokes === 0, p_style: style });
     store.set(LS_TESTER, r?.tester ? '1' : null);
-    ST.done = true;
+    ST.done = true; ST.style = style;
     return r;
   } catch (e) { console.warn('опрос: награда не выдана', e); return null; }
+}
+
+/* ---------- 7. ЗАТЕМНЕНИЕ И НОВЫЙ ВИД САЙТА ---------- */
+async function finish(wrap, win, reward) {
+  const veil = el('div', 'rq-veil');
+  const label = el('span');
+  veil.append(label);
+  document.body.append(veil);
+  veil.style.setProperty('--vt', TIMING.blackout * K + 'ms');
+  requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.add('on')));
+  await wait(TIMING.blackout);
+
+  // под чёрным экраном: убираем опрос и меняем стиль сайта
+  wrap.remove();
+  document.documentElement.style.overflow = '';
+  store.set(LS_STYLE, win);
+  applyStyle(win);
+  syncMenu();
+
+  label.textContent = `твой стиль — ${byId(win).name}`;
+  label.classList.add('show');
+  await wait(TIMING.nameShow);
+  label.classList.remove('show');
+  await wait(600);
+  const got = await Promise.race([reward, wait(1500).then(() => null)]);
+  if (got?.coins > 0) {
+    label.textContent = `+${got.coins} пузокоинов 🎁`;
+    label.classList.add('show');
+    await wait(TIMING.nameShow);
+    label.classList.remove('show');
+    await wait(600);
+  }
+
+  veil.style.setProperty('--vt', TIMING.lightUp * K + 'ms');
+  veil.classList.remove('on');
+  await wait(TIMING.lightUp);
+  veil.remove();
 }
 
 /* ---------- 5. КНОПКА В УГЛУ (только там, где опрос открыт) ---------- */
@@ -233,7 +375,20 @@ menu.hidden = true;
 const bInfo = el('div', 'rq-fx-cap');
 const bToday = el('button', null, 'ответить на вопросы сейчас'); bToday.type = 'button';
 const bAgain = el('button', null, 'пробный прогон (без сохранения)'); bAgain.type = 'button';
-menu.append(bInfo, bToday, bAgain);
+const bReset = el('button', null, 'сбросить стиль'); bReset.type = 'button';
+const picks = el('div', 'rq-fx-picks');
+picks.append(el('div', 'rq-fx-cap', 'посмотреть стиль'));
+[{ id: null, name: 'обычный (как сейчас)' }, ...STYLES].forEach(s => {
+  const b = el('button', null, s.name);
+  b.type = 'button';
+  b.dataset.pick = s.id || '';
+  b.onclick = () => { store.set(LS_STYLE, s.id); applyStyle(s.id); syncMenu(); };
+  picks.append(b);
+});
+const sep = el('hr');
+// стили, пробный прогон и выбор стиля открываются только после прохождения опроса (и владельцу), чтобы не спойлерить
+const fullMenu = () => !!ST && (!!ST.done || window.v2api?.uid() === OWNER);
+menu.append(picks, sep, bInfo, bToday, bAgain, bReset);
 fx.append(menu, fxBtn);
 function syncMenu() {
   if (!ST) return;
@@ -241,10 +396,17 @@ function syncMenu() {
   const answered = vis.filter(it => ST.answers[it.id] != null).length;
   bInfo.textContent = ST.done ? 'опрос пройден ✓' : `отвечено ${answered} из ${vis.length} · последний ${fmtDay(ST.end)}`;
   bToday.hidden = ST.done || !pending().length;
+  const full = fullMenu();
+  picks.hidden = sep.hidden = !full;
+  bAgain.hidden = !full && !!window.BRAND;
+  bReset.hidden = !full || !store.get(LS_STYLE);
+  const cur = store.get(LS_STYLE) || '';
+  picks.querySelectorAll('[data-pick]').forEach(b => b.classList.toggle('on', b.dataset.pick === cur));
 }
 fxBtn.onclick = () => { syncMenu(); menu.hidden = !menu.hidden; };
 document.addEventListener('click', e => { if (!fx.contains(e.target)) menu.hidden = true; });
 bToday.onclick = () => { menu.hidden = true; runQuiz(pending()); };
+bReset.onclick = () => { store.set(LS_STYLE, null); applyStyle(null); syncMenu(); menu.hidden = true; };
 bAgain.onclick = () => { menu.hidden = true; runQuiz(QUESTIONS.map((_, i) => i).filter(shown), { test: true }); };
 
 /* ---------- 6. СТАРТ: ждём аккаунт → спрашиваем сервер, открыт ли опрос и что сегодня ---------- */
@@ -254,15 +416,20 @@ async function check() {
   if (busy || !window.v2api?.uid()) return;
   lastCheck = Date.now();
   let st; try { st = await window.v2api.rpc('quiz_state', {}); } catch { return; }
-  if (!st?.open) { ST = null; fx.remove(); return; }
+  if (!st?.open) { ST = null; fx.remove(); if (store.get(LS_STYLE)) { store.set(LS_STYLE, null); applyStyle(null); } return; }
   ST = st; ST.answers = ST.answers || {};
   if (!ST.start) ST.start = addDays(ST.end, -(N - 1));   // старый SQL без start
   if (!fx.isConnected) document.body.append(fx);
+  if (ST.done) {   // прошёл — стиль с сервера (на новом устройстве тоже); нет на сервере — считаем по ответам
+    const sty = ST.style || scoreStyle(ST.answers);
+    if (sty && !store.get(LS_STYLE)) { store.set(LS_STYLE, sty); applyStyle(sty); }
+  }
   syncMenu();
   if (ST.done) return;
   const list = pending();
   if (list.length && store.get(LS_SKIP) !== ST.today) setTimeout(() => runQuiz(list), TIMING.showAfter);
 }
+applyStyle(store.get(LS_STYLE));   // сохранённый стиль — сразу, без мигания
 /* ---------- 6. СТАРТ: ждём вход в аккаунт (сколько угодно), потом спрашиваем сервер.
    Вкладка снова на экране и прошло больше 10 минут (например, наступил новый день) — проверяем ещё раз. */
 async function boot() {
