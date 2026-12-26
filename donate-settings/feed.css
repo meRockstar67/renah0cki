@@ -88,6 +88,7 @@ button { cursor: pointer; }
 .ev[data-t="coin"]      { --c: #5cc8ff; }
 .ev[data-t="da"]        { --c: #ff8a24; }
 .ev[data-t="dn"]        { --c: #ffc21a; }
+.ev[data-t="dn"][data-s="donatepay"] { --c: #22c55e; }
 .ev[data-t="tw_follow"],
 .ev[data-t="tw_sub"],
 .ev[data-t="tw_gift"],

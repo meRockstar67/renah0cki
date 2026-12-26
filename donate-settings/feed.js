@@ -72,13 +72,14 @@ const LOGO_DA = '<svg viewBox="0 0 69 80" aria-hidden="true"><path fill="#f57507
 const LOGO_TW = '<svg viewBox="0 0 2400 2800" aria-hidden="true"><path fill="#9146ff" d="M500 0 0 500v1800h600v500l500-500h400l900-900V0H500zm1700 1300-400 400h-400l-350 350v-350H600V200h1600v1100z"/><rect fill="#9146ff" x="1700" y="550" width="200" height="600"/><rect fill="#9146ff" x="1150" y="550" width="200" height="600"/></svg>';
 
 const LOGO_DN = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#ffc21a"/><path fill="#1d4fd7" d="M32 49s-15-9.2-15-20.1C17 23.4 21.2 19 26.3 19c2.6 0 4.6 1.3 5.7 3.2 1.1-1.9 3.1-3.2 5.7-3.2C42.8 19 47 23.4 47 28.9 47 39.8 32 49 32 49z"/></svg>';
+const LOGO_DP = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#22c55e"/><path fill="#fff" d="M22 16h13c8 0 13 5 13 12s-5 12-13 12h-6v8h-7V16zm7 7v10h6c4 0 6-2 6-5s-2-5-6-5h-6z"/></svg>';
 const FEED_TYPES = ['coin', 'da', 'dn', 'tw_follow', 'tw_sub', 'tw_gift', 'tw_raid', 'tw_points'];
 const ALERT_TYPES = ['coin', 'da', 'dn'];
 
 function iconHtml(ev) {
   if (ev.type === 'coin') return `<img src="${COIN_IMG}" alt="">`;
   if (ev.type === 'da') return LOGO_DA;
-  if (ev.type === 'dn') return LOGO_DN;
+  if (ev.type === 'dn') return ev.source === 'donatepay' ? LOGO_DP : LOGO_DN;
   if (ev.source === 'twitch' || /^tw_/.test(ev.type || '')) return LOGO_TW;
   return '✨';
 }
@@ -157,7 +158,7 @@ function actionBtnHtml(ev) {
   return `<button type="button" data-replay="${esc(ev.id)}" title="Повторить донат" aria-label="Повторить">${ICO_REPLAY}</button>`;
 }
 function cardHtml(ev, isNew = false) {
-  return `<article class="ev${isNew ? ' is-new' : ''}${ev.topup ? ' is-topup' : ''}" data-t="${esc(ev.type)}" data-id="${esc(ev.id)}"${ev.topup ? ' title="За этот донат начислены пузокоины"' : ''}>
+  return `<article class="ev${isNew ? ' is-new' : ''}${ev.topup ? ' is-topup' : ''}" data-t="${esc(ev.type)}" data-s="${esc(ev.source || '')}" data-id="${esc(ev.id)}"${ev.topup ? ' title="За этот донат начислены пузокоины"' : ''}>
     <div class="ev-r1">
       <span class="ev-ico">${iconHtml(ev)}</span>
       <span class="ev-user">${esc(ev.user)}</span>
