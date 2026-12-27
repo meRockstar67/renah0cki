@@ -382,7 +382,9 @@ const YR_ROLES = {
 const YR = new Map();
 const yrHtml = uid => { const r = YR.get(uid), d = r && YR_ROLES[r]; return d ? `<span class="cb-ico yr-role" title="${esc(d[1])} · ${tl('итоги 2026')}">${d[0]}</span>` : ''; };
 (() => { const h = cacheGet('yr_all'); if (h) h.forEach(x => YR.set(x.user_id, x.role)); })();
-api('year_roles?select=user_id,role&limit=5000').then(rows => { YR.clear(); (rows || []).forEach(x => YR.set(x.user_id, x.role)); cacheSet('yr_all', rows || []); }).catch(() => {});
+let YRME = null;   // своя роль года: { role, hidden }
+api('year_roles?select=user_id,role&hidden=eq.false&limit=5000').then(rows => { YR.clear(); (rows || []).forEach(x => YR.set(x.user_id, x.role)); cacheSet('yr_all', rows || []); }).catch(() => {});
+if (S.uid) api(`year_roles?user_id=eq.${S.uid}&select=role,hidden`).then(r => { YRME = r && r[0] || null; }).catch(() => {});
 function cosName(p, overrideFx, overrideBadge) {
   const eq = eqOf(p);
   const fx = overrideFx !== undefined ? overrideFx : eq?.nick_fx;
@@ -3734,6 +3736,7 @@ async function viewShop(tab) {
       </section>
       <div class="shop-preview-bar">
         <div class="shop-slots">${slotsHtml || `<span>${tl('Нажмите «Примерить» на любом предмете, чтобы посмотреть его на себе')}</span>`}</div>
+        ${YRME ? `<button type="button" class="btn" data-yrtoggle style="height:30px;padding:0 10px;font-size:12.5px" title="${esc(YR_ROLES[YRME.role]?.[1] || '')}">${YR_ROLES[YRME.role]?.[0] || ''} ${tl('Роль года')}: ${YRME.hidden ? tl('выкл') : tl('вкл')}</button>` : ''}
         ${hasTry ? `<button type="button" class="btn" id="shopResetTry" style="height:30px;padding:0 10px;font-size:12.5px">${tl('Сбросить примерку')}</button>` : ''}
       </div>
     </div>`;
@@ -3908,6 +3911,18 @@ async function viewShop(tab) {
         const slot = (it.category === 'role' || it.category === 'gift_role') ? 'role' : it.category;
         if (tryOn[slot] === it.id) delete tryOn[slot]; else tryOn[slot] = it.id;
         draw();
+        return;
+      }
+      const yt = e.target.closest('[data-yrtoggle]');
+      if (yt && YRME) {
+        yt.disabled = true;
+        try {
+          const hide = !YRME.hidden;
+          await rpc('year_role_hide', { p_hidden: hide });
+          YRME.hidden = hide;
+          if (hide) YR.delete(S.uid); else YR.set(S.uid, YRME.role);
+          toast(hide ? tl('Роль года скрыта') : tl('Роль года включена')); draw();
+        } catch (er) { toast(er.message, true); yt.disabled = false; }
         return;
       }
       const us = e.target.closest('[data-unslot]');
