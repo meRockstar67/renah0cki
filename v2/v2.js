@@ -3736,7 +3736,6 @@ async function viewShop(tab) {
       </section>
       <div class="shop-preview-bar">
         <div class="shop-slots">${slotsHtml || `<span>${tl('Нажмите «Примерить» на любом предмете, чтобы посмотреть его на себе')}</span>`}</div>
-        ${YRME ? `<button type="button" class="btn" data-yrtoggle style="height:30px;padding:0 10px;font-size:12.5px" title="${esc(YR_ROLES[YRME.role]?.[1] || '')}">${YR_ROLES[YRME.role]?.[0] || ''} ${tl('Роль года')}: ${YRME.hidden ? tl('выкл') : tl('вкл')}</button>` : ''}
         ${hasTry ? `<button type="button" class="btn" id="shopResetTry" style="height:30px;padding:0 10px;font-size:12.5px">${tl('Сбросить примерку')}</button>` : ''}
       </div>
     </div>`;
@@ -3776,6 +3775,12 @@ async function viewShop(tab) {
     const activeTempItemIds = new Set(activeTemp.map(t => t.item_id));
     const shown = items.filter(it => !it.meta?.bundle_only || owned.has(it.id));
     const list = T === 'all' ? shown : T === 'mine' ? items.filter(it => owned.has(it.id) || activeTempItemIds.has(it.id)) : shown.filter(it => it.category === T);
+    const yrD = YRME && YR_ROLES[YRME.role];
+    const yrCard = yrD && (T === 'mine' || T === 'badge' || T === 'all') ? `<article class="shop-card${YRME.hidden ? '' : ' is-eq'}">
+          <div class="shop-prev"><span class="shop-own-tag">${tl('Итоги 2026')}</span><div class="yr-big">${yrD[0]}</div></div>
+          <div class="shop-info"><h3>${tl('Роль года')}: ${esc(yrD[1])}</h3><p>${tl('Выдана по итогам года. Показывается значком рядом с ником. Можно надеть и снять.')}</p>
+            <div class="shop-acts">${YRME.hidden ? `<button type="button" class="btn accent" style="flex:1" data-yrtoggle>${tl('Надеть')}</button>` : `<button type="button" class="btn eq-on" data-yrtoggle>${tl('Надето ✓')}</button>`}</div></div>
+        </article>` : '';
     page.innerHTML = `<div class="shop">
       <div class="shop-head">
         <h1>${tl('Магазин косметики')}</h1>
@@ -3784,7 +3789,7 @@ async function viewShop(tab) {
       ${coupons.length ? `<div class="shop-coupon">🎟️ <b>${tl('Купон −{0}%', {0: coupons[0].pct})}</b> ${tl('на любой товар — применится при покупке. Действует до {0}.', {0: new Date(coupons[0].expires_at).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' })})}</div>` : ''}
       ${renderPreview()}
       <div class="tabs shop-tabs">${SHOP_CATS.map(([k, l]) => `<a class="tab${T === k ? ' on' : ''}" href="${routeUrl(k === 'all' ? 'shop' : 'shop/' + k)}">${l}${k === 'mine' ? ` (${owned.size + activeTemp.length})` : ''}</a>`).join('')}</div>
-      ${list.length ? `<div class="shop-grid">${list.map(it => {
+      ${(list.length || yrCard) ? `<div class="shop-grid">${yrCard}${list.map(it => {
         const isGiftCat = it.category === 'gift_role';
         const isRole = it.category === 'role';
         const isOwn = isGiftCat ? activeTempItemIds.has(it.id) : owned.has(it.id);
