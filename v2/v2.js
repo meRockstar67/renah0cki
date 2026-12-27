@@ -377,7 +377,7 @@ function cosAva(p, cls = 'av', extra = '', overrideFrame) {
 // роль года (итоги): значок у ника, виден всем с 28.12 12:00 МСК (ограничение — в RLS таблицы year_roles)
 const YR_ROLES = {
   creator: ['🎨', 'Творец'], dm: ['💌', 'Душа переписок'], commenter: ['💬', 'Главный комментатор'], likes: ['❤️', 'Лайк-машина'],
-  fashion: ['🛍', 'Модник сайта'], advent: ['🎁', 'Охотник за подарками'], viewer: ['✨', 'Верный зритель'], silent: ['👀', 'Тихий наблюдатель'],
+  fashion: ['💅', 'Модник сайта'], advent: ['🎁', 'Охотник за подарками'], viewer: ['✨', 'Верный зритель'], silent: ['👀', 'Тихий наблюдатель'],
 };
 const YR = new Map();
 const yrHtml = uid => { const r = YR.get(uid), d = r && YR_ROLES[r]; return d ? `<span class="cb-ico yr-role" title="${esc(d[1])} · ${tl('итоги 2026')}">${d[0]}</span>` : ''; };
