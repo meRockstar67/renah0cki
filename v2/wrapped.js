@@ -321,9 +321,33 @@ function shareText(d) {
   return `Мои итоги ${d.year || YEAR} на renah0cki ✨\n❤️ ${fmt(num(d.likes_given))} лайков · 💬 ${fmt(num(d.comments))} комментов` +
     (num(d.works) ? ` · 🎨 ${num(d.works)} работ` : '') + (d.rank ? `\n🔥 Активнее ${num(d.rank.beat_pct)}% людей на сайте` : '') + `\n${ar[1]} Мой тип года — ${ar[2]}\nhttps://renah0cki.xyz`;
 }
+/* пробные итоги только для владельца: ?wrapped=demo | mini | zero | top | mid | low | winter | night | pixel | cartoon | video | fanfic | noy */
+function variant(name) {
+  const D = JSON.parse(JSON.stringify(DEMO)), set = o => Object.assign(D, o);
+  const quiz = st => set({ quiz: { v: st, tester: true } });
+  switch (name) {
+    case 'demo': break;
+    case 'mini': set({ likes_given: { v: 7 }, comments: { v: 3 }, comment_likes_got: { v: 1 }, follows: { v: 1 }, works: { v: 0 }, likes_got: { v: 0 }, followers: { v: 0 }, top_work: null,
+      coins: { got: 120, spent: 40 }, shop: { v: 1, paid: 40 }, reactions: { v: 2, coins: 10 }, advent: { v: 2 }, ach: { v: 1 }, votes: { v: 1 },
+      y_posts: { v: 2, replies: 1, reposts: 0, total: 3 }, y_dms: { v: 4, chats: 1 }, y_calls: { v: 0, min: 0 }, days: { v: 5 }, rank: { score: 40, users: 2263, beat_pct: 12 } }); break;
+    case 'zero': set({ likes_given: { v: 0 }, comments: { v: 0 }, comment_likes_got: { v: 0 }, follows: { v: 0 }, fav_type: null, fav_author: null, works: { v: 0 }, likes_got: { v: 0 }, followers: { v: 0 }, top_work: null,
+      coins: { got: 0, spent: 0 }, shop: { v: 0, paid: 0 }, reactions: { v: 0, coins: 0 }, advent: { v: 0 }, ach: { v: 0 }, votes: { v: 0 }, y_posts: { v: 0, replies: 0, reposts: 0, total: 0 }, y_dms: { v: 0, chats: 0 }, y_calls: { v: 0, min: 0 }, days: { v: 1 }, quiz: null, rank: null }); break;
+    case 'top': set({ rank: { score: 9000, users: 2263, beat_pct: 99 } }); break;
+    case 'mid': set({ rank: { score: 900, users: 2263, beat_pct: 55 } }); break;
+    case 'low': set({ rank: { score: 90, users: 2263, beat_pct: 15 } }); break;
+    case 'winter': case 'night': case 'pixel': case 'cartoon': quiz(name); break;
+    case 'video': set({ fav_type: { v: 'video', n: 500 }, works: { v: 3, art: 0, video: 3, fanfic: 0, views: 900 }, top_work: { ...D.top_work, v: 'Мой первый влог', content_type: 'video' } }); break;
+    case 'fanfic': set({ fav_type: { v: 'fanfic', n: 300 }, works: { v: 2, art: 0, video: 0, fanfic: 2, views: 300 }, top_work: { ...D.top_work, v: 'Тихая зима', content_type: 'fanfic' } }); break;
+    case 'noy': set({ y_posts: { v: 0, replies: 0, reposts: 0, total: 0 }, y_dms: { v: 0, chats: 0 }, y_calls: { v: 0, min: 0 } }); break;
+    default: return null;
+  }
+  return D;
+}
 async function load() {
   const api = window.v2api;
   if (!api?.uid()) throw new Error('Войди в аккаунт, чтобы увидеть свои итоги');
+  const vm = /[?&]wrapped=(\w+)/.exec(location.search);
+  if (vm && api.uid() === '23c6cb47-27b0-45ac-8fd9-c43b84d57aba') { const v = variant(vm[1]); if (v) return v; }
   const d = await api.rpc('year_recap', { p_year: YEAR });
   try { await workCover(d?.top_work); } catch {}
   return d;
