@@ -2245,3 +2245,6 @@ button.adv-cell:focus-visible { outline: 2px solid #3ddc84; outline-offset: 2px;
 
 .yr-role { width: 1.28em; height: 1.28em; font-size: .82em; line-height: 1; cursor: help; vertical-align: -0.18em; margin-left: 6px; position: relative; top: -.3em; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
 .yr-big { display: grid; place-items: center; height: 96px; font-size: 54px; line-height: 1; }
+
+/* монета на жёлтых/светлых кнопках: тёмный контур, чтобы не сливалась */
+.btn.accent img[src*="coin.png"], .shop-buy img[src*="coin.png"], .btn.accent .coin-ico { filter: drop-shadow(0 0 .6px #3a2200) drop-shadow(0 0 .6px #3a2200) drop-shadow(0 1px 0 rgba(58,34,0,.55)); }
