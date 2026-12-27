@@ -27,6 +27,7 @@ h1{font:400 22px/1.3 'Press Start 2P',monospace;margin:0 0 8px}
 .info b{font-size:17px}
 .info span{color:var(--muted);font-size:13.5px;line-height:1.4}
 .tag{align-self:flex-start;margin-top:4px;padding:3px 9px;border-radius:999px;background:var(--panel2);color:var(--muted);font-size:12px}
+.game[hidden]{display:none}
 .soon{opacity:.55;border-style:dashed}
 .soon:hover{transform:none;border-color:var(--line)}
 .soon .pic{background:var(--panel2);font-size:40px;color:var(--muted)}
@@ -42,11 +43,20 @@ h1{font:400 22px/1.3 'Press Start 2P',monospace;margin:0 0 8px}
       <div class="pic">🏍️</div>
       <div class="info"><b>Питбайк по сёлам</b><span>Гоняй на питбайке по деревням и не разбейся.</span><i class="tag" id="pcTag">🖥 Только на компьютере</i></div>
     </a>
+    <a class="game" id="kovro" href="/games/kovromoyka/" hidden>
+      <div class="pic" style="background:linear-gradient(135deg,#2b7a78,#9be3c6)">🧽</div>
+      <div class="info"><b>Ковромойка</b><span>Мастерская по чистке ковров. Принимай заказы и мой.</span><i class="tag">🔒 Тест · только для тебя</i></div>
+    </a>
     <div class="game soon">
       <div class="pic">?</div>
       <div class="info"><b>Скоро</b><span>Здесь появятся новые игры.</span></div>
     </div>
   </div>
 </main>
+<script>
+// закрытая игра: карточка видна только владельцу (сама игра закрыта на сервере)
+try{const t=JSON.parse(localStorage.getItem('fh_session')||'null').token;const u=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub;
+if(u==='23c6cb47-27b0-45ac-8fd9-c43b84d57aba')document.getElementById('kovro').hidden=false}catch{}
+</script>
 </body>
 </html>
