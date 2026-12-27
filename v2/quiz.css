@@ -120,7 +120,8 @@ html.rq-pixel {
   --pxc-s: polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px),
     calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px));
 }
-html.rq-pixel *, html.rq-pixel *::before, html.rq-pixel *::after { border-radius: 0 !important; }
+/* рамки аватаров (крылья, нимб, свечение) — со своими формами, не квадратим */
+html.rq-pixel *:not(.cf-wrap):not(.cf-wrap *):not(.cf-btn):not(.cf-btn *), html.rq-pixel *:not(.cf-wrap):not(.cf-wrap *):not(.cf-btn):not(.cf-btn *)::before, html.rq-pixel *:not(.cf-wrap):not(.cf-wrap *):not(.cf-btn):not(.cf-btn *)::after { border-radius: 0 !important; }
 /* пиксельный шрифт: текст — JetBrains Mono пожирнее (как в терминале), заголовки — Press Start 2P (как в старых играх) */
 html.rq-pixel body { font-weight: 600; }
 html.rq-pixel :is(.btn, .chip, .coin-chip, .top-timer, .nav-item, .tab, .card-author, .spons-nm, .rq-a, b, strong) { font-weight: 800; }
@@ -142,21 +143,24 @@ html.rq-pixel .nav-item.active { clip-path: var(--pxc); }
 html.rq-pixel {
   --pxclip: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px));
 }
-html.rq-pixel :is(.btn, .chip, .coin-chip, .top-timer, .me-btn, .search input, .rq-a, .rq-fx-menu, .rq-fx > button, .me-menu, .card, .promo-dc,
+html.rq-pixel :is(.btn:not(.bell), .chip, .coin-chip, .top-timer, .me-btn:not(.cf-btn), .search input, .rq-a, .rq-fx-menu, .rq-fx > button, .me-menu, .card, .promo-dc,
     input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select, dialog, .modal) {
   border: 0 !important;
   clip-path: var(--pxclip) !important;
   box-shadow: inset 2px 2px 0 rgba(255, 255, 255, .16), inset -2px -2px 0 rgba(0, 0, 0, .4) !important;
 }
 /* нажатие — кнопка «вдавливается» */
-html.rq-pixel :is(.btn, .chip, .coin-chip, .top-timer, .me-btn, .rq-a):active {
+html.rq-pixel :is(.btn, .chip, .coin-chip, .top-timer, .me-btn:not(.cf-btn), .rq-a):active {
   box-shadow: inset 2px 2px 0 rgba(0, 0, 0, .4), inset -2px -2px 0 rgba(255, 255, 255, .1) !important;
   transform: translateY(1px);
 }
 /* активная вкладка — квадратная полоска снизу */
 html.rq-pixel .tab.on { box-shadow: inset 0 -4px 0 var(--accent); }
 /* мелкое (аватарки, значки, теги) — ступенька 1 клетка */
-html.rq-pixel :is(img.av, .av, .me-btn, .me-btn img, .spons-item img, .card-author img, .cf-wrap, .cb-ico, .tag, .chip) { clip-path: var(--pxc-s); }
+html.rq-pixel :is(img.av, .av, .me-btn:not(.cf-btn), .me-btn:not(.cf-btn) img, .spons-item img, .card-author img, .tag, .chip) { clip-path: var(--pxc-s); }
+/* кнопка-колокольчик: счётчик торчит за край — без среза углов, рамка остаётся пиксельной */
+html.rq-pixel .bell { clip-path: none !important; border: 0 !important; box-shadow: inset 2px 2px 0 rgba(255,255,255,.16), inset -2px -2px 0 rgba(0,0,0,.4) !important; }
+html.rq-pixel .bell-badge { z-index: 2; }
 html.rq-pixel .card:hover { transform: translate(-2px, -2px); }
 /* мультяшный: толстые чёрные рамки и «выпуклые» тени, в т.ч. у баннеров
    (у картинок баннеров своя тёмно-синяя рамка — чуть увеличиваем, чтобы её спрятать) */
@@ -258,7 +262,7 @@ html.rq-pixel svg { stroke-linecap: square; stroke-linejoin: miter; shape-render
   html.rq-winter .side-bottom .nav-item svg { display: none; }
   html.rq-winter .top .search { flex: 1; max-width: 560px; margin: 0 auto; }
   /* все кнопки одной формы и высоты */
-  html.rq-winter :is(.btn, .coin-chip, .top-timer, .me-btn, .search input, .filter-btn) { border-radius: 999px !important; }
+  html.rq-winter :is(.btn, .coin-chip, .top-timer, .me-btn:not(.cf-btn), .search input, .filter-btn) { border-radius: 999px !important; }
   html.rq-winter .top :is(.btn, .coin-chip, .top-timer, .search input) { height: 40px; }
   html.rq-winter .top .coin-chip.sq { width: 40px; padding: 0; justify-content: center; }
 
