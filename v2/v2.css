@@ -2242,3 +2242,5 @@ button.adv-cell:focus-visible { outline: 2px solid #3ddc84; outline-offset: 2px;
 .shop-prev-pack .cf-wrap.cf-lg.cf-frame_angel { margin: 12px 28px; padding: 3px; }
 .cf-wrap.cf-lg.cf-frame_angel > .prof-ava, .cf-wrap.cf-lg.cf-frame_angel > img { border-radius: 20% !important; }
 .cf-wrap.cf-sm.cf-frame_angel > .av, .cf-wrap.cf-sm.cf-frame_angel > img, .me-btn.cf-btn.cf-frame_angel img { border-radius: 22% !important; }
+
+.yr-role { font-size: .85em; width: auto; height: auto; line-height: 1; cursor: help; }

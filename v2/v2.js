@@ -374,11 +374,20 @@ function cosAva(p, cls = 'av', extra = '', overrideFrame) {
   const sz = cls === 'prof-ava' ? 'cf-lg' : 'cf-sm';
   return `<span class="cf-wrap ${sz} cf-${esc(fr)}"${extra}>${inner}</span>`;
 }
+// роль года (итоги): значок у ника, виден всем с 28.12 12:00 МСК (ограничение — в RLS таблицы year_roles)
+const YR_ROLES = {
+  creator: ['🎨', 'Творец'], dm: ['💌', 'Душа переписок'], commenter: ['💬', 'Главный комментатор'], likes: ['❤️', 'Лайк-машина'],
+  fashion: ['🛍', 'Модник сайта'], advent: ['🎁', 'Охотник за подарками'], viewer: ['✨', 'Верный зритель'], silent: ['👀', 'Тихий наблюдатель'],
+};
+const YR = new Map();
+const yrHtml = uid => { const r = YR.get(uid), d = r && YR_ROLES[r]; return d ? `<span class="cb-ico yr-role" title="${esc(d[1])} · ${tl('итоги 2026')}">${d[0]}</span>` : ''; };
+(() => { const h = cacheGet('yr_all'); if (h) h.forEach(x => YR.set(x.user_id, x.role)); })();
+api('year_roles?select=user_id,role&limit=5000').then(rows => { YR.clear(); (rows || []).forEach(x => YR.set(x.user_id, x.role)); cacheSet('yr_all', rows || []); }).catch(() => {});
 function cosName(p, overrideFx, overrideBadge) {
   const eq = eqOf(p);
   const fx = overrideFx !== undefined ? overrideFx : eq?.nick_fx;
   const bg = overrideBadge !== undefined ? overrideBadge : eq?.badge;
-  return `<span${nameAttr(p?.name_color, fx)}>${esc(pname(p))}</span>${badgeHtml(bg)}`;
+  return `<span${nameAttr(p?.name_color, fx)}>${esc(pname(p))}</span>${badgeHtml(bg)}${yrHtml(p?.id || p?.user_id)}`;
 }
 
 const MON = [tl('янв'), tl('фев'), tl('мар'), tl('апр'), tl('мая'), tl('июн'), tl('июл'), tl('авг'), tl('сен'), tl('окт'), tl('ноя'), tl('дек')];
