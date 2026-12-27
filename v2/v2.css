@@ -2243,6 +2243,5 @@ button.adv-cell:focus-visible { outline: 2px solid #3ddc84; outline-offset: 2px;
 .cf-wrap.cf-lg.cf-frame_angel > .prof-ava, .cf-wrap.cf-lg.cf-frame_angel > img { border-radius: 20% !important; }
 .cf-wrap.cf-sm.cf-frame_angel > .av, .cf-wrap.cf-sm.cf-frame_angel > img, .me-btn.cf-btn.cf-frame_angel img { border-radius: 22% !important; }
 
-.yr-role { width: 1.05em; height: 1.05em; font-size: inherit; line-height: 1; cursor: help; vertical-align: -0.15em; }
-.yr-role { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; font-size: .9em; width: 1.15em; height: 1.15em; margin-left: 5px; position: relative; top: -.02em; }
+.yr-role { width: 1.05em; height: 1.05em; font-size: inherit; line-height: 1; cursor: help; vertical-align: -0.15em; margin-left: 5px; position: relative; top: -.13em; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
 .yr-big { display: grid; place-items: center; height: 96px; font-size: 54px; line-height: 1; }
