@@ -402,8 +402,29 @@ function syncMenu() {
   bReset.hidden = !full || !store.get(LS_STYLE);
   const cur = store.get(LS_STYLE) || '';
   picks.querySelectorAll('[data-pick]').forEach(b => b.classList.toggle('on', b.dataset.pick === cur));
+  renderSettings();
 }
-fxBtn.onclick = () => { syncMenu(); menu.hidden = !menu.hidden; };
+/* опрос и стили — в настройках (v2.js кладёт в страницу <div id="setQuiz"> и зовёт rqMountSettings) */
+let setBox = null;
+function renderSettings() {
+  if (!setBox || !setBox.isConnected) { setBox = null; return; }
+  if (!ST) { setBox.innerHTML = ''; return; }
+  const full = fullMenu(), cur = store.get(LS_STYLE) || '';
+  setBox.innerHTML = `<section class="rules-card sets-card"><h2>Вопрос дня и стиль сайта</h2>
+    <p class="muted">${bInfo.textContent}</p>
+    ${full ? `<div class="rq-set-picks">${[{ id: '', name: 'обычный' }, ...STYLES.map(x => ({ id: x.id, name: x.name }))].map(x => `<button type="button" class="btn${x.id === cur ? ' accent' : ''}" data-rqpick="${x.id}">${x.name}</button>`).join('')}</div>` : '<p class="muted">Стиль сайта откроется после ответа на последний вопрос.</p>'}
+    <div class="sets-acts" style="margin-top:10px">
+      ${!bToday.hidden ? '<button type="button" class="btn accent" data-rqact="today">Ответить на вопросы сейчас</button>' : ''}
+      ${!bAgain.hidden ? '<button type="button" class="btn" data-rqact="again">Пробный прогон (без сохранения)</button>' : ''}
+    </div></section>`;
+  setBox.onclick = e => {
+    const pk = e.target.closest('[data-rqpick]'), ac = e.target.closest('[data-rqact]');
+    if (pk) { const id = pk.dataset.rqpick || null; store.set(LS_STYLE, id); applyStyle(id); renderSettings(); }
+    else if (ac) { ac.dataset.rqact === 'today' ? bToday.onclick() : bAgain.onclick(); }
+  };
+}
+window.rqMountSettings = box => { setBox = box; renderSettings(); };
+
 document.addEventListener('click', e => { if (!fx.contains(e.target)) menu.hidden = true; });
 bToday.onclick = () => { menu.hidden = true; runQuiz(pending()); };
 bReset.onclick = () => { store.set(LS_STYLE, null); applyStyle(null); syncMenu(); menu.hidden = true; };
@@ -419,7 +440,6 @@ async function check() {
   if (!st?.open) { ST = null; fx.remove(); if (store.get(LS_STYLE)) { store.set(LS_STYLE, null); applyStyle(null); } return; }
   ST = st; ST.answers = ST.answers || {};
   if (!ST.start) ST.start = addDays(ST.end, -(N - 1));   // старый SQL без start
-  if (!fx.isConnected) document.body.append(fx);
   if (ST.done) {   // прошёл — стиль с сервера (на новом устройстве тоже); нет на сервере — считаем по ответам
     const sty = ST.style || scoreStyle(ST.answers);
     if (sty && !store.get(LS_STYLE)) { store.set(LS_STYLE, sty); applyStyle(sty); }

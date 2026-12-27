@@ -2884,6 +2884,7 @@ function viewSettings() {
     ${me.username ? `<section class="rules-card sets-card" id="setDonate"><h2>${tl('Донаты пузокоинами')}</h2>
       ${sw('coin_donate', tl('Кнопка «Донат пузокоинами» в профиле'), tl('Показывать кнопку доната в профиле и принимать переводы по личной ссылке.'), false)}
       <div class="wal-code" id="setDnRow" hidden style="margin-top:10px"><span>${esc(location.origin + '/donate/' + encodeURIComponent(me.username))}</span><button class="btn" type="button" id="setDnCopy">${tl('Скопировать')}</button></div></section>` : ''}
+    <div id="setQuiz"></div>
     <section class="rules-card sets-card" id="setRoles"><h2>${tl('Отображение ролей')}</h2>
       <p class="muted">${tl('Выбери, какие роли показывать в профиле. Должна быть включена минимум 1 роль.')}</p>
       <div id="setRolesList" class="sets-roles"></div></section>
@@ -2918,6 +2919,7 @@ function viewSettings() {
     };
     if (dnCopy) dnCopy.onclick = () => navigator.clipboard.writeText(`${location.origin}/donate/${encodeURIComponent(me.username)}`).then(() => toast(tl('Ссылка скопирована')), () => {});
   }
+  window.rqMountSettings?.($('#setQuiz'));
   const drawRolesSet = () => {
     const box = $('#setRolesList'); if (!box) return;
     const eq = eqOf(me) || {};
