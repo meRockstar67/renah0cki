@@ -4513,7 +4513,6 @@ addEventListener('hashchange', () => {
   if (location.hash.startsWith('#/')) go(location.hash.slice(2), { replace: true });
 });
 loadAllMyLikes();
-$('#navGame').hidden = !matchMedia('(any-pointer: fine)').matches;
 try { if (sessionStorage.getItem('rn_relogin')) { sessionStorage.removeItem('rn_relogin'); setTimeout(() => toast(tl('Вход устарел — войдите снова'), true), 700); } } catch {}
 loadMe().then(() => { if (/^(suggest|news|u\/|mod|collections|new\/collection|shop)/.test(curRoute())) route(); startOnline(); });
 // ── лёгкий снег на фоне (зимой: декабрь–февраль) ──
