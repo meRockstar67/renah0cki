@@ -2869,23 +2869,15 @@ async function deletePost(it) {
 const NOTIF_OPTS = [['notify_likes', tl('Лайки на моих работах')], ['notify_comments', tl('Комментарии к моим работам')], ['notify_new_followers', tl('Новые подписчики')]];
 const langCard = () => window.I18N ? `<section class="rules-card sets-card" id="setLang"><h2>${tl('Язык сайта')}</h2>
       <div class="chips">${Object.entries(I18N.short).map(([k, n]) => `<button type="button" class="chip${I18N.lang() === k ? ' on' : ''}" data-setlang="${k}" title="${esc(I18N.langs[k])}">${esc(n)}</button>`).join('')}</div></section>` : '';
-const themeCard = () => window.THEME ? `<section class="rules-card sets-card" id="setTheme"><h2>${tl('Тема сайта')}</h2>
-      <div class="chips">${THEME.list.map(([id, n, bg, ac]) => `<button type="button" class="chip theme-chip${THEME.get() === id ? ' on' : ''}" data-settheme="${id}" aria-pressed="${THEME.get() === id}"><i style="background:linear-gradient(135deg, ${bg} 50%, ${ac} 50%)"></i>${tl(n)}</button>`).join('')}</div></section>` : '';
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-settheme]'); if (!b) return;
-  THEME.set(b.dataset.settheme);
-  $$('[data-settheme]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
-});
 function viewSettings() {
   setNav('settings');
-  if (!S.uid) { page.innerHTML = `<div class="sets"><div class="page-head"><h1>${tl('Настройки')}</h1></div>${langCard()}${themeCard()}${window.PWA ? PWA.card(tl, 'renah0cki') : ''}<div class="empty">${tl('Войдите, чтобы открыть остальные настройки.')}<br><br><button class="btn accent" data-login>${tl('Войти')}</button></div></div>`; if (window.PWA) PWA.bind(page, tl, 'renah0cki'); return; }
+  if (!S.uid) { page.innerHTML = `<div class="sets"><div class="page-head"><h1>${tl('Настройки')}</h1></div>${langCard()}${window.PWA ? PWA.card(tl, 'renah0cki') : ''}<div class="empty">${tl('Войдите, чтобы открыть остальные настройки.')}<br><br><button class="btn accent" data-login>${tl('Войти')}</button></div></div>`; if (window.PWA) PWA.bind(page, tl, 'renah0cki'); return; }
   if (!S.me) { page.innerHTML = `<div class="empty">${tl('Загрузка…')}</div>`; loadMe().then(() => { if (curRoute().startsWith('settings')) viewSettings(); }); return; }
   const me = S.me, sw = (name, title, sub, on) => `<label class="sw"><input type="checkbox" name="${name}"${on ? ' checked' : ''}><i></i><div><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</div></label>`;
   const opts = [...NOTIF_OPTS, ...(isMod() ? [['notify_new_submission', tl('Новые работы на проверку (модераторам)')]] : [])];
   page.innerHTML = `<div class="sets">
     <div class="page-head"><h1>${tl('Настройки')}</h1></div>
     ${langCard()}
-    ${themeCard()}
     ${window.PWA ? PWA.card(tl, 'renah0cki') : ''}
     <section class="rules-card sets-card"><h2>${tl('Просмотр')}</h2>
       ${sw('puzzle', tl('Пазлы на спойлерах'), tl('Размытый арт собирается из кусочков. Выключено — открывается сразу по клику.'), puzzleOn())}</section>
