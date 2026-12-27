@@ -411,8 +411,8 @@ function renderSettings() {
   if (!setBox || !setBox.isConnected) { setBox = null; return; }
   if (!ST && !saved()) { setBox.innerHTML = ''; return; }
   const full = !ST || fullMenu(), cur = saved();
-  setBox.innerHTML = `<section class="rules-card sets-card"><h2>Вопрос дня и стиль сайта</h2>
-    ${ST ? `<p class="muted">${bInfo.textContent}</p>` : ''}
+  setBox.innerHTML = `<section class="rules-card sets-card"><h2>Стиль сайта</h2>
+    ${ST && !ST.done ? `<p class="muted">${bInfo.textContent}</p>` : ''}
     ${full ? `<div class="rq-set-picks">${[{ id: '', name: 'обычный' }, ...STYLES.map(x => ({ id: x.id, name: x.name }))].map(x => `<button type="button" class="btn${x.id === cur ? ' accent' : ''}" data-rqpick="${x.id}">${x.name}</button>`).join('')}</div>` : '<p class="muted">Стиль сайта откроется после ответа на последний вопрос.</p>'}
     <div class="sets-acts" style="margin-top:10px">
       ${ST && !bToday.hidden ? '<button type="button" class="btn accent" data-rqact="today">Ответить на вопросы сейчас</button>' : ''}
