@@ -4374,7 +4374,7 @@ function drawRoleCounts() {
   document.querySelector('.top')?.classList.add('has-extra');
 }
 window.drawRoleCounts = drawRoleCounts;
-window.v2api = { rpc, uid: () => S.uid, me: () => S.me }; // для опроса стиля (_quiztest/quiz.js)
+window.v2api = { rpc, get: p => api(p), uid: () => S.uid, me: () => S.me }; // для опроса стиля (_quiztest/quiz.js)
 let ONLINE = null;
 function onlineChipHtml() {
   if (!ONLINE) return '';

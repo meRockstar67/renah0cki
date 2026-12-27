@@ -67,7 +67,7 @@ html.wr-lock, html.wr-lock body { overflow: hidden; }
 .wr-slide { position: absolute; inset: 0; overflow: hidden; background: var(--wr-base); }
 .wr-meta, .wr-foot { position: absolute; z-index: 4; left: 22px; right: 22px; display: flex; justify-content: space-between;
   font: 500 10.5px/1 var(--wr-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--wr-dim); }
-.wr-meta { top: calc(28px + env(safe-area-inset-top)); }
+.wr-meta { top: calc(28px + env(safe-area-inset-top)); right: 56px; }
 .wr-meta i { font-style: normal; color: var(--a1); }
 .wr-foot { bottom: calc(18px + env(safe-area-inset-bottom)); padding-top: 12px; border-top: 1px solid var(--wr-line); }
 .wr-foot span:first-child::before { content: '— '; }
@@ -255,3 +255,8 @@ html.wr-lock, html.wr-lock body { overflow: hidden; }
 .wr-slide.in .wr-deco { animation: wrFade 1.4s ease both .1s; }
 /* у курсива Playfair цифры «старого стиля» (0 похож на о) — делаем обычные */
 .wr-stage, .wr-banner { font-variant-numeric: lining-nums; }
+
+/* длинные числа не вылезают за экран: размер зависит от числа знаков (--ch) */
+.wr-n:not(.wr-n-s) { font-size: min(clamp(84px, 27vw, 148px), calc((min(100vw, 100dvh * 9 / 16) - 56px) / (var(--ch, 4) * .62))); }
+@media (max-height: 640px) { .wr-n:not(.wr-n-s) { font-size: min(clamp(64px, 20vw, 110px), calc((min(100vw, 100dvh * 9 / 16) - 56px) / (var(--ch, 4) * .62))); } }
+.wr-work video { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; flex: none; background: #000; }

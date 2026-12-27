@@ -78,7 +78,7 @@ function wishes(d) {
 // приёмы вёрстки: k — подпись моно, t — фраза (em = курсив-акцент), n — огромная цифра, u — единица курсивом, q — цитата
 const L = (txt, i, cls = '') => `<div class="wr-ln ${cls}" style="--i:${i}">${txt}</div>`;
 const K = (txt, i = 0) => L(esc(txt), i, 'wr-k');
-const N = (n, i = 1, suf = '') => L(`<b class="wr-n" data-count="${Math.round(n)}">0</b>${suf ? `<span class="wr-n wr-n-s">${suf}</span>` : ''}`, i, 'wr-nl');
+const N = (n, i = 1, suf = '') => L(`<b class="wr-n" data-count="${Math.round(n)}" style="--ch:${fmt(Math.round(n)).length}">0</b>${suf ? `<span class="wr-n wr-n-s">${suf}</span>` : ''}`, i, 'wr-nl');
 const U = (txt, i) => L(txt, i, 'wr-u');
 const T = (txt, i) => L(txt, i, 'wr-t');
 const Q = (txt, i) => L(esc(txt), i, 'wr-q');
@@ -155,7 +155,7 @@ function buildSlides(d) {
         ${K('ты — автор. работ за год', 0)}
         ${N(works, 1)}
         ${L(`<div class="wr-mini">${parts}<div><b>${fmt(num(w.views))}</b><span>просмотров</span></div><div><b>${fmt(num(d.likes_got))}</b><span>лайков</span></div></div>`, 2)}
-        ${tw?.v ? L(`<div class="wr-work">${tw.cover_image_url ? `<img src="${esc(tw.cover_image_url)}" alt="">` : '<span class="wr-work-f">✦</span>'}<div><small>хит года</small><b>${esc(tw.v)}</b><span>${fmt(num(tw.n))} лайков · ${fmt(num(tw.views))} просмотров</span></div></div>`, 4) : ''}
+        ${tw?.v ? L(`<div class="wr-work">${tw._img ? `<img src="${esc(tw._img)}" alt="">` : tw._vid ? `<video src="${esc(tw._vid)}#t=0.5" muted playsinline preload="metadata"></video>` : '<span class="wr-work-f">✦</span>'}<div><small>хит года</small><b>${esc(tw.v)}</b><span>${fmt(num(tw.n))} лайков · ${fmt(num(tw.views))} просмотров</span></div></div>`, 4) : ''}
       </div>` });
   }
 
@@ -325,7 +325,26 @@ function shareText(d) {
 async function load() {
   const api = window.v2api;
   if (!api?.uid()) throw new Error('Войди в аккаунт, чтобы увидеть свои итоги');
-  return await api.rpc('year_recap', { p_year: YEAR });
+  const d = await api.rpc('year_recap', { p_year: YEAR });
+  try { await workCover(d?.top_work); } catch {}
+  return d;
+}
+const thumb = u => { const m = String(u || '').match(/^https:\/\/cdn\.renah0cki\.xyz\/file\/(.+)$/); return m && /\.(jpe?g|png|webp|gif|avif|bmp)$/i.test(m[1]) ? `https://cdn.renah0cki.xyz/thumb/240/${m[1]}` : u; };
+// обложка хита года: cover → первая картинка арта → кадр YouTube → кадр своего видео
+async function workCover(tw) {
+  if (!tw || !tw.id) return;
+  if (tw.cover_image_url) { tw._img = thumb(tw.cover_image_url); return; }
+  const r = await window.v2api.get(`content?id=eq.${encodeURIComponent(tw.id)}&select=source_url,media_items,content_type`);
+  const c = r && r[0]; if (!c) return;
+  const src = c.source_url || '';
+  const y = (src.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/) || [])[1];
+  if (c.content_type === 'video') {
+    if (y) tw._img = `https://img.youtube.com/vi/${y}/mqdefault.jpg`;
+    else if (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(src)) tw._vid = src;
+    return;
+  }
+  const first = src || (Array.isArray(c.media_items) && c.media_items[0]?.url) || '';
+  if (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(first)) tw._vid = first; else if (first) tw._img = thumb(first);
 }
 async function open() {
   if (ov) return;
