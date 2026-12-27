@@ -60,7 +60,7 @@ function archetype(d) {
   const L = num(d.likes_given), C = num(d.comments), W = num(d.works), H = d.hour ? num(d.hour) : 12;
   const list = [
     [W >= 3, '🎨', 'Творец', 'Ты не просто смотришь — ты создаёшь. Сайт держится на таких, как ты.', 'a-rose'],
-    [num(d.y_posts?.total) + num(d.y_dms) >= 100, '💌', 'Душа переписок', 'В Y тебя знают все. Персонажи без тебя скучают.', 'a-violet'],
+    [d._role === 'dm', '💌', 'Душа переписок', 'Никто на сайте не переписывался в Y больше тебя. Персонажи без тебя скучают.', 'a-violet'],
     [C >= 50 && C * 3 >= L, '💬', 'Главный комментатор', 'Твои слова авторы перечитывают по три раза.', 'a-ice'],
     [L >= 500, '❤️', 'Лайк-машина', 'Сердечки вылетают быстрее, чем грузятся картинки.', 'a-rose'],
     [num(d.shop) >= 5, '🛍', 'Модник сайта', 'Рамки, баннеры, цвета ника — твой профиль сияет.', 'a-mint'],
@@ -357,6 +357,7 @@ async function load() {
   if (vm && api.uid() === '23c6cb47-27b0-45ac-8fd9-c43b84d57aba') { const v = variant(vm[1]); if (v) return v; }
   const d = await api.rpc('year_recap', { p_year: YEAR });
   try { await workCover(d?.top_work); } catch {}
+  try { const r = await api.get(`year_roles?user_id=eq.${api.uid()}&select=role`); if (r && r[0]) d._role = r[0].role; } catch {}
   return d;
 }
 const thumb = u => { const m = String(u || '').match(/^https:\/\/cdn\.renah0cki\.xyz\/file\/(.+)$/); return m && /\.(jpe?g|png|webp|gif|avif|bmp)$/i.test(m[1]) ? `https://cdn.renah0cki.xyz/thumb/240/${m[1]}` : u; };
