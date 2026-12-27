@@ -140,7 +140,7 @@ const OWNER_ID = '23c6cb47-27b0-45ac-8fd9-c43b84d57aba';
 // режим «как обычный пользователь» — общий флаг сайта (переключается в меню аккаунта на главной)
 const AS_USER = (() => { try { return localStorage.getItem('rn_as_user') === '1'; } catch { return false; } })();
 const ownerReal = () => !!S.uid && S.uid === OWNER_ID && !AS_USER;
-const COIN_LOGO = 'https://renah0cki.xyz/logo.png';
+const COIN_LOGO = 'https://renah0cki.xyz/coin.png?v=1';
 const coinsVisible = () => !!S.uid;
 const coinIco = () => `<img class="coin-ico" src="${COIN_LOGO}" alt="coin">`;
 async function fillCoinBalance(root) {
