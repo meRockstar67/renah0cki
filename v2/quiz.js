@@ -415,7 +415,6 @@ function renderSettings() {
     ${full ? `<div class="rq-set-picks">${[{ id: '', name: 'обычный' }, ...STYLES.map(x => ({ id: x.id, name: x.name }))].map(x => `<button type="button" class="btn${x.id === cur ? ' accent' : ''}" data-rqpick="${x.id}">${x.name}</button>`).join('')}</div>` : '<p class="muted">Стиль сайта откроется после ответа на последний вопрос.</p>'}
     <div class="sets-acts" style="margin-top:10px">
       ${!bToday.hidden ? '<button type="button" class="btn accent" data-rqact="today">Ответить на вопросы сейчас</button>' : ''}
-      ${!bAgain.hidden ? '<button type="button" class="btn" data-rqact="again">Пробный прогон (без сохранения)</button>' : ''}
     </div></section>`;
   setBox.onclick = e => {
     const pk = e.target.closest('[data-rqpick]'), ac = e.target.closest('[data-rqact]');
