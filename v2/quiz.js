@@ -464,7 +464,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 (() => {
   const root = document.documentElement;
   let nav, more, menu, busy = false;
-  const items = () => [...nav.querySelectorAll(':scope > .nav-item, :scope > .rq-more-menu > .nav-item')].sort((a, b) => a.dataset.i - b.dataset.i);
+  const items = () => [...nav.querySelectorAll(':scope > .nav-item:not(.rq-more), :scope > .rq-more-menu > .nav-item')].sort((a, b) => a.dataset.i - b.dataset.i);
   function restore() {
     if (!nav) return;
     items().forEach(a => nav.insertBefore(a, more));
@@ -486,12 +486,8 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     }
     restore();
     if (root.classList.contains('rq-winter') && innerWidth > 900) {
-      const side = nav.closest('.side'), head = side.querySelector('.side-head'), bottom = side.querySelector('.side-bottom');
-      const cs = getComputedStyle(side);
-      const room = () => side.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (head?.offsetWidth || 0) - (bottom?.offsetWidth || 0) - 60;
-      const vis = () => items().filter(a => !a.hidden && a.parentNode === nav);
       let guard = 20;
-      while (nav.offsetWidth > room() && guard--) {
+      while (nav.scrollWidth > nav.clientWidth + 1 && guard--) {
         const list = vis().filter(a => !a.classList.contains('active') && !a.classList.contains('wr-nav'));
         const last = list[list.length - 1]; if (!last) break;
         more.hidden = false; menu.prepend(last);
