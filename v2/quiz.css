@@ -143,14 +143,14 @@ html.rq-pixel .nav-item.active { clip-path: var(--pxc); }
 html.rq-pixel {
   --pxclip: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px));
 }
-html.rq-pixel :is(.btn:not(.bell), .chip, .coin-chip, .top-timer, .me-btn:not(.cf-btn), .search input, .rq-a, .rq-fx-menu, .rq-fx > button, .me-menu, .card, .promo-dc,
+html.rq-pixel :is(.btn:not(.bell), .chip, .coin-chip:not(.bell), .top-timer, .me-btn:not(.cf-btn), .search input, .rq-a, .rq-fx-menu, .rq-fx > button, .me-menu, .card, .promo-dc,
     input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select, dialog, .modal) {
   border: 0 !important;
   clip-path: var(--pxclip) !important;
   box-shadow: inset 2px 2px 0 rgba(255, 255, 255, .16), inset -2px -2px 0 rgba(0, 0, 0, .4) !important;
 }
 /* нажатие — кнопка «вдавливается» */
-html.rq-pixel :is(.btn, .chip, .coin-chip, .top-timer, .me-btn:not(.cf-btn), .rq-a):active {
+html.rq-pixel :is(.btn, .chip, .coin-chip:not(.bell), .top-timer, .me-btn:not(.cf-btn), .rq-a):active {
   box-shadow: inset 2px 2px 0 rgba(0, 0, 0, .4), inset -2px -2px 0 rgba(255, 255, 255, .1) !important;
   transform: translateY(1px);
 }
