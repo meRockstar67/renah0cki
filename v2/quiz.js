@@ -486,8 +486,10 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     }
     restore();
     if (root.classList.contains('rq-winter') && innerWidth > 900) {
+      const vis = () => items().filter(a => !a.hidden && a.parentNode === nav);
       let guard = 20;
-      while (nav.scrollWidth > nav.clientWidth + 1 && guard--) {
+      const over = () => { const v = vis(); const l = more.hidden ? v[v.length - 1] : more; return l && l.getBoundingClientRect().right > nav.getBoundingClientRect().right - 4; };
+      while (over() && guard--) {
         const list = vis().filter(a => !a.classList.contains('active') && !a.classList.contains('wr-nav'));
         const last = list[list.length - 1]; if (!last) break;
         more.hidden = false; menu.prepend(last);
