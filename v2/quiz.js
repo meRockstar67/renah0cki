@@ -488,7 +488,10 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     if (root.classList.contains('rq-winter') && innerWidth > 900) {
       const vis = () => items().filter(a => !a.hidden && a.parentNode === nav);
       let guard = 20;
-      const over = () => { const v = vis(); const l = more.hidden ? v[v.length - 1] : more; return l && l.getBoundingClientRect().right > nav.getBoundingClientRect().right - 4; };
+      const side = nav.closest('.side'), cs = getComputedStyle(side);
+      const head = side.querySelector('.side-head'), bottom = side.querySelector('.side-bottom');
+      const room = side.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (head ? head.offsetWidth : 0) - (bottom ? bottom.offsetWidth : 0) - 70;
+      const over = () => vis().reduce((w, a) => w + a.offsetWidth, 0) + (more.hidden ? 0 : more.offsetWidth) + 14 > room;
       while (over() && guard--) {
         const list = vis().filter(a => !a.classList.contains('active') && !a.classList.contains('wr-nav'));
         const last = list[list.length - 1]; if (!last) break;
