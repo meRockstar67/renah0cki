@@ -241,6 +241,10 @@ html.rq-pixel svg { stroke-linecap: square; stroke-linejoin: miter; shape-render
   html.rq-winter .side .nav-item svg { display: none; }   /* в строке — только текст, без иконок */
   html.rq-winter .nav-item span { display: inline !important; }
   html.rq-winter .nav-item.wr-nav { width: auto; flex: none; }
+  html.rq-winter .nav { gap: 0; }
+  html.rq-winter .nav-item { padding: 8px clamp(7px, .8vw, 12px); font-size: clamp(12.5px, 1vw, 14px); }
+  html.rq-winter .side { gap: 8px; }
+  html.rq-winter .side-head { margin-right: 6px; }
   html.rq-winter .spons, html.rq-winter .collapse-btn { display: none !important; }
   html.rq-winter .side-bottom { margin: 0 0 0 auto; padding: 0; flex-direction: row; }
   html.rq-winter .page { width: 100%; max-width: 1240px; margin: 0 auto; }
