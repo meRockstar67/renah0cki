@@ -459,3 +459,57 @@ async function boot() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* Зимняя тема: что не влезло в верхнюю строку меню — уходит в «Ещё ▾» */
+(() => {
+  const root = document.documentElement;
+  let nav, more, menu, busy = false;
+  const items = () => [...nav.querySelectorAll(':scope > .nav-item, :scope > .rq-more-menu > .nav-item')].sort((a, b) => a.dataset.i - b.dataset.i);
+  function restore() {
+    if (!nav) return;
+    items().forEach(a => nav.insertBefore(a, more));
+    more.hidden = true; menu.hidden = true; more.classList.remove('active');
+  }
+  function fit() {
+    if (busy) return; busy = true;
+    nav = nav || document.querySelector('.side .nav');
+    if (!nav) { busy = false; return; }
+    if (!more) {
+      [...nav.children].forEach((a, i) => { a.dataset.i = i; });
+      more = document.createElement('button'); more.type = 'button'; more.className = 'nav-item rq-more'; more.hidden = true; more.dataset.i = 999;
+      more.innerHTML = '<span>Ещё ▾</span>';
+      menu = document.createElement('div'); menu.className = 'rq-more-menu'; menu.hidden = true;
+      nav.append(more, menu);
+      more.addEventListener('click', e => { e.stopPropagation(); menu.hidden = !menu.hidden; });
+      document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) menu.hidden = true; });
+      menu.addEventListener('click', () => { menu.hidden = true; });
+    }
+    restore();
+    if (root.classList.contains('rq-winter') && innerWidth > 900) {
+      const side = nav.closest('.side'), head = side.querySelector('.side-head'), bottom = side.querySelector('.side-bottom');
+      const cs = getComputedStyle(side);
+      const room = () => side.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (head?.offsetWidth || 0) - (bottom?.offsetWidth || 0) - 60;
+      const vis = () => items().filter(a => !a.hidden && a.parentNode === nav);
+      let guard = 20;
+      while (nav.offsetWidth > room() && guard--) {
+        const list = vis().filter(a => !a.classList.contains('active') && !a.classList.contains('wr-nav'));
+        const last = list[list.length - 1]; if (!last) break;
+        more.hidden = false; menu.prepend(last);
+      }
+      if (menu.children.length) {
+        more.hidden = false;
+        [...menu.children].reverse().forEach(a => menu.append(a));
+        const all = items().filter(a => a.parentNode === menu).sort((a, b) => a.dataset.i - b.dataset.i);
+        all.forEach(a => menu.append(a));
+        more.classList.toggle('active', all.some(a => a.classList.contains('active')));
+      }
+    }
+    busy = false;
+  }
+  let t = 0; const sched = () => { clearTimeout(t); t = setTimeout(fit, 80); };
+  new MutationObserver(sched).observe(root, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', sched);
+  addEventListener('hashchange', () => setTimeout(fit, 200));
+  addEventListener('load', () => { sched(); setTimeout(fit, 1500); });
+  document.fonts?.ready.then(sched);
+})();

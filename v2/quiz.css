@@ -436,3 +436,17 @@ html.rq-cartoon .lb-close { border: 3px solid #1b1b1b; border-radius: 50%; box-s
 /* пиксельный шрифт ниже сидит на строке — значки у ника в заголовках съезжали вниз */
 html.rq-pixel :is(h1, h2, h3) .cb-ico { position: relative; top: -.16em; }
 html.rq-pixel :is(h1, h2, h3) .yr-role { top: -.5em; }
+
+/* «Ещё» в зимнем меню */
+.rq-more[hidden], .rq-more-menu[hidden] { display: none !important; }
+html:not(.rq-winter) .rq-more, html:not(.rq-winter) .rq-more-menu { display: none !important; }
+@media (min-width: 901px) {
+  html.rq-winter .nav { position: relative; overflow: visible; }
+  html.rq-winter .rq-more { background: transparent; border: 0; font: inherit; cursor: pointer; color: var(--muted); }
+  html.rq-winter .rq-more-menu {
+    position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; min-width: 190px; padding: 6px;
+    display: flex; flex-direction: column; gap: 2px; background: rgba(255,255,255,.96); border: 1px solid var(--border);
+    border-radius: 18px; box-shadow: 0 12px 32px rgba(40,80,140,.2);
+  }
+  html.rq-winter .rq-more-menu .nav-item { border-radius: 12px; padding: 9px 14px; font-size: 14px; }
+}
