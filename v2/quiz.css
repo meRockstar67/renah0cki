@@ -293,7 +293,10 @@ html.rq-pixel svg { stroke-linecap: square; stroke-linejoin: miter; shape-render
   html.rq-pixel .side-head { position: fixed; top: 14px; left: 22px; padding: 0; z-index: 61; }
   html.rq-pixel .side .logo { padding: 0; }
   html.rq-pixel .top { padding-left: 230px; }
-  html.rq-pixel :is(.spons, .side-bottom, .collapse-btn) { display: none !important; }
+  html.rq-pixel :is(.spons, .collapse-btn) { display: none !important; }
+  html.rq-pixel .side-bottom { display: flex; flex-direction: row; gap: 4px; margin: 0 0 0 4px; padding: 0; border: 0; background: none; }
+  html.rq-pixel .side-bottom .sb-row { display: flex; gap: 4px; margin: 0; padding: 0; }
+  html.rq-pixel .side-bottom .nav-item[hidden] { display: none; }
   html.rq-pixel .nav { flex-direction: row; gap: 4px; margin: 0; }
   html.rq-pixel .side .nav-item {
     position: relative; width: 50px; height: 50px; padding: 0; justify-content: center;
