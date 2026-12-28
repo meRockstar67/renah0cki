@@ -2248,3 +2248,9 @@ button.adv-cell:focus-visible { outline: 2px solid #3ddc84; outline-offset: 2px;
 
 /* монета на жёлтых/светлых кнопках: тёмный контур, чтобы не сливалась */
 .btn.accent img[src*="coin.png"], .shop-buy img[src*="coin.png"], .btn.accent .coin-ico { filter: drop-shadow(0 0 .6px #3a2200) drop-shadow(0 0 .6px #3a2200) drop-shadow(0 1px 0 rgba(58,34,0,.55)); }
+
+/* длинные ссылки/коды не вылезают за экран (телефон, особенно пиксельная тема) */
+.wal-code { max-width: 100%; }
+.wal-code span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-all; }
+@media (max-width: 560px) { .wal-code span { font-size: 14px; letter-spacing: 0; } }
+.sets .sets-card, .sets .rules-card { min-width: 0; max-width: 100%; }
