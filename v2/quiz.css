@@ -427,3 +427,7 @@ html.rq-cartoon .post-media { background: #ffe9b0; border: 3px solid #1b1b1b; }
 html.rq-cartoon .post-media .vp { border: 3px solid #1b1b1b; box-shadow: 0 5px 0 #1b1b1b; }
 html.rq-cartoon .lb-close { border: 3px solid #1b1b1b; border-radius: 50%; box-shadow: 0 3px 0 #1b1b1b; }
 .rq-set-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* пиксельный шрифт ниже сидит на строке — значки у ника в заголовках съезжали вниз */
+html.rq-pixel :is(h1, h2, h3) .cb-ico { position: relative; top: -.16em; }
+html.rq-pixel :is(h1, h2, h3) .yr-role { top: -.5em; }
