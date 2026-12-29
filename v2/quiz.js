@@ -410,18 +410,12 @@ function syncMenu() {
 let setBox = null;
 function renderSettings() {
   if (!setBox || !setBox.isConnected) { setBox = null; return; }
-  if (!ST && !saved() && !noQuiz) { setBox.innerHTML = ''; return; }
-  const full = !ST || fullMenu(), cur = saved();
+  const cur = saved();
   setBox.innerHTML = `<section class="rules-card sets-card"><h2>Стиль сайта</h2>
-    ${ST && !ST.done ? `<p class="muted">${bInfo.textContent}</p>` : ''}
-    ${full ? `<div class="rq-set-picks">${[{ id: '', name: 'обычный' }, ...STYLES.map(x => ({ id: x.id, name: x.name }))].map(x => `<button type="button" class="btn${x.id === cur ? ' accent' : ''}" data-rqpick="${x.id}">${x.name}</button>`).join('')}</div>` : '<p class="muted">Стиль сайта откроется после ответа на последний вопрос.</p>'}
-    <div class="sets-acts" style="margin-top:10px">
-      ${ST && !bToday.hidden ? '<button type="button" class="btn accent" data-rqact="today">Ответить на вопросы сейчас</button>' : ''}
-    </div></section>`;
+    <div class="rq-set-picks">${[{ id: '', name: 'обычный' }, ...STYLES].map(x => `<button type="button" class="btn${x.id === cur ? ' accent' : ''}" data-rqpick="${x.id}">${x.name}</button>`).join('')}</div></section>`;
   setBox.onclick = e => {
-    const pk = e.target.closest('[data-rqpick]'), ac = e.target.closest('[data-rqact]');
-    if (pk) { const id = pk.dataset.rqpick || null; store.set('rq_auto', null); store.set(LS_STYLE, id || 'none'); applyStyle(id); renderSettings(); }
-    else if (ac) { ac.dataset.rqact === 'today' ? bToday.onclick() : bAgain.onclick(); }
+    const pk = e.target.closest('[data-rqpick]'); if (!pk) return;
+    const id = pk.dataset.rqpick || null; store.set('rq_auto', null); store.set(LS_STYLE, id || 'none'); applyStyle(id); renderSettings();
   };
 }
 window.rqMountSettings = box => { setBox = box; renderSettings(); };
@@ -465,14 +459,8 @@ if (store.get('rq_new')) {
   }
 }
 applyStyle(saved());   // сохранённый стиль — сразу, без мигания
-/* ---------- 6. СТАРТ: ждём вход в аккаунт (сколько угодно), потом спрашиваем сервер.
-   Вкладка снова на экране и прошло больше 10 минут (например, наступил новый день) — проверяем ещё раз. */
-async function boot() {
-  while (!window.v2api?.uid()) await wait(1000);
-  await check();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastCheck > 10 * 60e3) check(); });
-}
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+// опрос отключён (29.12): остался только выбор стиля в настройках
+{ const box = document.getElementById('setQuiz'); if (box) window.rqMountSettings(box); }   // настройки открыты сразу при загрузке
 })();
 
 /* Зимняя тема: что не влезло в верхнюю строку меню — уходит в «Ещё ▾» */
