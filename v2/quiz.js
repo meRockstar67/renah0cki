@@ -342,6 +342,7 @@ async function finish(wrap, win, reward) {
   // под чёрным экраном: убираем опрос и меняем стиль сайта
   wrap.remove();
   document.documentElement.style.overflow = '';
+  store.set('rq_auto', null);
   store.set(LS_STYLE, win);
   applyStyle(win);
   syncMenu();
@@ -383,7 +384,7 @@ picks.append(el('div', 'rq-fx-cap', 'посмотреть стиль'));
   const b = el('button', null, s.name);
   b.type = 'button';
   b.dataset.pick = s.id || '';
-  b.onclick = () => { store.set(LS_STYLE, s.id || 'none'); applyStyle(s.id); syncMenu(); };
+  b.onclick = () => { store.set('rq_auto', null); store.set(LS_STYLE, s.id || 'none'); applyStyle(s.id); syncMenu(); };
   picks.append(b);
 });
 const sep = el('hr');
@@ -409,7 +410,7 @@ function syncMenu() {
 let setBox = null;
 function renderSettings() {
   if (!setBox || !setBox.isConnected) { setBox = null; return; }
-  if (!ST && !saved()) { setBox.innerHTML = ''; return; }
+  if (!ST && !saved() && !noQuiz) { setBox.innerHTML = ''; return; }
   const full = !ST || fullMenu(), cur = saved();
   setBox.innerHTML = `<section class="rules-card sets-card"><h2>Стиль сайта</h2>
     ${ST && !ST.done ? `<p class="muted">${bInfo.textContent}</p>` : ''}
@@ -419,7 +420,7 @@ function renderSettings() {
     </div></section>`;
   setBox.onclick = e => {
     const pk = e.target.closest('[data-rqpick]'), ac = e.target.closest('[data-rqact]');
-    if (pk) { const id = pk.dataset.rqpick || null; store.set(LS_STYLE, id || 'none'); applyStyle(id); renderSettings(); }
+    if (pk) { const id = pk.dataset.rqpick || null; store.set('rq_auto', null); store.set(LS_STYLE, id || 'none'); applyStyle(id); renderSettings(); }
     else if (ac) { ac.dataset.rqact === 'today' ? bToday.onclick() : bAgain.onclick(); }
   };
 }
@@ -427,27 +428,41 @@ window.rqMountSettings = box => { setBox = box; renderSettings(); };
 
 document.addEventListener('click', e => { if (!fx.contains(e.target)) menu.hidden = true; });
 bToday.onclick = () => { menu.hidden = true; runQuiz(pending()); };
-bReset.onclick = () => { store.set(LS_STYLE, null); applyStyle(null); syncMenu(); menu.hidden = true; };
+bReset.onclick = () => { store.set('rq_auto', null); store.set(LS_STYLE, null); applyStyle(null); syncMenu(); menu.hidden = true; };
 bAgain.onclick = () => { menu.hidden = true; runQuiz(QUESTIONS.map((_, i) => i).filter(shown), { test: true }); };
 
 /* ---------- 6. СТАРТ: ждём аккаунт → спрашиваем сервер, открыт ли опрос и что сегодня ---------- */
 let lastCheck = 0;
+let noQuiz = null;
+const NO_QUIZ_FROM = Date.parse('2026-12-29T00:00:00+03:00');
 // спросить сервер, что сегодня, и показать неотвеченные открытые вопросы
 async function check() {
   if (busy || !window.v2api?.uid()) return;
   lastCheck = Date.now();
+  // аккаунты, созданные после конца опроса (28.12), опрос не проходят — стиль выбирают сами в настройках
+  if (noQuiz == null) try { const r = await window.v2api.get(`profiles?id=eq.${window.v2api.uid()}&select=created_at`); if (r?.[0]) noQuiz = Date.parse(r[0].created_at) >= NO_QUIZ_FROM; } catch {}
+  if (noQuiz !== false) { if (noQuiz) renderSettings(); return; }   // не узнали дату — не мучаем опросом, спросим в следующий раз
   let st; try { st = await window.v2api.rpc('quiz_state', {}); } catch { return; }
   if (!st?.open) { ST = null; fx.remove(); renderSettings(); return; }   // выбранный стиль остаётся и после конца опроса
   ST = st; ST.answers = ST.answers || {};
   if (!ST.start) ST.start = addDays(ST.end, -(N - 1));   // старый SQL без start
   if (ST.done) {   // прошёл — стиль с сервера (на новом устройстве тоже); нет на сервере — считаем по ответам
     const sty = ST.style || scoreStyle(ST.answers);
-    if (sty && !store.get(LS_STYLE)) { store.set(LS_STYLE, sty); applyStyle(sty); }
+    if (sty && (!store.get(LS_STYLE) || store.get('rq_auto'))) { store.set('rq_auto', null); store.set(LS_STYLE, sty); applyStyle(sty); }   // стиль из опроса важнее случайного
   }
   syncMenu();
   if (ST.done) return;
   const list = pending();
   if (list.length) setTimeout(() => runQuiz(list), TIMING.showAfter);
+}
+// новый посетитель (метка из index.html): случайный стиль под тему устройства — тёмная → из тёмных, светлая → из светлых
+if (store.get('rq_new')) {
+  store.set('rq_new', null);
+  if (!store.get(LS_STYLE)) {
+    const list = matchMedia('(prefers-color-scheme: light)').matches ? ['winter', 'cartoon'] : ['none', 'night', 'pixel'];
+    store.set(LS_STYLE, list[Math.floor(Math.random() * list.length)]);
+    store.set('rq_auto', '1');
+  }
 }
 applyStyle(saved());   // сохранённый стиль — сразу, без мигания
 /* ---------- 6. СТАРТ: ждём вход в аккаунт (сколько угодно), потом спрашиваем сервер.
