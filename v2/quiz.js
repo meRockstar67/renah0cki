@@ -206,7 +206,6 @@ const N = QUESTIONS.length;
 // на зеркалах (siroh0cki.xyz, sirolezhi.xyz) не спрашиваем про renah0cki/ренахоки; номера вопросов и даты не меняются
 const HIDE = window.BRAND ? new Set(['site', 'ren', 'freq', 'renahoki']) : new Set();
 const shown = i => !HIDE.has(QUESTIONS[i].id);
-const LS_SKIP = 'rq_skip_day';   // день, когда опрос отложили кнопкой «потом»
 const LS_TESTER = 'rq_tester';   // '1' — видит приколы
 let ST = null;                   // с сервера: { open, today, end, answers, done }
 const dayDiff = (a, b) => Math.round((Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / 864e5);
@@ -246,9 +245,10 @@ async function runQuiz(list, { test = false } = {}) {
   wrap.setAttribute('aria-labelledby', 'rqQ');
   card.append(dots, kick, q);
   const row = el('div', 'rq-row');
-  const skip = el('button', 'rq-skip', test ? 'закрыть' : 'потом');
+  const skip = el('button', 'rq-skip', 'закрыть');   // только у пробного прогона: настоящий опрос обязателен
   skip.type = 'button';
-  wrap.append(aur, card, row, skip);
+  wrap.append(aur, card, row);
+  if (test) wrap.append(skip);
   document.body.append(wrap);
   document.documentElement.style.overflow = 'hidden';
   requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('in')));
@@ -296,7 +296,7 @@ async function runQuiz(list, { test = false } = {}) {
   }
 
   const all = QUESTIONS.every(it => answers[it.id] != null);
-  if (skipped) { if (!test) store.set(LS_SKIP, ST.today); }
+  if (skipped) { /* пробный прогон закрыт */ }
   else if (test && all && fullMenu()) {   // владелец / прошедший опрос: пробный прогон показывает стиль
     await finish(wrap, scoreStyle(answers), Promise.resolve(null));
     busy = false; syncMenu(); return;
@@ -447,7 +447,7 @@ async function check() {
   syncMenu();
   if (ST.done) return;
   const list = pending();
-  if (list.length && store.get(LS_SKIP) !== ST.today) setTimeout(() => runQuiz(list), TIMING.showAfter);
+  if (list.length) setTimeout(() => runQuiz(list), TIMING.showAfter);
 }
 applyStyle(saved());   // сохранённый стиль — сразу, без мигания
 /* ---------- 6. СТАРТ: ждём вход в аккаунт (сколько угодно), потом спрашиваем сервер.
