@@ -2412,9 +2412,9 @@ function viewMod(tab) {
   modCount();
   ({ queue: modQueue, reports: modReports, users: modUsers, bans: modBans })[MOD.tab]();
 }
-const ROLE_LIST = ['respect_plus', 'sponsor', 'streamer', 'renah0cki', 'syroh0cki', 'srohoki', 'antisyroh0cki', 'moderator', 'admin'];
+const ROLE_LIST = ['respect_plus', 'sponsor', 'streamer', 'renah0cki', 'moderator', 'admin'];
 // статусы без прав (renah0cki, сырохоки, антисырохоки) и админа выдаёт только владелец
-const OWNER_ROLES = ['admin', 'renah0cki', 'syroh0cki', 'antisyroh0cki', 'srohoki'];
+const OWNER_ROLES = ['admin', 'renah0cki'];
 const roleListFor = () => ownerReal() ? ROLE_LIST : ROLE_LIST.filter(r => !OWNER_ROLES.includes(r));
 const canRoles = () => hasRole(S.me, 'gl_moder') || hasRole(S.me, 'admin');
 const rolesOf = p => [p.role, ...(p.extra_roles || [])].filter((r, i, a) => r && r !== 'user' && a.indexOf(r) === i);
@@ -4393,7 +4393,7 @@ async function viewAchievements(quiet) {
   </div>`;
 }
 
-const TOP_ROLES = ['role_oligarh', 'role_syroh0cki', 'role_hoglin'];
+const TOP_ROLES = ['role_oligarh', 'role_hoglin'];
 const topExtraOn = () => true;
 function roleHolders(rid) {
   return [...EQ.values()].filter(e => (e.owned_roles || []).includes(rid) && !(e.hidden_roles || []).includes(rid)).map(e => e.user_id);
