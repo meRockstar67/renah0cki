@@ -1861,7 +1861,7 @@ async function viewNotifs() {
   setSeen(Date.now()); updateBell();
 }
 
-const PRESET_TAGS = ['meowh0cki', 'renamid', 'gl1n', 'EgorTsai', 'MagicKat1', 'BaNaNcHiK1', 'Olezha27', 'gei_angel', 'meRockstar', 'unfeell'];
+const PRESET_TAGS = ['meowh0cki', 'renamid', 'gl1n', 'EgorTsai', 'MagicKat1', 'BaNaNcHiK1', 'Olezha27', 'meRockstar', 'unfeell'];
 const OTHER_TAG = 'Другое';
 const tagName = t => (t === OTHER_TAG ? tl(t) : t);
 const ALL_TAGS = [...PRESET_TAGS, OTHER_TAG].filter(t => !window.BRAND?.hidden?.([t]));
