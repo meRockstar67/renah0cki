@@ -3594,8 +3594,8 @@ function giftRoleDialog(it, defaultDays = 14, onSaved) {
     <div class="cs-prev">${isCustom ? `<span class="role role-custom" id="csPrev" style="--rc:${clr}">${tl('Роль в подарок')}</span>` : roleChipHtml(it.id, EQ.get(S.uid))}</div>
     ${isCustom ? `<div class="pe-color"><span>${tl('Срок действия')}</span>
       <div class="chips" data-grdur>
-        <button type="button" class="chip${days === 14 ? ' on' : ''}" data-grdays="14">${tl('2 недели — 500 пузокоинов')}</button>
-        <button type="button" class="chip${days === 30 ? ' on' : ''}" data-grdays="30">${tl('1 месяц — 700 пузокоинов')}</button>
+        <button type="button" class="chip${days === 14 ? ' on' : ''}" data-grdays="14">${tl('2 недели — 625 пузокоинов')}</button>
+        <button type="button" class="chip${days === 30 ? ' on' : ''}" data-grdays="30">${tl('1 месяц — 875 пузокоинов')}</button>
       </div>
     </div>
     <label>${tl('Название роли (до 18 символов)')}<input name="t" maxlength="18" required placeholder="${tl('Например: Любимчик чата')}"></label>
