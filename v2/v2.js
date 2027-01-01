@@ -1642,7 +1642,7 @@ async function viewProfile(key) {
       <div class="prof-acts">
         ${own && isOwner ? `<button class="btn${asNormie ? ' accent' : ''}" type="button" id="profNormie" title="${tl('Видно только тебе на этом устройстве')}">${asNormie ? tl('Я нормис ✓') : tl('Стать нормисом')}</button>` : ''}
         ${own ? `<button class="btn" type="button" id="profEdit">${tl('Редактировать')}</button>`
-          : S.uid ? `<button class="btn${subscribed ? '' : ' accent'}" id="subBtn">${subscribed ? tl('✓ Вы подписаны') : tl('Подписаться')}</button><button class="btn icon-only" id="profSend" title="${tl('Перевести пузокоины')}"><img src="${COIN}" alt="" style="width:20px;height:20px"></button><button class="btn icon-only" data-report="user" data-rid="${esc(p.id)}" title="${tl('Пожаловаться на пользователя')}" aria-label="${tl('Пожаловаться')}"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></button>${canRoles() ? `<button class="btn" type="button" data-uroles="${esc(p.id)}" title="${tl('Выдать или снять роли')}">${tl('Роли')}</button>` : ''}<button class="btn${S.blocked.has(p.id) ? ' accent' : ''}" id="profBlock" title="${S.blocked.has(p.id) ? tl('Разблокировать') : tl('Заблокировать для себя')}">${S.blocked.has(p.id) ? tl('Разблокировать') : tl('Заблокировать')}</button>` : ''}
+          : S.uid ? `<button class="btn${subscribed ? '' : ' accent'}" id="subBtn">${subscribed ? tl('✓ Вы подписаны') : tl('Подписаться')}</button><button class="btn icon-only" id="profSend" title="${tl('Перевести пузокоины')}"><img src="${COIN}" alt="" style="width:20px;height:20px"></button>${isOwner ? `<button class="btn" type="button" id="profMsg">${tl('Написать')}</button>` : ''}<button class="btn icon-only" data-report="user" data-rid="${esc(p.id)}" title="${tl('Пожаловаться на пользователя')}" aria-label="${tl('Пожаловаться')}"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></button>${canRoles() ? `<button class="btn" type="button" data-uroles="${esc(p.id)}" title="${tl('Выдать или снять роли')}">${tl('Роли')}</button>` : ''}<button class="btn${S.blocked.has(p.id) ? ' accent' : ''}" id="profBlock" title="${S.blocked.has(p.id) ? tl('Разблокировать') : tl('Заблокировать для себя')}">${S.blocked.has(p.id) ? tl('Разблокировать') : tl('Заблокировать')}</button>` : ''}
         <button class="btn icon-only" id="profCopy" title="${tl('Скопировать ссылку')}">${I.link}</button>
       </div>
     </section>
@@ -1663,6 +1663,7 @@ async function viewProfile(key) {
   const pn = $('#profNormie'); if (pn) pn.onclick = () => { if (asNormie) localStorage.removeItem('rn_as_normie'); else localStorage.setItem('rn_as_normie', '1'); route(); };
   const pe = $('#profEdit'); if (pe) pe.onclick = () => { if (!S.me) S.me = p; editProfile(); };
   const ps = $('#profSend'); if (ps) ps.onclick = () => coinSendDialog(p);
+  const pm = $('#profMsg'); if (pm) pm.onclick = () => ownerMsgDialog(p);
   const pbl = $('#profBlock'); if (pbl) pbl.onclick = () => toggleBlock(p);
   const sb = $('#subBtn');
   if (sb) sb.onclick = async () => {
@@ -1805,7 +1806,7 @@ async function loadNotifs() {
   }
   jobs.push(api(`user_notifications?user_id=eq.${S.uid}&select=kind,actor_id,amount,title,days,note,created_at&order=created_at.desc&limit=30`).then(async r => {
     await loadProfiles(r.map(x => x.actor_id).filter(Boolean));
-    return r.map(x => ({ type: { coin_transfer: 'coin', coin_grant: 'grant', role_gift: 'gift' }[x.kind] || 'coin', actor: x.actor_id ? S.profiles.get(x.actor_id) : null, amount: x.amount, title: x.title, days: x.days, body: x.note, at: x.created_at }));
+    return r.map(x => ({ type: { coin_transfer: 'coin', coin_grant: 'grant', role_gift: 'gift', owner_msg: 'msg' }[x.kind] || 'coin', actor: x.actor_id ? S.profiles.get(x.actor_id) : null, amount: x.amount, title: x.title, days: x.days, body: x.note, at: x.created_at }));
   }).catch(() => []));
   const off = { like: S.me?.notify_likes === false, comment: S.me?.notify_comments === false, follow: S.me?.notify_new_followers === false };
   NOTIF.list = (await Promise.all(jobs)).flat().filter(n => !off[n.type]).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 60);
@@ -1819,15 +1820,16 @@ function updateBell() {
   b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n;
 }
 const NOTIF_TEXT = { like: tl('лайкнул(а) вашу работу'), comment: tl('прокомментировал(а)'), follow: tl('подписался(ась) на вас'), reject: tl('отклонил(а) вашу работу'),
+  msg: tl('написал(а) вам'),
   coin: n => `${tl('перевёл(а) вам')} <b>${fmtNum(n.amount)}</b> ${coinW(n.amount)}`,
   grant: n => `${tl('начислил(а) вам')} <b>${fmtNum(n.amount)}</b> ${coinW(n.amount)}`,
   gift: n => `${tl('подарил(а) вам роль')} <span class="notif-target">«${esc(n.title || tl('роль'))}»</span>${n.days ? tl(' на {0} дн.', {0: n.days}) : ''}` };
 const fmtNum = n => Number(n || 0).toLocaleString('ru-RU');
 const COIN_SVG = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 9.5h3.8a1.7 1.7 0 010 3.4h-2.6a1.7 1.7 0 000 3.4H14.5"/></svg>';
-const NOTIF_ICON = { like: I.heart, comment: I.comment, follow: '<svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 19.5c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5M18 8v6M15 11h6"/></svg>', reject: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/></svg>', coin: COIN_SVG, grant: COIN_SVG, gift: '<svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zM12 9c2-4 6-4 6-1.5S14 9 12 9z"/></svg>' };
+const NOTIF_ICON = { like: I.heart, comment: I.comment, follow: '<svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 19.5c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5M18 8v6M15 11h6"/></svg>', reject: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/></svg>', msg: I.comment, coin: COIN_SVG, grant: COIN_SVG, gift: '<svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zM12 9c2-4 6-4 6-1.5S14 9 12 9z"/></svg>' };
 function notifHtml(n, seen) {
   const unread = new Date(n.at).getTime() > seen;
-  const href = n.type === 'coin' || n.type === 'grant' ? routeUrl('wallet') : n.type === 'gift' ? routeUrl('settings') : n.type === 'follow' ? userPath(n.actor) : n.target ? routeUrl(n.coll ? `c/${n.target.short_code || n.target.id}` : `p/${n.target.short_code || n.target.id}`) : routeUrl('');
+  const href = n.type === 'coin' || n.type === 'grant' ? routeUrl('wallet') : n.type === 'gift' ? routeUrl('settings') : n.type === 'follow' || n.type === 'msg' ? userPath(n.actor) : n.target ? routeUrl(n.coll ? `c/${n.target.short_code || n.target.id}` : `p/${n.target.short_code || n.target.id}`) : routeUrl('');
   return `<a class="notif${unread ? ' unread' : ''} n-${n.type}" href="${esc(href)}">
     <span class="notif-ic">${NOTIF_ICON[n.type]}</span>
     ${avaHtml(n.actor?.avatar_url, pname(n.actor))}
@@ -3532,6 +3534,29 @@ async function viewWallet(tab) {
 page.addEventListener('click', e => { const b = e.target.closest('[data-sendto]'); if (b) coinSendDialog(S.profiles.get(b.dataset.sendto)); });
 $('#coinChip').onclick = () => { go('wallet'); };
 const SEND_AMTS = [10, 50, 100, 500];
+function ownerMsgDialog(p) {
+  const ov = document.createElement('div');
+  ov.className = 'v2-overlay';
+  ov.innerHTML = `<form class="v2-modal send">
+    <h2>${tl('Написать')}</h2>
+    <div class="send-to">${avaHtml(p.avatar_url, pname(p))}<div><b>${esc(pname(p))}</b></div></div>
+    <label>${tl('Сообщение')}<textarea name="n" rows="4" maxlength="500" required></textarea></label>
+    <p class="hint">${tl('Придёт в уведомления. Ответить на него нельзя.')}</p>
+    <div class="v2-modal-acts"><button type="button" class="btn" data-x>${tl('Отмена')}</button><button class="btn accent" type="submit">${tl('Отправить')}</button></div></form>`;
+  const f = $('form', ov);
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); });
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const text = f.n.value.trim(), hint = $('.hint', ov), btn = $('button[type=submit]', f);
+    if (!text) return;
+    btn.disabled = true; hint.textContent = '…';
+    try { await rpc('owner_message', { p_user: p.id, p_text: text }); ov.remove(); toast(tl('Отправлено')); }
+    catch (er) { hint.textContent = tl('Ошибка: ') + er.message; btn.disabled = false; }
+  };
+  document.body.append(ov);
+  f.n.focus();
+}
+
 function coinSendDialog(p) {
   if (!S.uid || !p) return;
   const ov = document.createElement('div');
