@@ -4116,7 +4116,6 @@ function route() {
   if (parts[0] === 'shop') return viewShop(parts[1]);
   if (parts[0] === 'settings') return viewSettings();
   if (parts[0] === 'streak') return viewStreak();
-  if (parts[0] === 'advent') return viewAdvent();
   if (parts[0] === 'stats') return viewStats();
   if (parts[0] === 'achievements') return viewAchievements();
   if (parts[0] === 'f' && parts[1]) return viewShareFile(parts[1]);
